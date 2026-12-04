@@ -65,7 +65,17 @@ public class CoverArt {
         MEDIA_FILE, ALBUM, ARTIST, NONE
     }
 
+    /**
+     * No cover art. Set on a directory's media file, it means the directory was read and holds no cover image.
+     */
     public final static CoverArt NULL_ART = new CoverArt(-2, EntityType.NONE, null, null, false);
+
+    /**
+     * Identifies an image file, e.g. to name its cached thumbnails.
+     */
+    public static String imageKey(Integer folderId, String path) {
+        return folderId + "/" + path;
+    }
 
     public CoverArt() {
     }

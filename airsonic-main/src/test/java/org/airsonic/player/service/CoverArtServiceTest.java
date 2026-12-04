@@ -19,6 +19,7 @@
 
 package org.airsonic.player.service;
 
+import org.airsonic.player.config.AirsonicHomeConfig;
 import org.airsonic.player.domain.Album;
 import org.airsonic.player.domain.Artist;
 import org.airsonic.player.domain.CoverArt;
@@ -29,6 +30,7 @@ import org.airsonic.player.repository.CoverArtRepository;
 import org.airsonic.player.service.cache.CoverArtCache;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
@@ -37,8 +39,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -54,6 +59,15 @@ public class CoverArtServiceTest {
 
     @Mock
     private CoverArtCache coverArtCache;
+
+    @Mock
+    private MediaFolderService mediaFolderService;
+
+    @Mock
+    private AirsonicHomeConfig homeConfig;
+
+    @TempDir
+    private Path tempDir;
 
     @InjectMocks
     private CoverArtService coverArtService;
@@ -357,6 +371,125 @@ public class CoverArtServiceTest {
         assertEquals(artist.getId(), persistedCoverArt.getEntityId());
         assertEquals("path/to/updated-art.jpg", persistedCoverArt.getPath());
         assertFalse(persistedCoverArt.getOverridden());
+    }
+
+    private record Ref(EntityType entityType, Integer entityId, String path, Integer folderId)
+            implements CoverArtRepository.ImageRef {
+        public EntityType getEntityType() {
+            return entityType;
+        }
+
+        public Integer getEntityId() {
+            return entityId;
+        }
+
+        public String getPath() {
+            return path;
+        }
+
+        public Integer getFolderId() {
+            return folderId;
+        }
+    }
+
+    private MusicFolder createFolder(int id, String name) throws Exception {
+        return new MusicFolder(id, Files.createDirectories(tempDir.resolve(name)), name, MusicFolder.Type.MEDIA, true, Instant.now());
+    }
+
+    /** Creates the cached thumbnail of the given image, in one size directory. */
+    private Path createThumbnail(MusicFolder folder, String path) throws Exception {
+        Path home = Files.createDirectories(tempDir.resolve("home"));
+        lenient().when(homeConfig.getAirsonicHome()).thenReturn(home);
+        Path dir = Files.createDirectories(home.resolve("thumbs").resolve("160"));
+        return Files.createFile(dir.resolve(CoverArtService.getThumbnailBaseName(CoverArt.imageKey(folder.getId(), path)) + ".jpeg"));
+    }
+
+    @Test
+    void testPersistIfNeededRemovesArtOfDirectoryWithoutImage() throws Exception {
+        MusicFolder folder = createFolder(1, "music");
+        String path = "artist/album/cover.jpg";
+        Path thumbnail = createThumbnail(folder, path);
+        CoverArt folderArt = new CoverArt(10, EntityType.MEDIA_FILE, path, folder, false);
+        CoverArt albumArt = new CoverArt(20, EntityType.ALBUM, path, folder, false);
+        CoverArt artistArt = new CoverArt(30, EntityType.ARTIST, path, folder, false);
+        when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 10)).thenReturn(Optional.of(folderArt));
+        when(coverArtRepository.findByFolderAndPath(folder, path)).thenReturn(List.of(folderArt, albumArt, artistArt));
+        MediaFile dir = new MediaFile();
+        dir.setId(10);
+        dir.setArt(CoverArt.NULL_ART);
+
+        coverArtService.persistIfNeeded(dir);
+
+        verify(coverArtRepository).deleteAll(List.of(folderArt, albumArt, artistArt));
+        verify(coverArtCache).removeCoverArt(albumArt);
+        verify(coverArtRepository, never()).save(any(CoverArt.class));
+        assertNull(dir.getArt());
+        assertFalse(Files.exists(thumbnail));
+    }
+
+    @Test
+    void testPersistIfNeededKeepsOverriddenArtWhoseImageExists() throws Exception {
+        MusicFolder folder = createFolder(1, "music");
+        String path = "album/cover.jpg";
+        Files.createDirectories(folder.getPath().resolve("album"));
+        Files.createFile(folder.getPath().resolve(path));
+        CoverArt folderArt = new CoverArt(10, EntityType.MEDIA_FILE, path, folder, true);
+        when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 10)).thenReturn(Optional.of(folderArt));
+        MediaFile dir = new MediaFile();
+        dir.setId(10);
+        dir.setArt(CoverArt.NULL_ART);
+
+        coverArtService.persistIfNeeded(dir);
+
+        verify(coverArtRepository, never()).deleteAll(any());
+        assertNull(dir.getArt());
+    }
+
+    @Test
+    void testPersistIfNeededRemovesUnmatchedImageButKeepsOverriddenCopies() throws Exception {
+        // the image still exists, but the scanner no longer picks it, e.g. after the cover art file types changed
+        MusicFolder folder = createFolder(1, "music");
+        String path = "album/cover.jpg";
+        Files.createDirectories(folder.getPath().resolve("album"));
+        Files.createFile(folder.getPath().resolve(path));
+        Path thumbnail = createThumbnail(folder, path);
+        CoverArt folderArt = new CoverArt(10, EntityType.MEDIA_FILE, path, folder, false);
+        CoverArt albumArt = new CoverArt(20, EntityType.ALBUM, path, folder, true);
+        when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 10)).thenReturn(Optional.of(folderArt));
+        when(coverArtRepository.findByFolderAndPath(folder, path)).thenReturn(List.of(folderArt, albumArt));
+        MediaFile dir = new MediaFile();
+        dir.setId(10);
+        dir.setArt(CoverArt.NULL_ART);
+
+        coverArtService.persistIfNeeded(dir);
+
+        verify(coverArtRepository).deleteAll(List.of(folderArt));
+        assertTrue(Files.exists(thumbnail));
+    }
+
+    @Test
+    void testExpungeDeletesArtWithMissingImages() throws Exception {
+        MusicFolder music = createFolder(1, "music");
+        MusicFolder unmounted = new MusicFolder(2, tempDir.resolve("unmounted"), "unmounted", MusicFolder.Type.MEDIA, true, Instant.now());
+        Files.createDirectories(music.getPath().resolve("kept"));
+        Files.createFile(music.getPath().resolve("kept/cover.jpg"));
+        Path lostThumbnail = createThumbnail(music, "lost/cover.jpg");
+        Path keptThumbnail = createThumbnail(music, "kept/cover.jpg");
+        when(mediaFolderService.getAllMusicFolders(true, true, true)).thenReturn(List.of(music, unmounted));
+        when(coverArtRepository.findAllImageRefs()).thenReturn(List.of(
+                new Ref(EntityType.MEDIA_FILE, 10, "lost/cover.jpg", 1),
+                new Ref(EntityType.ALBUM, 20, "lost/cover.jpg", 1),
+                new Ref(EntityType.MEDIA_FILE, 11, "kept/cover.jpg", 1),
+                new Ref(EntityType.MEDIA_FILE, 12, "gone/cover.jpg", 2)));
+        when(coverArtRepository.deleteByEntityTypeAndEntityIdIn(any(), any())).thenReturn(1);
+
+        coverArtService.expunge();
+
+        verify(coverArtRepository).deleteByEntityTypeAndEntityIdIn(EntityType.MEDIA_FILE, List.of(10));
+        verify(coverArtRepository).deleteByEntityTypeAndEntityIdIn(EntityType.ALBUM, List.of(20));
+        verify(coverArtRepository, times(2)).deleteByEntityTypeAndEntityIdIn(any(), any());
+        assertFalse(Files.exists(lostThumbnail));
+        assertTrue(Files.exists(keptThumbnail));
     }
 
 }

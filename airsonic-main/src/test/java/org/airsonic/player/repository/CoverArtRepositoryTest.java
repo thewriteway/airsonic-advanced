@@ -37,6 +37,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -97,5 +98,29 @@ public class CoverArtRepositoryTest {
 
         assertTrue(artistIds.contains(900001));
         assertFalse(artistIds.contains(900002));
+    }
+
+    @Test
+    void testImageRefsAndDeleteByIdsAndFolderAndPath() {
+        MusicFolder folder = musicFolderRepository.save(new MusicFolder(Paths.get("coverArtRefsTest"), "coverArtRefsTest", Type.MEDIA, true,
+                Instant.now().truncatedTo(ChronoUnit.MICROS)));
+        coverArtRepository.save(new CoverArt(910001, EntityType.MEDIA_FILE, "album/cover.jpg", folder, false));
+        coverArtRepository.save(new CoverArt(910002, EntityType.ALBUM, "album/cover.jpg", folder, false));
+        coverArtRepository.save(new CoverArt(910003, EntityType.ALBUM, "other/cover.jpg", folder, false));
+        coverArtRepository.save(new CoverArt(910004, EntityType.MEDIA_FILE, "loose.jpg", null, false));
+        coverArtRepository.flush();
+
+        CoverArtRepository.ImageRef ref = coverArtRepository.findAllImageRefs().stream()
+                .filter(r -> r.getEntityType() == EntityType.ALBUM && r.getEntityId() == 910002).findFirst().orElseThrow();
+        assertEquals("album/cover.jpg", ref.getPath());
+        assertEquals(folder.getId(), ref.getFolderId());
+        // cover art without a folder is listed too
+        assertTrue(coverArtRepository.findAllImageRefs().stream().anyMatch(r -> r.getEntityId() == 910004 && r.getFolderId() == null));
+
+        assertEquals(2, coverArtRepository.findByFolderAndPath(folder, "album/cover.jpg").size());
+
+        assertEquals(2, coverArtRepository.deleteByEntityTypeAndEntityIdIn(EntityType.ALBUM, List.of(910002, 910003)));
+        assertTrue(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 910001).isPresent());
+        assertFalse(coverArtRepository.findByEntityTypeAndEntityId(EntityType.ALBUM, 910002).isPresent());
     }
 }

@@ -20,7 +20,6 @@
  */
 package org.airsonic.player.controller;
 
-import org.airsonic.player.config.AirsonicHomeConfig;
 import org.airsonic.player.domain.*;
 import org.airsonic.player.domain.dto.CoverArtRequest;
 import org.airsonic.player.domain.dto.PlaylistCoverArtRequest;
@@ -29,7 +28,6 @@ import org.airsonic.player.service.*;
 import org.airsonic.player.util.FileUtil;
 import org.airsonic.player.util.ImageUtil;
 import org.airsonic.player.util.StringUtil;
-import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -74,10 +72,6 @@ public class CoverArtController {
     public static final String PLAYLIST_COVERART_PREFIX = "pl-";
     public static final String PODCAST_COVERART_PREFIX = "pod-";
 
-    // Version of the cover art generation algorithm.
-    // Increment this if the algorithm changes.
-    private static final int COVERART_VERSION = 1;
-
     static final Logger LOG = LoggerFactory.getLogger(CoverArtController.class);
 
     @Autowired
@@ -90,8 +84,6 @@ public class CoverArtController {
     PlaylistService playlistService;
     @Autowired
     private CoverArtCreateService coverArtCreateService;
-    @Autowired
-    private AirsonicHomeConfig homeConfig;
 
     private Semaphore semaphore;
 
@@ -219,7 +211,7 @@ public class CoverArtController {
     }
 
     private Path getCachedImage(CoverArtRequest request, int size) throws IOException {
-        String hash = DigestUtils.sha256Hex(request.getKey() + "-" + COVERART_VERSION);
+        String hash = CoverArtService.getThumbnailBaseName(request.getKey());
         String encoding = request.getCoverArt() != null ? "jpeg" : "png";
         Path cachedImage = getImageCacheDirectory(size).resolve(hash + "." + encoding);
 
@@ -273,7 +265,7 @@ public class CoverArtController {
     }
 
     private synchronized Path getImageCacheDirectory(int size) {
-        Path dir = homeConfig.getAirsonicHome().resolve("thumbs").resolve(String.valueOf(size));
+        Path dir = coverArtService.getThumbnailDirectory().resolve(String.valueOf(size));
         if (!Files.exists(dir)) {
             try {
                 dir = Files.createDirectories(dir);
