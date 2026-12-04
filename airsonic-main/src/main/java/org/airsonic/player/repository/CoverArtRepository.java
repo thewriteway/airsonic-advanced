@@ -37,8 +37,33 @@ public interface CoverArtRepository extends JpaRepository<CoverArt, CoverArtKey>
 
     public List<CoverArt> findByFolderAndPathStartsWith(MusicFolder folder, String path);
 
+    /**
+     * Returns all cover art pointing at the given image: a folder's art and the album and artist art copied from it.
+     */
+    public List<CoverArt> findByFolderAndPath(MusicFolder folder, String path);
+
+    /**
+     * Where each cover art image is, without loading the cover art and the entities it belongs to.
+     */
+    public interface ImageRef {
+        EntityType getEntityType();
+        Integer getEntityId();
+        String getPath();
+        Integer getFolderId();
+    }
+
+    @Query("SELECT c.entityType AS entityType, c.entityId AS entityId, c.path AS path, f.id AS folderId "
+            + "FROM CoverArt c LEFT JOIN c.folder f")
+    public List<ImageRef> findAllImageRefs();
+
     @Transactional
     public void deleteByEntityTypeAndEntityId(EntityType entityType, Integer entityId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("DELETE FROM CoverArt c WHERE c.entityType = :entityType AND c.entityId IN :entityIds")
+    public int deleteByEntityTypeAndEntityIdIn(@Param("entityType") EntityType entityType,
+            @Param("entityIds") Collection<Integer> entityIds);
 
     /**
      * Deletes cover art whose album, artist or media file is missing or no longer present.

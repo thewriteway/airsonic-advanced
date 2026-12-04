@@ -25,7 +25,7 @@ public abstract class CoverArtRequest {
     }
 
     public String getKey() {
-        return Optional.ofNullable(coverArt).map(c -> coverArt.getFolder()).map(folder -> folder.getId() + "/" + coverArt.getPath())
+        return Optional.ofNullable(coverArt).map(c -> coverArt.getFolder()).map(folder -> CoverArt.imageKey(folder.getId(), coverArt.getPath()))
                 .orElseGet(keyGenerator);
     }
 

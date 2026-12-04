@@ -1139,10 +1139,9 @@ public class MediaFileService {
                     }
                     // Look for cover art.
                     Path coverArt = findCoverArt(children);
-                    if (coverArt != null) {
-                        // placeholder to be persisted later
-                        mediaFile.setArt(new CoverArt(-1, EntityType.MEDIA_FILE, folder.getPath().relativize(coverArt).toString(), folder, false));
-                    }
+                    // placeholder to be persisted later; NULL_ART drops art whose image is gone
+                    mediaFile.setArt(coverArt == null ? CoverArt.NULL_ART
+                            : new CoverArt(-1, EntityType.MEDIA_FILE, folder.getPath().relativize(coverArt).toString(), folder, false));
 
                 } catch (IOException e) {
                     LOG.warn("Could not retrieve children for {}.", file.toString(), e);

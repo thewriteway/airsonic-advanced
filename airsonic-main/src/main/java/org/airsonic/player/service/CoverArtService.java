@@ -1,5 +1,6 @@
 package org.airsonic.player.service;
 
+import org.airsonic.player.config.AirsonicHomeConfig;
 import org.airsonic.player.config.HttpClientConfig;
 import org.airsonic.player.domain.Album;
 import org.airsonic.player.domain.Artist;
@@ -12,6 +13,7 @@ import org.airsonic.player.repository.MediaFileRepository;
 import org.airsonic.player.service.cache.CoverArtCache;
 import org.airsonic.player.util.NetworkUtil;
 import org.airsonic.player.util.StringUtil;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.collections4.ListUtils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -34,9 +36,14 @@ import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class CoverArtService {
@@ -52,8 +59,14 @@ public class CoverArtService {
     private CoverArtCache coverArtCache;
     @Autowired
     private CloseableHttpClient httpClient;
+    @Autowired
+    private AirsonicHomeConfig homeConfig;
 
     private static final Logger LOG = LoggerFactory.getLogger(CoverArtService.class);
+
+    // Version of the thumbnail generation algorithm, part of each thumbnail's file name.
+    // Increment this if the algorithm changes.
+    private static final int THUMBNAIL_VERSION = 1;
 
     @Transactional
     public void upsert(CoverArt art) {
@@ -77,7 +90,13 @@ public class CoverArtService {
     @Transactional
     public void persistIfNeeded(MediaFile mediaFile) {
         CoverArt mediaFileArt = mediaFile.getArt();
-        if (mediaFileArt != null && !CoverArt.NULL_ART.equals(mediaFileArt)) {
+        if (CoverArt.NULL_ART.equals(mediaFileArt)) {
+            // the directory was read and holds no cover image any more
+            if (mediaFile.getId() != null) {
+                removeLostFolderArt(mediaFile.getId());
+            }
+            mediaFile.setArt(null);
+        } else if (mediaFileArt != null) {
             CoverArt art = coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, mediaFile.getId()).orElse(CoverArt.NULL_ART);
             if (CoverArt.NULL_ART.equals(art) || !art.getOverridden()) {
                 mediaFileArt.setEntityId(mediaFile.getId());
@@ -198,11 +217,113 @@ public class CoverArtService {
         coverArtRepository.deleteByEntityTypeAndEntityId(type, id);
     }
 
+    /**
+     * Removes the cover art of a directory in which no cover image was found, along with the album and artist art
+     * copied from it. Cover art set by hand is kept while its file exists, since the scanner may just not look for it.
+     */
+    private void removeLostFolderArt(int mediaFileId) {
+        coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, mediaFileId).ifPresent(art -> {
+            boolean missing = !Files.exists(art.getFullPath());
+            if (art.getOverridden() && !missing) {
+                return;
+            }
+            List<CoverArt> lost = art.getFolder() == null ? List.of(art)
+                    : coverArtRepository.findByFolderAndPath(art.getFolder(), art.getPath()).stream()
+                            .filter(a -> missing || !a.getOverridden())
+                            .toList();
+            lost.forEach(coverArtCache::removeCoverArt);
+            coverArtRepository.deleteAll(lost);
+            LOG.debug("Removed {} cover art entries for {}, no longer found", lost.size(), art.getFullPath());
+            if (missing && art.getFolder() != null) {
+                deleteThumbnails(Set.of(CoverArt.imageKey(art.getFolder().getId(), art.getPath())));
+            }
+        });
+    }
+
     @Transactional
     public void expunge() {
         coverArtCache.clear();
         int deleted = coverArtRepository.deleteOrphaned(EntityType.ALBUM, EntityType.ARTIST, EntityType.MEDIA_FILE);
         LOG.debug("Expunged {} cover art entries", deleted);
+        int missing = deleteMissingImages();
+        LOG.info("Removed {} cover art entries whose image file is missing", missing);
+    }
+
+    /**
+     * Deletes cover art whose image file is gone, e.g. deleted or moved since the last scan. Images in a music folder
+     * that is not there at all (an unmounted drive) are left alone, since they may well come back.
+     *
+     * @return the number of cover art entries deleted
+     */
+    private int deleteMissingImages() {
+        Map<Integer, Path> mountedFolders = mediaFolderService.getAllMusicFolders(true, true, true).stream()
+                .filter(folder -> Files.isDirectory(folder.getPath()))
+                .collect(Collectors.toMap(MusicFolder::getId, MusicFolder::getPath, (a, b) -> a));
+        // a folder's image is usually shared by its album and artist art, so check each file once
+        Map<Path, Boolean> exists = new HashMap<>();
+        Map<EntityType, List<Integer>> missing = new EnumMap<>(EntityType.class);
+        Set<String> missingImages = new HashSet<>();
+        for (CoverArtRepository.ImageRef ref : coverArtRepository.findAllImageRefs()) {
+            Path root = ref.getFolderId() == null ? null : mountedFolders.get(ref.getFolderId());
+            if (root == null || ref.getPath() == null) {
+                continue;
+            }
+            if (!exists.computeIfAbsent(root.resolve(ref.getPath()), Files::exists)) {
+                missing.computeIfAbsent(ref.getEntityType(), t -> new ArrayList<>()).add(ref.getEntityId());
+                missingImages.add(CoverArt.imageKey(ref.getFolderId(), ref.getPath()));
+            }
+        }
+        int deleted = 0;
+        for (Map.Entry<EntityType, List<Integer>> entry : missing.entrySet()) {
+            for (List<Integer> chunk : ListUtils.partition(entry.getValue(), 500)) {
+                deleted += coverArtRepository.deleteByEntityTypeAndEntityIdIn(entry.getKey(), chunk);
+            }
+        }
+        deleteThumbnails(missingImages);
+        return deleted;
+    }
+
+    /**
+     * The file name, without extension, of the cached thumbnails of the image with the given key.
+     *
+     * @see CoverArt#imageKey(Integer, String)
+     */
+    public static String getThumbnailBaseName(String imageKey) {
+        return DigestUtils.sha256Hex(imageKey + "-" + THUMBNAIL_VERSION);
+    }
+
+    public Path getThumbnailDirectory() {
+        return homeConfig.getAirsonicHome().resolve("thumbs");
+    }
+
+    /**
+     * Deletes the cached thumbnails, of every size, of the images with the given keys.
+     */
+    private void deleteThumbnails(Collection<String> imageKeys) {
+        if (imageKeys.isEmpty()) {
+            return;
+        }
+        Path thumbnails = getThumbnailDirectory();
+        if (!Files.isDirectory(thumbnails)) {
+            return;
+        }
+        List<Path> sizes;
+        try (Stream<Path> dirs = Files.list(thumbnails)) {
+            sizes = dirs.filter(Files::isDirectory).toList();
+        } catch (IOException e) {
+            LOG.warn("Could not list thumbnail directory {}", thumbnails, e);
+            return;
+        }
+        for (String imageKey : imageKeys) {
+            String name = getThumbnailBaseName(imageKey) + ".jpeg";
+            for (Path size : sizes) {
+                try {
+                    Files.deleteIfExists(size.resolve(name));
+                } catch (IOException e) {
+                    LOG.debug("Could not delete thumbnail {}", size.resolve(name), e);
+                }
+            }
+        }
     }
 
     /**
