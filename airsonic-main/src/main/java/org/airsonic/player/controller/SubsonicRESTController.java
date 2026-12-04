@@ -1485,27 +1485,25 @@ public class SubsonicRESTController {
 
         Podcasts result = new Podcasts();
 
-        for (org.airsonic.player.domain.PodcastChannel channel : podcastPersistenceService.getAllChannels()) {
-            if (channelId == null || channelId.equals(channel.getId())) {
+        List<org.airsonic.player.domain.PodcastChannel> channels = channelId == null
+                ? podcastPersistenceService.getAllChannels()
+                : Stream.ofNullable(podcastPersistenceService.getChannel(channelId)).toList();
+        for (org.airsonic.player.domain.PodcastChannel channel : channels) {
+            org.subsonic.restapi.PodcastChannel c = new org.subsonic.restapi.PodcastChannel();
+            result.getChannel().add(c);
 
-                org.subsonic.restapi.PodcastChannel c = new org.subsonic.restapi.PodcastChannel();
-                result.getChannel().add(c);
+            c.setId(String.valueOf(channel.getId()));
+            c.setUrl(channel.getUrl());
+            c.setStatus(PodcastStatus.valueOf(channel.getStatus().name()));
+            c.setTitle(channel.getTitle());
+            c.setDescription(channel.getDescription());
+            c.setCoverArt(CoverArtController.PODCAST_COVERART_PREFIX + channel.getId());
+            c.setOriginalImageUrl(channel.getImageUrl());
+            c.setErrorMessage(channel.getErrorMessage());
 
-                c.setId(String.valueOf(channel.getId()));
-                c.setUrl(channel.getUrl());
-                c.setStatus(PodcastStatus.valueOf(channel.getStatus().name()));
-                c.setTitle(channel.getTitle());
-                c.setDescription(channel.getDescription());
-                c.setCoverArt(CoverArtController.PODCAST_COVERART_PREFIX + channel.getId());
-                c.setOriginalImageUrl(channel.getImageUrl());
-                c.setErrorMessage(channel.getErrorMessage());
-
-                if (includeEpisodes) {
-                    List<org.airsonic.player.domain.PodcastEpisode> episodes = podcastPersistenceService.getEpisodes(channel.getId());
-                    for (org.airsonic.player.domain.PodcastEpisode episode : episodes) {
-                        c.getEpisode().add(createJaxbPodcastEpisode(player, username, episode));
-                    }
-                }
+            if (includeEpisodes) {
+                addAllIfAny(c::getEpisode, createJaxbPodcastEpisodes(player, username,
+                        podcastPersistenceService.getEpisodes(channel.getId())));
             }
         }
         Response res = createResponse();
@@ -1524,31 +1522,45 @@ public class SubsonicRESTController {
         count = Math.max(0, Math.min(count, 500));
         NewestPodcasts result = new NewestPodcasts();
 
-        for (org.airsonic.player.domain.PodcastEpisode episode : podcastPersistenceService.getNewestEpisodes(count)) {
-            result.getEpisode().add(createJaxbPodcastEpisode(player, username, episode));
-        }
+        addAllIfAny(result::getEpisode, createJaxbPodcastEpisodes(player, username,
+                podcastPersistenceService.getNewestEpisodes(count)));
 
         Response res = createResponse();
         res.setNewestPodcasts(result);
         jaxbWriter.writeResponse(request, response, res);
     }
 
-    private org.subsonic.restapi.PodcastEpisode createJaxbPodcastEpisode(Player player, String username, org.airsonic.player.domain.PodcastEpisode episode) {
-        org.subsonic.restapi.PodcastEpisode e = new org.subsonic.restapi.PodcastEpisode();
+    /**
+     * Converts episodes in bulk: the media file entries of downloaded episodes are built with
+     * {@link JaxbContentService#createJaxbChildren} rather than several queries per episode.
+     */
+    private List<org.subsonic.restapi.PodcastEpisode> createJaxbPodcastEpisodes(Player player, String username,
+            List<org.airsonic.player.domain.PodcastEpisode> episodes) {
+        List<MediaFile> mediaFiles = episodes.stream().map(org.airsonic.player.domain.PodcastEpisode::getMediaFile)
+                .filter(Objects::nonNull).toList();
+        Iterator<org.subsonic.restapi.PodcastEpisode> children = jaxbContentService
+                .createJaxbChildren(player, mediaFiles, username, org.subsonic.restapi.PodcastEpisode::new).iterator();
 
-        if (episode.getMediaFile() != null) {
+        List<org.subsonic.restapi.PodcastEpisode> result = new ArrayList<>(episodes.size());
+        for (org.airsonic.player.domain.PodcastEpisode episode : episodes) {
             MediaFile mediaFile = episode.getMediaFile();
-            e = jaxbContentService.createJaxbChild(new org.subsonic.restapi.PodcastEpisode(), player, mediaFile, username);
-            e.setStreamId(String.valueOf(mediaFile.getId()));
-        }
+            org.subsonic.restapi.PodcastEpisode e;
+            if (mediaFile != null) {
+                e = children.next();
+                e.setStreamId(String.valueOf(mediaFile.getId()));
+            } else {
+                e = new org.subsonic.restapi.PodcastEpisode();
+            }
 
-        e.setId(String.valueOf(episode.getId()));  // Overwrites the previous "id" attribute.
-        e.setChannelId(String.valueOf(episode.getChannel().getId()));
-        e.setStatus(PodcastStatus.valueOf(episode.getStatus().name()));
-        e.setTitle(episode.getTitle());
-        e.setDescription(episode.getDescription());
-        e.setPublishDate(jaxbWriter.convertDate(episode.getPublishDate()));
-        return e;
+            e.setId(String.valueOf(episode.getId()));  // Overwrites the previous "id" attribute.
+            e.setChannelId(String.valueOf(episode.getChannel().getId()));
+            e.setStatus(PodcastStatus.valueOf(episode.getStatus().name()));
+            e.setTitle(episode.getTitle());
+            e.setDescription(episode.getDescription());
+            e.setPublishDate(jaxbWriter.convertDate(episode.getPublishDate()));
+            result.add(e);
+        }
+        return result;
     }
 
     @RequestMapping({"/refreshPodcasts", "/refreshPodcasts.view"})
@@ -1655,7 +1667,19 @@ public class SubsonicRESTController {
         Player player = playerService.getPlayer(request, response, username);
 
         Bookmarks result = new Bookmarks();
+        // a bookmark whose file is gone is skipped rather than failing the whole list
+        List<Bookmark> bookmarks = new ArrayList<>();
+        List<MediaFile> mediaFiles = new ArrayList<>();
         for (Bookmark bookmark : bookmarkService.getBookmarks(username)) {
+            MediaFile mediaFile = mediaFileService.getMediaFile(bookmark.getMediaFileId());
+            if (mediaFile != null) {
+                bookmarks.add(bookmark);
+                mediaFiles.add(mediaFile);
+            }
+        }
+        List<Child> entries = jaxbContentService.createJaxbChildren(player, mediaFiles, username);
+        for (int i = 0; i < bookmarks.size(); i++) {
+            Bookmark bookmark = bookmarks.get(i);
             org.subsonic.restapi.Bookmark b = new org.subsonic.restapi.Bookmark();
             result.getBookmark().add(b);
             b.setPosition(bookmark.getPositionMillis());
@@ -1663,9 +1687,7 @@ public class SubsonicRESTController {
             b.setComment(bookmark.getComment());
             b.setCreated(jaxbWriter.convertDate(bookmark.getCreated()));
             b.setChanged(jaxbWriter.convertDate(bookmark.getChanged()));
-
-            MediaFile mediaFile = mediaFileService.getMediaFile(bookmark.getMediaFileId());
-            b.setEntry(jaxbContentService.createJaxbChild(player, mediaFile, username));
+            b.setEntry(entries.get(i));
         }
 
         Response res = createResponse();

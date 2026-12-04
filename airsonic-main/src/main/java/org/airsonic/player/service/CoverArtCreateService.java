@@ -331,7 +331,8 @@ public class CoverArtCreateService {
                 );
             }
         } catch (Exception e) {
-            LOG.debug("Could not read artwork from file {}", file);
+            LOG.warn("Could not read artwork from file {}: {}", file, e.toString());
+            LOG.debug("Artwork read failure for {}", file, e);
             return Pair.of(null, null);
         }
     }

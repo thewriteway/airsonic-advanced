@@ -4,6 +4,7 @@ package org.airsonic.player.repository;
 import org.airsonic.player.domain.PodcastChannel;
 import org.airsonic.player.domain.PodcastEpisode;
 import org.airsonic.player.domain.PodcastStatus;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,5 +32,5 @@ public interface PodcastEpisodeRepository extends JpaRepository<PodcastEpisode, 
     List<PodcastEpisode> findByChannelAndStatus(PodcastChannel channel, PodcastStatus status);
 
     List<PodcastEpisode> findByStatusAndPublishDateNotNullAndMediaFilePresentTrueOrderByPublishDateDesc(
-                    PodcastStatus status);
+                    PodcastStatus status, Limit limit);
 }

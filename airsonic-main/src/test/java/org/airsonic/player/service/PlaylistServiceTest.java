@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.time.Instant;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -243,14 +244,31 @@ public class PlaylistServiceTest {
 
     @Test
     public void testRefreshPlaylistsStats() {
-        List<Playlist> playlists = List.of(playlist);
-        when(playlistRepository.findAll()).thenReturn(playlists);
+        // stale: holds one 120 s file but still records an empty playlist
+        MediaFile file = new MediaFile();
+        file.setDuration(120.0);
+        List<PlaylistMediaFile> playlistMediaFiles = new ArrayList<>();
+        playlistMediaFiles.add(new PlaylistMediaFile(playlist, file, 0));
+        playlist.setPlaylistMediaFiles(playlistMediaFiles);
+        Instant oldChanged = Instant.parse("2020-01-01T00:00:00Z");
+        playlist.setChanged(oldChanged);
+
+        // up to date: empty and recorded as empty
+        Playlist upToDate = new Playlist();
+        upToDate.setId(2);
+        upToDate.setChanged(oldChanged);
+
+        when(playlistRepository.findAll()).thenReturn(List.of(playlist, upToDate));
 
         List<Playlist> result = playlistService.refreshPlaylistsStats();
 
-        assertEquals(1, result.size());
-        verify(playlistRepository).findAll();
-        verify(playlistRepository).save(any(Playlist.class));
+        assertEquals(List.of(playlist), result);
+        assertEquals(1, playlist.getFileCount());
+        assertEquals(120.0, playlist.getDuration());
+        assertTrue(playlist.getChanged().isAfter(oldChanged));
+        assertEquals(oldChanged, upToDate.getChanged());
+        verify(playlistRepository).save(playlist);
+        verify(playlistRepository, never()).save(upToDate);
     }
 
     @Test
