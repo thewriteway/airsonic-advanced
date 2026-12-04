@@ -33,6 +33,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Limit;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -386,7 +387,7 @@ public class PodcastPersistenceServiceTestCase {
         // given
         int count = 2;
         when(podcastEpisodeRepository.findByStatusAndPublishDateNotNullAndMediaFilePresentTrueOrderByPublishDateDesc(
-                PodcastStatus.COMPLETED)).thenReturn(Arrays.asList(mockedEpisode, mockedEpisode, mockedEpisode));
+                PodcastStatus.COMPLETED, Limit.of(count))).thenReturn(Arrays.asList(mockedEpisode, mockedEpisode));
 
         // when
         List<PodcastEpisode> episodes = podcastService.getNewestEpisodes(count);

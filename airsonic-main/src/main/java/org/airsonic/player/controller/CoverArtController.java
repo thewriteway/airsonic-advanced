@@ -36,10 +36,13 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.context.request.ServletWebRequest;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,6 +57,7 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.concurrent.Semaphore;
 
 /**
@@ -96,22 +100,6 @@ public class CoverArtController {
         semaphore = new Semaphore(settingsService.getCoverArtConcurrency());
     }
 
-    /**
-     * get last modified time epoch millisecond
-     *
-     * @param coverArtRequest target coverArtRequest
-     * @return last modified time in epoch milliseconds. if coverArtRequest id null,
-     *         then return -1L
-     */
-    /*
-    private long getLastModifiedMiili(CoverArtRequest coverArtRequest) {
-        if (coverArtRequest == null) {
-            return -1L;
-        }
-        return coverArtRequest.lastModified().toEpochMilli();
-    }
-    */
-
     @GetMapping
     public void get(
             @RequestParam(name = "id", required = false) String id,
@@ -127,15 +115,29 @@ public class CoverArtController {
             size = Math.max(1, Math.min(size, 2048));
         }
 
-        CoverArtRequest coverArtRequest = createCoverArtRequest(id, offset);
+        CoverArtRequest coverArtRequest;
+        try {
+            coverArtRequest = createCoverArtRequest(id, offset);
+        } catch (NumberFormatException e) {
+            LOG.debug("Sending fallback for malformed cover art id {}", id);
+            coverArtRequest = null;
+        }
         LOG.trace("handleRequest - {}", coverArtRequest);
-
-        // check modified by last modified
-        // if((new ServletWebRequest(request, response)).checkNotModified(getLastModifiedMiili(coverArtRequest))) return;
 
         // Send fallback image if no ID is given. (No need to cache it, since it will be cached in browser.)
         if (coverArtRequest == null) {
             sendFallback(size, response);
+            return;
+        }
+
+        // Let browsers keep the image and revalidate it with If-Modified-Since. Without an explicit
+        // Cache-Control, Spring Security marks the response no-store and every grid re-downloads all
+        // thumbnails. no-cache (not max-age) so a changed cover shows on the next view; the cover art
+        // URL carries no version to bust a longer cache.
+        response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().cachePrivate().getHeaderValue());
+        Instant lastModified = coverArtRequest.lastModified();
+        if (lastModified != null
+                && new ServletWebRequest(request, response).checkNotModified(lastModified.toEpochMilli())) {
             return;
         }
 

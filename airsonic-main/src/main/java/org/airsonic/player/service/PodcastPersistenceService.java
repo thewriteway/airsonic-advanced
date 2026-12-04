@@ -43,6 +43,7 @@ import org.jdom2.Element;
 import org.jdom2.Namespace;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -420,11 +421,11 @@ public class PodcastPersistenceService {
      *         reverse chronological order (newest episode first).
      */
     public List<PodcastEpisode> getNewestEpisodes(int count) {
-        List<PodcastEpisode> episodes = podcastEpisodeRepository.findByStatusAndPublishDateNotNullAndMediaFilePresentTrueOrderByPublishDateDesc(PodcastStatus.COMPLETED);
-        if (count > episodes.size()) {
-            return episodes;
+        if (count <= 0) {
+            return new ArrayList<>();
         }
-        return episodes.subList(0, count);
+        return podcastEpisodeRepository.findByStatusAndPublishDateNotNullAndMediaFilePresentTrueOrderByPublishDateDesc(
+                PodcastStatus.COMPLETED, Limit.of(count));
     }
 
 

@@ -255,16 +255,25 @@ public class PlaylistService {
     }
 
     /**
-     * Refreshes the file count and duration of all playlists.
+     * Refreshes the file count and duration of all playlists. Only playlists whose stats differ
+     * are saved and get a new changed time, so clients that sync by that time don't re-fetch
+     * every playlist after each database cleanup.
+     *
+     * @return the playlists that changed
      */
     @Transactional
     public List<Playlist> refreshPlaylistsStats() {
-        return playlistRepository.findAll().stream().map(p -> {
-            p.setFileCount(p.getPlaylistMediaFiles().size());
-            p.setDuration(p.getPlaylistMediaFiles().stream().map(PlaylistMediaFile::getMediaFile).filter(f -> f.getDuration() != null).mapToDouble(MediaFile::getDuration).sum());
+        return playlistRepository.findAll().stream().filter(p -> {
+            int fileCount = p.getPlaylistMediaFiles().size();
+            double duration = p.getPlaylistMediaFiles().stream().map(PlaylistMediaFile::getMediaFile).filter(f -> f.getDuration() != null).mapToDouble(MediaFile::getDuration).sum();
+            if (p.getFileCount() == fileCount && Double.compare(p.getDuration(), duration) == 0) {
+                return false;
+            }
+            p.setFileCount(fileCount);
+            p.setDuration(duration);
             p.setChanged(Instant.now());
             playlistRepository.save(p);
-            return p;
+            return true;
         }).toList();
     }
 

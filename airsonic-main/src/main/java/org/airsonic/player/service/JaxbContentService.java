@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 @Service
 public class JaxbContentService {
@@ -255,6 +256,15 @@ public class JaxbContentService {
      * 500 songs takes a handful of queries rather than several thousand.
      */
     public List<Child> createJaxbChildren(Player player, List<MediaFile> mediaFiles, String username) {
+        return createJaxbChildren(player, mediaFiles, username, Child::new);
+    }
+
+    /**
+     * Like {@link #createJaxbChildren(Player, List, String)}, filling entries made by {@code factory}, for
+     * {@link Child} subclasses such as podcast episodes.
+     */
+    public <T extends Child> List<T> createJaxbChildren(Player player, List<MediaFile> mediaFiles, String username,
+            Supplier<T> factory) {
         if (mediaFiles.isEmpty()) {
             return List.of();
         }
@@ -294,13 +304,13 @@ public class JaxbContentService {
                 : artistService.getArtistIdsByName(files.stream().map(MediaFile::getArtist).filter(Objects::nonNull).toList());
         List<Transcoding> transcodings = files.isEmpty() ? List.of() : transcodingService.getTranscodingsForPlayer(player);
 
-        List<Child> result = new ArrayList<>(mediaFiles.size());
+        List<T> result = new ArrayList<>(mediaFiles.size());
         for (int i = 0; i < mediaFiles.size(); i++) {
             MediaFile mediaFile = mediaFiles.get(i);
             MediaFile parent = parents.get(i);
             MediaFile artDir = mediaFile.isDirectory() ? mediaFile : parent;
             boolean file = mediaFile.isFile();
-            result.add(fillJaxbChild(new Child(), mediaFile, parent,
+            result.add(fillJaxbChild(factory.get(), mediaFile, parent,
                     artDir != null && dirIdsWithArt.contains(artDir.getId()) ? artDir : null,
                     starredDates.get(mediaFile.getId()),
                     userRatings.get(mediaFile.getId()),
