@@ -63,8 +63,14 @@ public class CoverArtServiceTest {
     @Mock
     private MediaFolderService mediaFolderService;
 
+    @Captor
+    private ArgumentCaptor<Runnable> taskCaptor;
+
     @Mock
     private AirsonicHomeConfig homeConfig;
+
+    @Mock
+    private TaskSchedulingService taskSchedulingService;
 
     @TempDir
     private Path tempDir;
@@ -490,6 +496,62 @@ public class CoverArtServiceTest {
         verify(coverArtRepository, times(2)).deleteByEntityTypeAndEntityIdIn(any(), any());
         assertFalse(Files.exists(lostThumbnail));
         assertTrue(Files.exists(keptThumbnail));
+    }
+
+    @Test
+    void testRemoveMissingImagesReportsWhatItChecked() throws Exception {
+        MusicFolder music = createFolder(1, "music");
+        MusicFolder unmounted = new MusicFolder(2, tempDir.resolve("unmounted"), "unmounted", MusicFolder.Type.MEDIA, true, Instant.now());
+        // a folder that is missing but holds no cover art is no reason to warn
+        MusicFolder podcasts = new MusicFolder(3, tempDir.resolve("podcasts"), "podcasts", MusicFolder.Type.PODCAST, true, Instant.now());
+        Files.createDirectories(music.getPath().resolve("kept"));
+        Files.createFile(music.getPath().resolve("kept/cover.jpg"));
+        when(mediaFolderService.getAllMusicFolders(true, true, true)).thenReturn(List.of(music, unmounted, podcasts));
+        when(coverArtRepository.findAllImageRefs()).thenReturn(List.of(
+                new Ref(EntityType.MEDIA_FILE, 10, "lost/cover.jpg", 1),
+                new Ref(EntityType.ALBUM, 20, "lost/cover.jpg", 1),
+                new Ref(EntityType.MEDIA_FILE, 11, "kept/cover.jpg", 1),
+                new Ref(EntityType.MEDIA_FILE, 12, "gone/cover.jpg", 2)));
+        when(coverArtRepository.deleteByEntityTypeAndEntityIdIn(any(), any())).thenReturn(1);
+        when(homeConfig.getAirsonicHome()).thenReturn(tempDir.resolve("home"));
+
+        CoverArtService.MissingImageCheck check = coverArtService.removeMissingImages();
+
+        // the shared image is looked for once, and the unmounted folder not at all
+        assertEquals(2, check.checked());
+        assertEquals(2, check.removed());
+        assertEquals(1, check.unreachableFolders());
+        verify(coverArtCache).clear();
+        verify(coverArtRepository, never()).deleteOrphaned(any(), any(), any());
+    }
+
+    @Test
+    void testStartMissingImageCheckRunsOneAtATime() {
+        when(mediaFolderService.getAllMusicFolders(true, true, true)).thenReturn(List.of());
+
+        assertTrue(coverArtService.startMissingImageCheck());
+        assertTrue(coverArtService.isCheckingMissingImages());
+        assertFalse(coverArtService.startMissingImageCheck());
+        verify(taskSchedulingService).scheduleOnce(anyString(), taskCaptor.capture(), any(Instant.class), anyBoolean());
+        assertNull(coverArtService.getLastMissingImageCheck());
+
+        taskCaptor.getValue().run();
+
+        assertFalse(coverArtService.isCheckingMissingImages());
+        assertEquals(0, coverArtService.getLastMissingImageCheck().removed());
+        assertTrue(coverArtService.startMissingImageCheck());
+    }
+
+    @Test
+    void testStartMissingImageCheckCanRunAgainAfterAFailure() {
+        when(mediaFolderService.getAllMusicFolders(true, true, true)).thenThrow(new IllegalStateException("database down"));
+
+        assertTrue(coverArtService.startMissingImageCheck());
+        verify(taskSchedulingService).scheduleOnce(anyString(), taskCaptor.capture(), any(Instant.class), anyBoolean());
+        taskCaptor.getValue().run();
+
+        assertFalse(coverArtService.isCheckingMissingImages());
+        assertNull(coverArtService.getLastMissingImageCheck());
     }
 
 }

@@ -120,6 +120,20 @@ public class MusicFolderSettingsController {
         command.setClearFullScanSettingAfterScan(!settingsService.getFullScan() ? settingsService.getFullScan() : settingsService.getClearFullScanSettingAfterScan());
 
         model.addAttribute("command", command);
+        model.addAttribute("coverArtCheckRunning", coverArtService.isCheckingMissingImages());
+        model.addAttribute("coverArtCheck", coverArtService.getLastMissingImageCheck());
+    }
+
+    @PostMapping(params = "checkMissingCoverArt")
+    protected String checkMissingCoverArt(RedirectAttributes redirectAttributes) {
+        if (mediaScannerService.isScanning()) {
+            // the scanner rewrites cover art as it goes, so a check now could remove art it just found
+            LOG.warn("Not checking cover art: a media library scan is in progress. Wait for it to finish and try again.");
+            redirectAttributes.addFlashAttribute("coverArtCheckRefused", true);
+        } else {
+            coverArtService.startMissingImageCheck();
+        }
+        return "redirect:musicFolderSettings.view";
     }
 
     @PostMapping(params = "migrate")

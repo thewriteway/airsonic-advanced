@@ -42,6 +42,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -61,6 +62,11 @@ public class CoverArtService {
     private CloseableHttpClient httpClient;
     @Autowired
     private AirsonicHomeConfig homeConfig;
+    @Autowired
+    private TaskSchedulingService taskSchedulingService;
+
+    private final AtomicBoolean checkingMissingImages = new AtomicBoolean();
+    private volatile MissingImageCheck lastMissingImageCheck;
 
     private static final Logger LOG = LoggerFactory.getLogger(CoverArtService.class);
 
@@ -245,17 +251,74 @@ public class CoverArtService {
         coverArtCache.clear();
         int deleted = coverArtRepository.deleteOrphaned(EntityType.ALBUM, EntityType.ARTIST, EntityType.MEDIA_FILE);
         LOG.debug("Expunged {} cover art entries", deleted);
-        int missing = deleteMissingImages();
-        LOG.info("Removed {} cover art entries whose image file is missing", missing);
+        MissingImageCheck check = deleteMissingImages();
+        LOG.info("Removed {} cover art entries whose image file is missing", check.removed());
+    }
+
+    /**
+     * The outcome of a check for cover art whose image file is missing.
+     *
+     * @param checked            the number of image files looked for
+     * @param removed            the number of cover art entries removed
+     * @param unreachableFolders the number of music folders with cover art not checked because they could not be found
+     */
+    public record MissingImageCheck(Instant finished, int checked, int removed, int unreachableFolders) {
+    }
+
+    /**
+     * Starts removing cover art whose image file is missing, in the background.
+     *
+     * @return false if a check is already running
+     */
+    public boolean startMissingImageCheck() {
+        if (!checkingMissingImages.compareAndSet(false, true)) {
+            return false;
+        }
+        try {
+            taskSchedulingService.scheduleOnce("cover-art-missing-image-check", () -> {
+                try {
+                    LOG.info("Checking for cover art whose image file is missing...");
+                    lastMissingImageCheck = removeMissingImages();
+                    LOG.info("Cover art check complete: looked for {} images, removed {} cover art entries",
+                            lastMissingImageCheck.checked(), lastMissingImageCheck.removed());
+                } catch (RuntimeException e) {
+                    LOG.warn("Cover art check failed", e);
+                } finally {
+                    checkingMissingImages.set(false);
+                }
+            }, Instant.now(), true);
+        } catch (RuntimeException e) {
+            checkingMissingImages.set(false);
+            throw e;
+        }
+        return true;
+    }
+
+    public boolean isCheckingMissingImages() {
+        return checkingMissingImages.get();
+    }
+
+    @Nullable
+    public MissingImageCheck getLastMissingImageCheck() {
+        return lastMissingImageCheck;
+    }
+
+    /**
+     * Removes cover art whose image file is missing, and their cached thumbnails.
+     */
+    @Transactional
+    public MissingImageCheck removeMissingImages() {
+        MissingImageCheck check = deleteMissingImages();
+        coverArtCache.clear();
+        return check;
     }
 
     /**
      * Deletes cover art whose image file is gone, e.g. deleted or moved since the last scan. Images in a music folder
      * that is not there at all (an unmounted drive) are left alone, since they may well come back.
      *
-     * @return the number of cover art entries deleted
      */
-    private int deleteMissingImages() {
+    private MissingImageCheck deleteMissingImages() {
         Map<Integer, Path> mountedFolders = mediaFolderService.getAllMusicFolders(true, true, true).stream()
                 .filter(folder -> Files.isDirectory(folder.getPath()))
                 .collect(Collectors.toMap(MusicFolder::getId, MusicFolder::getPath, (a, b) -> a));
@@ -263,9 +326,13 @@ public class CoverArtService {
         Map<Path, Boolean> exists = new HashMap<>();
         Map<EntityType, List<Integer>> missing = new EnumMap<>(EntityType.class);
         Set<String> missingImages = new HashSet<>();
+        Set<Integer> unreachableFolders = new HashSet<>();
         for (CoverArtRepository.ImageRef ref : coverArtRepository.findAllImageRefs()) {
             Path root = ref.getFolderId() == null ? null : mountedFolders.get(ref.getFolderId());
             if (root == null || ref.getPath() == null) {
+                if (ref.getFolderId() != null && root == null) {
+                    unreachableFolders.add(ref.getFolderId());
+                }
                 continue;
             }
             if (!exists.computeIfAbsent(root.resolve(ref.getPath()), Files::exists)) {
@@ -280,7 +347,7 @@ public class CoverArtService {
             }
         }
         deleteThumbnails(missingImages);
-        return deleted;
+        return new MissingImageCheck(Instant.now(), exists.size(), deleted, unreachableFolders.size());
     }
 
     /**

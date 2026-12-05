@@ -211,6 +211,21 @@
 
 <hr/>
 <form th:action="@{/musicFolderSettings}" method="post">
+    <h3 th:text="#{musicfoldersettings.missingcoverart.title}">Remove missing cover art</h3>
+    <p class="detail" style="width:60%;white-space:normal;" th:text="#{musicfoldersettings.missingcoverart.description}"></p>
+    <input type="hidden" name="checkMissingCoverArt" value="true"/>
+    <p>
+        <input type="submit" th:value="#{musicfoldersettings.missingcoverart.submit}" value="Check cover art now" th:disabled="${coverArtCheckRunning}"/>
+    </p>
+    <p th:if="${coverArtCheckRefused}" class="warning" style="width:60%" th:text="#{musicfoldersettings.missingcoverart.scanning}"></p>
+    <p th:if="${coverArtCheckRunning}" style="width:60%"><b th:text="#{musicfoldersettings.missingcoverart.running}"></b></p>
+    <th:block th:if="${coverArtCheck != null and !coverArtCheckRunning}">
+        <p style="width:60%" th:text="#{musicfoldersettings.missingcoverart.result(${#temporals.format(coverArtCheck.finished, 'SHORT')}, ${coverArtCheck.checked}, ${coverArtCheck.removed})}"></p>
+        <p th:if="${coverArtCheck.unreachableFolders > 0}" class="warning" style="width:60%" th:text="#{musicfoldersettings.missingcoverart.unreachable(${coverArtCheck.unreachableFolders})}"></p>
+    </th:block>
+</form>
+
+<form th:action="@{/musicFolderSettings}" method="post">
     <h3 th:text="#{musicfoldersettings.migrate.title}">Migrate root paths</h3>
     <p class="detail" style="width:60%;white-space:normal;" th:text="#{musicfoldersettings.migrate.description}"></p>
     <input type="hidden" name="migrate" value="true"/>
