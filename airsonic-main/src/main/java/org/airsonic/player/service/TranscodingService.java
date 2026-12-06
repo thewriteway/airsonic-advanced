@@ -20,6 +20,7 @@
  */
 package org.airsonic.player.service;
 
+import org.airsonic.player.config.AirsonicHomeConfig;
 import org.airsonic.player.controller.VideoPlayerController;
 import org.airsonic.player.domain.*;
 import org.airsonic.player.io.TranscodeInputStream;
@@ -89,13 +90,31 @@ public class TranscodingService {
     private PersonalSettingsService personalSettingsService;
     @Autowired
     private TaskSchedulingService taskService;
+    @Autowired
+    private AirsonicHomeConfig homeConfig;
 
     @EventListener(ApplicationReadyEvent.class)
     public void scheduleTmpFileCleanup() {
-        // temp copies are deleted when their stream is closed, but not when a connection is dropped before that
+        // temp copies are deleted when their stream is closed, but not when a connection is dropped before that.
+        // The system temp directory is still swept for copies left there by versions before the private one.
         taskService.scheduleFixedDelayTask("transcode-tmp-file-cleanup",
-                () -> deleteStaleTmpFiles(Path.of(System.getProperty("java.io.tmpdir")), Instant.now().minus(TMP_FILE_MAX_AGE)),
+                () -> {
+                    Instant olderThan = Instant.now().minus(TMP_FILE_MAX_AGE);
+                    Path privateTmpDir = getTmpDirectory();
+                    if (Files.isDirectory(privateTmpDir)) {
+                        deleteStaleTmpFiles(privateTmpDir, olderThan);
+                    }
+                    deleteStaleTmpFiles(Path.of(System.getProperty("java.io.tmpdir")), olderThan);
+                },
                 Instant.now(), Duration.ofHours(1), true);
+    }
+
+    /**
+     * Directory for temp copies made for transcoding. It lives in the Airsonic home rather than the
+     * publicly writable system temp directory, so other local users can't read or replace the copies (java:S5443).
+     */
+    private Path getTmpDirectory() {
+        return homeConfig.getAirsonicHome().resolve("tmp").resolve("transcode");
     }
 
     /**
@@ -451,7 +470,8 @@ public class TranscodingService {
             // the extension stems from a scanned file name; restrict it to alphanumerics so no
             // path-relevant characters can flow into the temp file name (javasecurity:S2083)
             String extension = NON_ALPHANUMERIC.matcher(FilenameUtils.getExtension(path.toString())).replaceAll("");
-            tmpFile = Files.createTempFile(TMP_FILE_PREFIX, "." + extension);
+            Path tmpDir = Files.createDirectories(getTmpDirectory());
+            tmpFile = Files.createTempFile(tmpDir, TMP_FILE_PREFIX, "." + extension);
             tmpFile.toFile().deleteOnExit();
             Files.copy(path, tmpFile, StandardCopyOption.REPLACE_EXISTING);
             LOG.info("Created tmp file: {}", tmpFile);

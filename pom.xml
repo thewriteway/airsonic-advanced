@@ -31,8 +31,8 @@
         <snakeyaml.version>2.7</snakeyaml.version>
         <lucene.version>10.6.0</lucene.version>
         <logback.version>1.6.6</logback.version>
-        <!-- override Spring Boot managed version until it ships >= 42.7.11 (CVE-2026-42198) -->
-        <postgresql.version>42.7.11</postgresql.version>
+        <!-- override Spring Boot managed version until it ships >= 42.7.12 (CVE-2026-42198, CVE-2026-54291) -->
+        <postgresql.version>42.7.15</postgresql.version>
         <docker.container.repo>ghcr.io/thewriteway/airsonic-advanced</docker.container.repo>
         <!-- extra JVM flags for forked test JVMs; set by JDK-specific profiles -->
         <surefire.jdk.flags></surefire.jdk.flags>

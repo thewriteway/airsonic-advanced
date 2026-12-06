@@ -194,7 +194,7 @@ public class PlaylistFileService {
         }
 
         for (String error : result.getRight()) {
-            LOG.warn("File in playlist '{}' not found: {}", fileName, error);
+            LOG.warn("File in playlist '{}' not found: {}", StringUtil.sanitizeForLog(fileName), StringUtil.sanitizeForLog(error));
         }
         if (existingPlaylist == null) {
             Playlist playlist = new Playlist();

@@ -5,6 +5,7 @@ import org.airsonic.player.domain.Player;
 import org.airsonic.player.service.PlayQueueService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.spring.WebsocketConfiguration;
+import org.airsonic.player.util.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -339,7 +340,7 @@ public class PlayQueueWSController {
         // threads and minted ownerless players.
         Principal user = headers.getUser();
         if (user == null) {
-            LOG.warn("No principal on WebSocket session; refusing to resolve player {}", playerId);
+            LOG.warn("No principal on WebSocket session; refusing to resolve player {}", StringUtil.sanitizeForLog(playerId));
             return null;
         }
         HttpServletRequest request = (HttpServletRequest) headers.getSessionAttributes().get(WebsocketConfiguration.UNDERLYING_SERVLET_REQUEST);

@@ -8,6 +8,7 @@ import org.airsonic.player.parser.lyrics.LrcFile;
 import org.airsonic.player.parser.lyrics.LrcParser;
 import org.airsonic.player.parser.lyrics.LyricsLine;
 import org.airsonic.player.repository.LyricsRepository;
+import org.airsonic.player.util.StringUtil;
 import org.apache.commons.io.FilenameUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -128,7 +129,7 @@ public class LyricsService {
         // Fetch lyrics based on artist and title
         MediaFile mediaFile = mediaFileService.getSongByArtistAndTitle(artist, title, mediaFolders);
         if (mediaFile == null) {
-            LOG.warn("No media file found for artist: {}, title: {}", artist, title);
+            LOG.warn("No media file found for artist: {}, title: {}", StringUtil.sanitizeForLog(artist), StringUtil.sanitizeForLog(title));
             return null;
         }
         return getLyricsFromMediaFile(mediaFile);

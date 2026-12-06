@@ -32,6 +32,7 @@ import org.airsonic.player.repository.UserRepository;
 import org.airsonic.player.service.cache.PlaylistCache;
 import org.airsonic.player.service.websocket.AsyncWebSocketClient;
 import org.airsonic.player.util.LambdaUtils;
+import org.airsonic.player.util.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
@@ -190,7 +191,7 @@ public class PlaylistService {
             return playlist;
         }).orElseGet(
             () -> {
-                LOG.warn("Playlist {} not found", id);
+                LOG.warn("Playlist {} not found", StringUtil.sanitizeForLog(id));
                 return null;
             });
     }
@@ -249,7 +250,7 @@ public class PlaylistService {
             Playlist playlist = setFilesInPlaylist(p, newFiles);
             playlistRepository.save(playlist);
         }, () -> {
-                LOG.warn("Playlist {} not found", id);
+                LOG.warn("Playlist {} not found", StringUtil.sanitizeForLog(id));
             }
         );
     }
@@ -429,7 +430,7 @@ public class PlaylistService {
             p.setChanged(Instant.now());
             playlistRepository.save(p);
         }, () -> {
-                LOG.warn("Playlist {} not found", id);
+                LOG.warn("Playlist {} not found", StringUtil.sanitizeForLog(id));
             }
         );
     }

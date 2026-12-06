@@ -32,6 +32,7 @@ import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.SettingsService;
 import org.airsonic.player.service.TranscodingService;
 import org.airsonic.player.service.UserService;
+import org.airsonic.player.util.StringUtil;
 import org.airsonic.player.util.Util;
 import org.airsonic.player.validator.UserSettingsValidator;
 import org.apache.commons.lang3.StringUtils;
@@ -202,7 +203,7 @@ public class UserSettingsController {
         User user = securityService.updateUserByUserSettingsCommand(command);
 
         if (user == null) {
-            LOG.warn("User {} not found", command.getUsername());
+            LOG.warn("User {} not found", StringUtil.sanitizeForLog(command.getUsername()));
             return;
         }
 

@@ -18,7 +18,7 @@
         <tomcat.server.scope>provided</tomcat.server.scope>
         <!-- For fixing import/export due to https://github.com/liquibase/liquibase/issues/1598 -->
         <liquibase.version>5.0.4</liquibase.version>
-        <mariadb.version>3.3.2</mariadb.version>
+        <mariadb.version>3.3.7</mariadb.version>
         <aspectj.version>1.9.27</aspectj.version>
     </properties>
 

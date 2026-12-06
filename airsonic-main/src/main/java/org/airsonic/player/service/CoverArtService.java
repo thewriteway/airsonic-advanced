@@ -408,7 +408,7 @@ public class CoverArtService {
 
         MediaFile dir = mediaFileRepository.findById(mediaFileId).orElseGet(
             () -> {
-                LOG.warn("Could not find media file with id {}", mediaFileId);
+                LOG.warn("Could not find media file with id {}", StringUtil.sanitizeForLog(mediaFileId));
                 return null;
             });
         saveCoverArt(dir, url);

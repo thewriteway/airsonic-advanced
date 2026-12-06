@@ -177,7 +177,7 @@ public class PodcastDownloadClient {
                 }
             }
         } else {
-            LOG.info("Episode with id {} not found", episodeId);
+            LOG.info("Episode with id {} not found", StringUtil.sanitizeForLog(episodeId));
         }
         return result;
     }

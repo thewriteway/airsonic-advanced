@@ -158,7 +158,7 @@ public class PodcastPersistenceService {
             podcastChannelRepository.save(channel);
             return channel;
         }).orElseGet(() -> {
-            LOG.warn("Podcast channel with id {} not found", channelId);
+            LOG.warn("Podcast channel with id {} not found", StringUtil.sanitizeForLog(channelId));
             return null;
         });
     }
@@ -252,7 +252,7 @@ public class PodcastPersistenceService {
             }
         ).orElseGet(
             () -> {
-                LOG.warn("Podcast channel with id {} not found", command.getId());
+                LOG.warn("Podcast channel with id {} not found", StringUtil.sanitizeForLog(command.getId()));
                 return null;
             }
         );
@@ -324,7 +324,7 @@ public class PodcastPersistenceService {
             return true;
         }).orElseGet(
             () -> {
-                LOG.warn("Podcast channel rule with id {} not found", id);
+                LOG.warn("Podcast channel rule with id {} not found", StringUtil.sanitizeForLog(id));
                 return false;
             }
         );
@@ -341,7 +341,7 @@ public class PodcastPersistenceService {
     @Transactional
     public PodcastChannel createChannel(String url) {
         if (!NetworkUtil.isValidUrl(url)) {
-            LOG.warn("Invalid Podcast URL: {}", url);
+            LOG.warn("Invalid Podcast URL: {}", StringUtil.sanitizeForLog(url));
             return null;
         }
         PodcastChannel channel = new PodcastChannel(PodcastUtil.sanitizeUrl(url, false));
@@ -397,7 +397,7 @@ public class PodcastPersistenceService {
                 .sorted(Comparator.comparing(PodcastEpisode::getPublishDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.toList());
         }).orElseGet(() -> {
-            LOG.warn("Podcast channel with id {} not found", channelId);
+            LOG.warn("Podcast channel with id {} not found", StringUtil.sanitizeForLog(channelId));
             return new ArrayList<>();
         });
     }

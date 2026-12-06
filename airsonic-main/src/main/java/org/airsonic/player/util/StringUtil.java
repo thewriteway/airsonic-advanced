@@ -365,6 +365,17 @@ public final class StringUtil {
         return LOG_UNSAFE_PATTERN.matcher(s).replaceAll("_");
     }
 
+    /**
+     * Sanitizes a request-supplied value of any type, such as an id or URL, before it is written to the log.
+     *
+     * @param o The value to sanitize.
+     * @return The value's string form with line breaks and other control characters replaced by underscores.
+     * @see #sanitizeForLog(String)
+     */
+    public static String sanitizeForLog(Object o) {
+        return o == null ? null : sanitizeForLog(o.toString());
+    }
+
     public static String removeMarkup(String s) {
         if (s == null) {
             return null;

@@ -1,5 +1,6 @@
 package org.airsonic.player.controller;
 
+import org.airsonic.player.util.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
@@ -21,7 +22,7 @@ public class AccessDeniedController {
 
     @GetMapping
     public ModelAndView accessDenied(HttpServletRequest request, HttpServletResponse response) {
-        LOG.info("The IP {} tried to access the forbidden url {}.", request.getRemoteAddr(), request.getRequestURL());
+        LOG.info("The IP {} tried to access the forbidden url {}.", StringUtil.sanitizeForLog(request.getRemoteAddr()), StringUtil.sanitizeForLog(request.getRequestURL()));
         return new ModelAndView("accessDenied");
     }
 
