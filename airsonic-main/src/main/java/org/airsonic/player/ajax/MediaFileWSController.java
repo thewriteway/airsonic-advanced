@@ -182,7 +182,13 @@ public class MediaFileWSController {
     }
 
     /**
-     * Returns all sibling albums of the given directory.
+     * Max sibling albums shown on an album page: a parent folder can hold hundreds of albums,
+     * and every one would otherwise be rendered as a thumbnail.
+     */
+    static final int MAX_SIBLING_ALBUMS = 10;
+
+    /**
+     * Returns up to {@link #MAX_SIBLING_ALBUMS} sibling albums of the given directory.
      * @param dir The directory.if null, an empty list is returned.
      * @return  A list of sibling albums. Never null.
      */
@@ -193,6 +199,7 @@ public class MediaFileWSController {
         if (Objects.nonNull(parent) && !mediaFileService.isRoot(parent)) {
             List<MediaFile> siblings = mediaFileService.getChildrenOf(parent, false, true, true);
             result.addAll(siblings.stream().filter(sibling -> sibling.isAlbum() && !sibling.equals(dir))
+                    .limit(MAX_SIBLING_ALBUMS)
                     .toList());
         }
         return result;
