@@ -21,7 +21,6 @@ import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.util.Timeout;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,22 +47,14 @@ import java.util.stream.Stream;
 
 @Service
 public class CoverArtService {
-    @Autowired
-    MediaFolderService mediaFolderService;
-    @Autowired
-    private CoverArtRepository coverArtRepository;
-    @Autowired
-    private MediaFileRepository mediaFileRepository;
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private CoverArtCache coverArtCache;
-    @Autowired
-    private CloseableHttpClient httpClient;
-    @Autowired
-    private AirsonicHomeConfig homeConfig;
-    @Autowired
-    private TaskSchedulingService taskSchedulingService;
+    private final MediaFolderService mediaFolderService;
+    private final CoverArtRepository coverArtRepository;
+    private final MediaFileRepository mediaFileRepository;
+    private final SecurityService securityService;
+    private final CoverArtCache coverArtCache;
+    private final CloseableHttpClient httpClient;
+    private final AirsonicHomeConfig homeConfig;
+    private final TaskSchedulingService taskSchedulingService;
 
     private final AtomicBoolean checkingMissingImages = new AtomicBoolean();
     private volatile MissingImageCheck lastMissingImageCheck;
@@ -73,6 +64,19 @@ public class CoverArtService {
     // Version of the thumbnail generation algorithm, part of each thumbnail's file name.
     // Increment this if the algorithm changes.
     private static final int THUMBNAIL_VERSION = 1;
+
+    public CoverArtService(MediaFolderService mediaFolderService, CoverArtRepository coverArtRepository,
+            MediaFileRepository mediaFileRepository, SecurityService securityService, CoverArtCache coverArtCache,
+            CloseableHttpClient httpClient, AirsonicHomeConfig homeConfig, TaskSchedulingService taskSchedulingService) {
+        this.mediaFolderService = mediaFolderService;
+        this.coverArtRepository = coverArtRepository;
+        this.mediaFileRepository = mediaFileRepository;
+        this.securityService = securityService;
+        this.coverArtCache = coverArtCache;
+        this.httpClient = httpClient;
+        this.homeConfig = homeConfig;
+        this.taskSchedulingService = taskSchedulingService;
+    }
 
     @Transactional
     public void upsert(CoverArt art) {
@@ -304,9 +308,9 @@ public class CoverArtService {
     }
 
     /**
-     * Removes cover art whose image file is missing, and their cached thumbnails.
+     * Removes cover art whose image file is missing, and their cached thumbnails. Not one transaction: each chunk of
+     * deletes commits on its own, so a long check doesn't hold a transaction open while it looks at the disk.
      */
-    @Transactional
     public MissingImageCheck removeMissingImages() {
         MissingImageCheck check = deleteMissingImages();
         coverArtCache.clear();
