@@ -338,7 +338,8 @@ public class InternetRadioService {
     @Transactional
     public void createInternetRadio(String name, String streamUrl, String homepageUrl, boolean isEnabled) {
         internetRadioRepository.save(new InternetRadio(name, streamUrl, homepageUrl, isEnabled, Instant.now()));
-        LOG.info("Created internet radio station with name {}", StringUtil.sanitizeForLog(name));
+        String safeName = StringUtil.sanitizeForLog(name);
+        LOG.info("Created internet radio station with name {}", safeName);
     }
 
     /**

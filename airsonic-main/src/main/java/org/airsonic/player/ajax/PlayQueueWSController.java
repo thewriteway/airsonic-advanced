@@ -340,7 +340,8 @@ public class PlayQueueWSController {
         // threads and minted ownerless players.
         Principal user = headers.getUser();
         if (user == null) {
-            LOG.warn("No principal on WebSocket session; refusing to resolve player {}", StringUtil.sanitizeForLog(playerId));
+            String safePlayerId = StringUtil.sanitizeForLog(playerId);
+            LOG.warn("No principal on WebSocket session; refusing to resolve player {}", safePlayerId);
             return null;
         }
         HttpServletRequest request = (HttpServletRequest) headers.getSessionAttributes().get(WebsocketConfiguration.UNDERLYING_SERVLET_REQUEST);

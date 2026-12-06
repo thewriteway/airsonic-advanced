@@ -158,7 +158,8 @@ public class PodcastPersistenceService {
             podcastChannelRepository.save(channel);
             return channel;
         }).orElseGet(() -> {
-            LOG.warn("Podcast channel with id {} not found", StringUtil.sanitizeForLog(channelId));
+            String safeChannelId = StringUtil.sanitizeForLog(channelId);
+            LOG.warn("Podcast channel with id {} not found", safeChannelId);
             return null;
         });
     }
@@ -252,7 +253,8 @@ public class PodcastPersistenceService {
             }
         ).orElseGet(
             () -> {
-                LOG.warn("Podcast channel with id {} not found", StringUtil.sanitizeForLog(command.getId()));
+                String safeId = StringUtil.sanitizeForLog(command.getId());
+                LOG.warn("Podcast channel with id {} not found", safeId);
                 return null;
             }
         );
@@ -324,7 +326,8 @@ public class PodcastPersistenceService {
             return true;
         }).orElseGet(
             () -> {
-                LOG.warn("Podcast channel rule with id {} not found", StringUtil.sanitizeForLog(id));
+                String safeId = StringUtil.sanitizeForLog(id);
+                LOG.warn("Podcast channel rule with id {} not found", safeId);
                 return false;
             }
         );
@@ -341,7 +344,8 @@ public class PodcastPersistenceService {
     @Transactional
     public PodcastChannel createChannel(String url) {
         if (!NetworkUtil.isValidUrl(url)) {
-            LOG.warn("Invalid Podcast URL: {}", StringUtil.sanitizeForLog(url));
+            String safeUrl = StringUtil.sanitizeForLog(url);
+            LOG.warn("Invalid Podcast URL: {}", safeUrl);
             return null;
         }
         PodcastChannel channel = new PodcastChannel(PodcastUtil.sanitizeUrl(url, false));
@@ -397,7 +401,8 @@ public class PodcastPersistenceService {
                 .sorted(Comparator.comparing(PodcastEpisode::getPublishDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.toList());
         }).orElseGet(() -> {
-            LOG.warn("Podcast channel with id {} not found", StringUtil.sanitizeForLog(channelId));
+            String safeChannelId = StringUtil.sanitizeForLog(channelId);
+            LOG.warn("Podcast channel with id {} not found", safeChannelId);
             return new ArrayList<>();
         });
     }

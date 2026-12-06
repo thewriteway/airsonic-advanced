@@ -191,7 +191,8 @@ public class PlaylistService {
             return playlist;
         }).orElseGet(
             () -> {
-                LOG.warn("Playlist {} not found", StringUtil.sanitizeForLog(id));
+                String safeId = StringUtil.sanitizeForLog(id);
+                LOG.warn("Playlist {} not found", safeId);
                 return null;
             });
     }
@@ -250,7 +251,8 @@ public class PlaylistService {
             Playlist playlist = setFilesInPlaylist(p, newFiles);
             playlistRepository.save(playlist);
         }, () -> {
-                LOG.warn("Playlist {} not found", StringUtil.sanitizeForLog(id));
+                String safeId = StringUtil.sanitizeForLog(id);
+                LOG.warn("Playlist {} not found", safeId);
             }
         );
     }
@@ -430,7 +432,8 @@ public class PlaylistService {
             p.setChanged(Instant.now());
             playlistRepository.save(p);
         }, () -> {
-                LOG.warn("Playlist {} not found", StringUtil.sanitizeForLog(id));
+                String safeId = StringUtil.sanitizeForLog(id);
+                LOG.warn("Playlist {} not found", safeId);
             }
         );
     }

@@ -129,7 +129,9 @@ public class LyricsService {
         // Fetch lyrics based on artist and title
         MediaFile mediaFile = mediaFileService.getSongByArtistAndTitle(artist, title, mediaFolders);
         if (mediaFile == null) {
-            LOG.warn("No media file found for artist: {}, title: {}", StringUtil.sanitizeForLog(artist), StringUtil.sanitizeForLog(title));
+            String safeArtist = StringUtil.sanitizeForLog(artist);
+            String safeTitle = StringUtil.sanitizeForLog(title);
+            LOG.warn("No media file found for artist: {}, title: {}", safeArtist, safeTitle);
             return null;
         }
         return getLyricsFromMediaFile(mediaFile);

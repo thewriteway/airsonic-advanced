@@ -33,7 +33,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -80,18 +79,23 @@ public class TranscodingService {
     private static final Pattern TMP_FILE_NAME = Pattern.compile("airsonic(-transcode-)?\\d+\\.[A-Za-z0-9]*");
     private static final Duration TMP_FILE_MAX_AGE = Duration.ofHours(6);
 
-    @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private PlayerRepository playerRepository;;
-    @Autowired
-    private TranscodingRepository transcodingRepository;
-    @Autowired
-    private PersonalSettingsService personalSettingsService;
-    @Autowired
-    private TaskSchedulingService taskService;
-    @Autowired
-    private AirsonicHomeConfig homeConfig;
+    private final SettingsService settingsService;
+    private final PlayerRepository playerRepository;
+    private final TranscodingRepository transcodingRepository;
+    private final PersonalSettingsService personalSettingsService;
+    private final TaskSchedulingService taskService;
+    private final AirsonicHomeConfig homeConfig;
+
+    public TranscodingService(SettingsService settingsService, PlayerRepository playerRepository,
+                              TranscodingRepository transcodingRepository, PersonalSettingsService personalSettingsService,
+                              TaskSchedulingService taskService, AirsonicHomeConfig homeConfig) {
+        this.settingsService = settingsService;
+        this.playerRepository = playerRepository;
+        this.transcodingRepository = transcodingRepository;
+        this.personalSettingsService = personalSettingsService;
+        this.taskService = taskService;
+        this.homeConfig = homeConfig;
+    }
 
     @EventListener(ApplicationReadyEvent.class)
     public void scheduleTmpFileCleanup() {

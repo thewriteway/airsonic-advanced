@@ -22,7 +22,9 @@ public class AccessDeniedController {
 
     @GetMapping
     public ModelAndView accessDenied(HttpServletRequest request, HttpServletResponse response) {
-        LOG.info("The IP {} tried to access the forbidden url {}.", StringUtil.sanitizeForLog(request.getRemoteAddr()), StringUtil.sanitizeForLog(request.getRequestURL()));
+        String safeRemoteAddr = StringUtil.sanitizeForLog(request.getRemoteAddr());
+        String safeRequestUrl = StringUtil.sanitizeForLog(request.getRequestURL());
+        LOG.info("The IP {} tried to access the forbidden url {}.", safeRemoteAddr, safeRequestUrl);
         return new ModelAndView("accessDenied");
     }
 

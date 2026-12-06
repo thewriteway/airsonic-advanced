@@ -259,7 +259,8 @@ public class PlaylistWSController {
         List<Integer> order = req.getModifierIds();
         if (!isPermutation(order, files.size())) {
             // the requested order is not logged: it comes from the client
-            LOG.warn("Ignored rearrangement of playlist {}: the new order does not list each of its {} files once", StringUtil.sanitizeForLog(req.getId()), files.size());
+            String safeId = StringUtil.sanitizeForLog(req.getId());
+            LOG.warn("Ignored rearrangement of playlist {}: the new order does not list each of its {} files once", safeId, files.size());
             return req.getId();
         }
         playlistService.setFilesInPlaylist(req.getId(), order.stream().map(files::get).toList());

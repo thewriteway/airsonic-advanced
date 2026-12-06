@@ -203,7 +203,9 @@ public class UserSettingsController {
         User user = securityService.updateUserByUserSettingsCommand(command);
 
         if (user == null) {
-            LOG.warn("User {} not found", StringUtil.sanitizeForLog(command.getUsername()));
+            // the service also returns null for a null command
+            String safeUsername = command == null ? null : StringUtil.sanitizeForLog(command.getUsername());
+            LOG.warn("User {} not found", safeUsername);
             return;
         }
 

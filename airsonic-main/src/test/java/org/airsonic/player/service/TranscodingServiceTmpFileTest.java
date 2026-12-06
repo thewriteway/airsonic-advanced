@@ -19,7 +19,8 @@ public class TranscodingServiceTmpFileTest {
     @TempDir
     private Path tmpDir;
 
-    private final TranscodingService transcodingService = new TranscodingService();
+    // deleteStaleTmpFiles uses none of the dependencies
+    private final TranscodingService transcodingService = new TranscodingService(null, null, null, null, null, null);
 
     @Test
     public void deletesOnlyStaleTranscodeTmpFiles() throws IOException {
