@@ -70,7 +70,7 @@ Installation
 
 ### Stand-alone binaries
 
-Download from the [GitHub releases page](https://github.com/thewriteway/airsonic-advanced/releases). You need a _minimum_ Java Runtime Environment (JRE) of **21**.
+Download from the [GitHub releases page](https://github.com/thewriteway/airsonic-advanced/releases). You need a _minimum_ Java Runtime Environment (JRE) of **25**.
 
 Please use the [Airsonic documentation](https://airsonic.github.io/docs/) for instructions on running Airsonic. For the most part Airsonic-Neo shares similar running instructions unless stated otherwise. Notable exceptions are available as comments or resolutions in the Issues page (please search).
 
