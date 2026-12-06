@@ -126,7 +126,12 @@ public class HomeController {
                 List<Genre> genres = mediaFileService.getGenres(true);
                 command.setGenres(genres);
                 if (!genres.isEmpty()) {
-                    String genre = getStringParameter(request, "genre", genres.get(0).getName());
+                    // only a genre the library has: the request value is never echoed into the page (javasecurity:S5131)
+                    String requestedGenre = getStringParameter(request, "genre", null);
+                    String genre = genres.stream().map(Genre::getName)
+                            .filter(name -> name.equals(requestedGenre))
+                            .findFirst()
+                            .orElse(genres.get(0).getName());
                     command.setGenre(genre);
                     albums = getByGenre(listOffset, LIST_SIZE, genre, musicFolders);
                 }

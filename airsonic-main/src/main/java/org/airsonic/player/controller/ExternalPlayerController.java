@@ -88,7 +88,8 @@ public class ExternalPlayerController {
         LOG.debug("Share name is {}", shareName);
 
         if (StringUtils.isBlank(shareName)) {
-            LOG.warn("Could not find share with shareName {}", shareName);
+            String safeShareName = StringUtil.sanitizeForLog(shareName);
+            LOG.warn("Could not find share with shareName {}", safeShareName);
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return null;
         }
@@ -96,7 +97,8 @@ public class ExternalPlayerController {
         Share share = shareService.getShareByName(shareName);
 
         if (share != null && share.getExpires() != null && share.getExpires().isBefore(Instant.now())) {
-            LOG.warn("Share {} has expired", shareName);
+            String safeShareName = StringUtil.sanitizeForLog(shareName);
+            LOG.warn("Share {} has expired", safeShareName);
             share = null;
         }
 

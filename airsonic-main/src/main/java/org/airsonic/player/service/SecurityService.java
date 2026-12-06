@@ -37,6 +37,7 @@ import org.airsonic.player.security.JWTAuthenticationToken;
 import org.airsonic.player.security.PasswordDecoder;
 import org.airsonic.player.security.PasswordEncoderConfig;
 import org.airsonic.player.service.cache.UserCache;
+import org.airsonic.player.util.StringUtil;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -178,7 +179,8 @@ public class SecurityService implements UserDetailsService {
                 return false;
             }
         }).orElseGet(() -> {
-            LOG.warn("Can't create a credential for a non-existent user {}", username);
+            String safeUsername = StringUtil.sanitizeForLog(username);
+            LOG.warn("Can't create a credential for a non-existent user {}", safeUsername);
             return false;
         });
     }
@@ -200,7 +202,8 @@ public class SecurityService implements UserDetailsService {
         Optional<User> user = userRepository.findByUsername(username);
 
         if (user.isEmpty()) {
-            LOG.warn("Can't update credentials for a non-existent user {}", username);
+            String safeUsername = StringUtil.sanitizeForLog(username);
+            LOG.warn("Can't update credentials for a non-existent user {}", safeUsername);
             return false;
         }
 
@@ -258,7 +261,8 @@ public class SecurityService implements UserDetailsService {
             userCredentialRepository.deleteAll(existing);
             createAirsonicCredentialToUser(u, password, comment);
         }, () -> {
-                LOG.warn("Can't recover credential for a non-existent user {}", username);
+                String safeUsername = StringUtil.sanitizeForLog(username);
+                LOG.warn("Can't recover credential for a non-existent user {}", safeUsername);
             }
         );
     }
@@ -273,7 +277,8 @@ public class SecurityService implements UserDetailsService {
     public boolean createAirsonicCredential(String username, String password, String comment) {
         User user = getUserByName(username);
         if (user == null) {
-            LOG.warn("Can't create a credential for a non-existent user {}", username);
+            String safeUsername = StringUtil.sanitizeForLog(username);
+            LOG.warn("Can't create a credential for a non-existent user {}", safeUsername);
             return false;
         } else {
             return createAirsonicCredentialToUser(user, password, comment);
@@ -563,7 +568,9 @@ public class SecurityService implements UserDetailsService {
         }
         userCache.removeUser(username);
         userRepository.deleteById(username);
-        LOG.info("User {} deleted by {}", username, currentUsername);
+        String safeUsername = StringUtil.sanitizeForLog(username);
+        String safeCurrentUsername = StringUtil.sanitizeForLog(currentUsername);
+        LOG.info("User {} deleted by {}", safeUsername, safeCurrentUsername);
     }
 
     /**
@@ -611,7 +618,8 @@ public class SecurityService implements UserDetailsService {
         userCredentialRepository.saveAndFlush(uc);
         mediaFolderService.setMusicFoldersForUser(user.getUsername(),
                 MusicFolder.toIdList(mediaFolderService.getAllMusicFolders()));
-        LOG.info("Created user {}", user.getUsername());
+        String safeUsername = StringUtil.sanitizeForLog(user.getUsername());
+        LOG.info("Created user {}", safeUsername);
     }
 
     /**

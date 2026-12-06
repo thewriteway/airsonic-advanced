@@ -8,6 +8,7 @@ import org.airsonic.player.service.MediaFileService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.PlaylistService;
 import org.airsonic.player.service.SecurityService;
+import org.airsonic.player.util.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
@@ -258,7 +259,8 @@ public class PlaylistWSController {
         List<Integer> order = req.getModifierIds();
         if (!isPermutation(order, files.size())) {
             // the requested order is not logged: it comes from the client
-            LOG.warn("Ignored rearrangement of playlist {}: the new order does not list each of its {} files once", req.getId(), files.size());
+            String safeId = StringUtil.sanitizeForLog(req.getId());
+            LOG.warn("Ignored rearrangement of playlist {}: the new order does not list each of its {} files once", safeId, files.size());
             return req.getId();
         }
         playlistService.setFilesInPlaylist(req.getId(), order.stream().map(files::get).toList());
