@@ -43,7 +43,6 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.DefaultHttpRequestRetryHandler;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
-import org.apache.http.util.EntityUtils;
 import org.jupnp.model.message.StreamRequestMessage;
 import org.jupnp.model.message.StreamResponseMessage;
 import org.jupnp.model.message.UpnpHeaders;
@@ -73,6 +72,12 @@ import java.util.concurrent.Callable;
 public class StreamClientImpl extends AbstractStreamClient<StreamClientConfigurationImpl, HttpUriRequest> {
 
     private static final Logger LOG = LoggerFactory.getLogger(StreamClient.class); // jupnp category, see logging.level.org.jupnp
+
+    /**
+     * Maximum size of a response body, the same limit as in the Jetty clients of jUPnP. Descriptors, the largest
+     * responses, are limited to 512 KiB by jUPnP.
+     */
+    static final int MAX_RESPONSE_BODY_SIZE = 2 * 1024 * 1024;
 
     final protected StreamClientConfigurationImpl configuration;
     final protected PoolingHttpClientConnectionManager clientConnectionManager;
@@ -114,6 +119,10 @@ public class StreamClientImpl extends AbstractStreamClient<StreamClientConfigura
             .setDefaultRequestConfig(requestConfig)
             // DefaultHttpClient neither requested nor decoded compressed content
             .disableContentCompression()
+            // A redirect would bypass the checks jUPnP does on the addresses of a device
+            .disableRedirectHandling()
+            // Devices don't need cookies, and could fill the heap with them
+            .disableCookieManagement()
             // The user agent is set per request, see createRequest()
             .disableDefaultUserAgent();
         if (getConfiguration().getRequestRetryCount() != -1) {
@@ -269,7 +278,7 @@ public class StreamClientImpl extends AbstractStreamClient<StreamClientConfigura
                     return responseMessage;
                 }
 
-                byte data[] = EntityUtils.toByteArray(entity);
+                byte data[] = HeaderUtil.readBody(entity, MAX_RESPONSE_BODY_SIZE);
                 if (data != null) {
                     if (responseMessage.isContentTypeMissingOrText()) {
                         LOG.debug("HTTP response message contains text entity");

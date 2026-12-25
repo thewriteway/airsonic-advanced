@@ -40,7 +40,8 @@ public class ApacheUpnpServiceConfiguration extends DefaultUpnpServiceConfigurat
 
     @Override
     public StreamClient<?> createStreamClient() {
-        return new StreamClientImpl(new StreamClientConfigurationImpl(getSyncProtocolExecutorService()));
+        // Not the sync protocol executor: it is bounded, and its threads wait for the requests sent here
+        return new StreamClientImpl(new StreamClientConfigurationImpl(getStreamClientExecutorService()));
     }
 
     @Override

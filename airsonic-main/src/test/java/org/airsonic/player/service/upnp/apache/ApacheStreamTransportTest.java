@@ -1,5 +1,8 @@
 package org.airsonic.player.service.upnp.apache;
 
+import org.apache.http.ContentTooLongException;
+import org.apache.http.HttpEntity;
+import org.apache.http.entity.BasicHttpEntity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,10 +19,12 @@ import org.jupnp.transport.Router;
 import org.jupnp.transport.spi.UpnpStream;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -28,13 +33,16 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -50,6 +58,7 @@ public class ApacheStreamTransportTest {
     private volatile Function<StreamRequestMessage, StreamResponseMessage> handler;
 
     private ExecutorService executor;
+    private Router router;
     private StreamServerImpl server;
     private Thread serverThread;
     private StreamClientImpl client;
@@ -69,7 +78,7 @@ public class ApacheStreamTransportTest {
                     return handler.apply(getInputMessage());
                 }
             });
-        Router router = mock(Router.class);
+        router = mock(Router.class);
         when(router.getProtocolFactory()).thenReturn(protocolFactory);
         doAnswer(invocation -> {
             executor.execute(invocation.<UpnpStream>getArgument(0));
@@ -204,6 +213,87 @@ public class ApacheStreamTransportTest {
         // The shut down pool throws IllegalStateException, which logExecutionException() handles
         assertNull(client.sendRequest(new StreamRequestMessage(UpnpRequest.Method.GET, URI.create(baseUri + "/stopped"))));
         assertTrue(client.logExecutionException(new IllegalStateException("Connection pool shut down")));
+    }
+
+    @Test
+    public void requestWithHostNameIsRejected() throws Exception {
+        handler = request -> new StreamResponseMessage(UpnpResponse.Status.OK);
+
+        // jUPnP only serves requests addressed to an IP address, as protection against DNS rebinding
+        assertEquals("HTTP/1.1 400 Bad Request", sendRaw("GET /dev/desc.xml HTTP/1.1\r\nHost: example.com\r\n\r\n"));
+        assertNull(received.get());
+        assertEquals("HTTP/1.1 200 OK", sendRaw("GET /dev/desc.xml HTTP/1.1\r\nHost: 127.0.0.1:4041\r\n\r\n"));
+    }
+
+    @Test
+    public void oversizedRequestBodyClosesConnection() throws Exception {
+        handler = request -> new StreamResponseMessage(UpnpResponse.Status.OK);
+
+        // Refused because of its declared length, before the body is sent
+        assertNull(sendRaw("POST /ctl HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: "
+                + (UpnpStream.MAX_REQUEST_BODY_SIZE + 1) + "\r\n\r\n"));
+        assertNull(received.get());
+    }
+
+    @Test
+    public void bodyOfUnknownLengthIsLimited() throws Exception {
+        assertArrayEquals(new byte[10], HeaderUtil.readBody(chunkedEntity(10), 10));
+        assertThrows(ContentTooLongException.class, () -> HeaderUtil.readBody(chunkedEntity(11), 10));
+    }
+
+    @Test
+    public void oversizedResponseIsDiscarded() throws Exception {
+        handler = request -> new StreamResponseMessage("x".repeat(StreamClientImpl.MAX_RESPONSE_BODY_SIZE + 1),
+                new ContentTypeHeader(ContentTypeHeader.DEFAULT_CONTENT_TYPE_UTF8));
+
+        assertNull(client.sendRequest(new StreamRequestMessage(UpnpRequest.Method.GET, URI.create(baseUri + "/large"))));
+        assertEquals(0, client.clientConnectionManager.getTotalStats().getLeased());
+    }
+
+    @Test
+    public void redirectsAreNotFollowed() throws Exception {
+        handler = request -> {
+            StreamResponseMessage response = new StreamResponseMessage(new UpnpResponse(302, "Found"));
+            response.getHeaders().add("Location", baseUri + "/other");
+            return response;
+        };
+
+        StreamResponseMessage response = client.sendRequest(new StreamRequestMessage(UpnpRequest.Method.GET, URI.create(baseUri + "/moved")));
+
+        assertNotNull(response);
+        assertEquals(302, response.getOperation().getStatusCode());
+        assertEquals("/moved", received.get().getUri().getPath());
+    }
+
+    @Test
+    public void rejectedStreamClosesConnection() throws Exception {
+        doAnswer(invocation -> {
+            invocation.<UpnpStream>getArgument(0).rejected(new RejectedExecutionException("overloaded"));
+            return null;
+        }).when(router).received(any(UpnpStream.class));
+
+        assertNull(sendRaw("GET /dev/desc.xml HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"));
+    }
+
+    private static HttpEntity chunkedEntity(int length) {
+        BasicHttpEntity entity = new BasicHttpEntity();
+        entity.setContentLength(-1);
+        entity.setContent(new ByteArrayInputStream(new byte[length]));
+        return entity;
+    }
+
+    /** Returns the status line of the response, or null if the server closed the connection without one. */
+    private String sendRaw(String request) throws Exception {
+        try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), server.getPort())) {
+            // Shorter than the timeout after which the server closes idle connections itself
+            socket.setSoTimeout(3000);
+            try {
+                socket.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
+                return new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII)).readLine();
+            } catch (SocketException e) {
+                return null; // connection reset
+            }
+        }
     }
 
     @Test

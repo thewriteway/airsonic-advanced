@@ -47,7 +47,6 @@ import org.apache.http.protocol.HttpService;
 import org.apache.http.protocol.ResponseConnControl;
 import org.apache.http.protocol.ResponseContent;
 import org.apache.http.protocol.ResponseDate;
-import org.apache.http.util.EntityUtils;
 import org.jupnp.model.UnsupportedDataException;
 import org.jupnp.model.message.Connection;
 import org.jupnp.model.message.StreamRequestMessage;
@@ -132,6 +131,21 @@ public abstract class HttpServerConnectionUpnpStream extends UpnpStream {
     }
 
     /**
+     * Called instead of {@link #run()} when the router can't process this stream, e.g. because its executor is
+     * overloaded. Nothing else would close the connection then.
+     */
+    @Override
+    public void rejected(Throwable failure) {
+        LOG.debug("Stream rejected, closing connection: {}", failure.toString());
+        try {
+            connection.shutdown();
+        } catch (IOException ex) {
+            LOG.debug("Error closing connection: {}", ex.getMessage());
+        }
+        super.rejected(failure);
+    }
+
+    /**
      * A thread-safe custom service implementation that creates a UPnP message from the request,
      * then passes it to <tt>UpnpStream#process()</tt>, finally sends the response back to the
      * client.
@@ -191,7 +205,7 @@ public abstract class HttpServerConnectionUpnpStream extends UpnpStream {
 
                 HttpEntity entity = entityEnclosingHttpRequest.getEntity();
 
-                byte data[] = EntityUtils.toByteArray(entity);
+                byte data[] = HeaderUtil.readBody(entity, MAX_REQUEST_BODY_SIZE);
                 if (data != null) {
                     if (requestMessage.isContentTypeMissingOrText()) {
                         LOG.debug("HTTP request message contains text entity");

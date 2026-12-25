@@ -21,16 +21,20 @@
  */
 package org.airsonic.player.service.upnp.apache;
 
+import org.apache.http.ContentTooLongException;
 import org.apache.http.Header;
+import org.apache.http.HttpEntity;
 import org.apache.http.HttpMessage;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Converts from/to Apache HTTP Components header format.
+ * Converts from/to Apache HTTP Components header format, and reads message bodies.
  *
  * @author Christian Bauer
  */
@@ -54,6 +58,31 @@ public class HeaderUtil {
             headers.get(header.getName()).add(header.getValue());
         }
         return headers;
+    }
+
+    /**
+     * Reads the body of a message sent by another device, without buffering more than the given number of bytes.
+     *
+     * @return The body, or <code>null</code> if the entity has no content.
+     * @throws ContentTooLongException If the body is longer than <code>maxBytes</code>. The rest of it is left
+     *                                 unread, so the caller has to close the connection.
+     */
+    static byte[] readBody(HttpEntity entity, int maxBytes) throws IOException {
+        if (entity.getContentLength() > maxBytes) {
+            throw new ContentTooLongException("HTTP body of " + entity.getContentLength() + " bytes exceeds " + maxBytes);
+        }
+        InputStream content = entity.getContent();
+        if (content == null) {
+            return null;
+        }
+        // The length is unknown for chunked bodies. The stream is not closed when the limit is exceeded, because
+        // that would read the remaining body.
+        byte[] data = content.readNBytes(maxBytes + 1);
+        if (data.length > maxBytes) {
+            throw new ContentTooLongException("HTTP body exceeds " + maxBytes + " bytes");
+        }
+        content.close();
+        return data;
     }
 
 }
