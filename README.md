@@ -22,12 +22,14 @@ Highlights of this fork
 
 Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airsonic-advanced), this fork adds:
 
-- **A modern platform.** It runs on Spring Boot 4.1 and Java 21 or later, and is tested on JDK 25. Jackson 3 handles JSON and jUPnP replaces the unmaintained Cling for DLNA/UPnP. Caffeine replaces Ehcache for caching, and outbound requests share one pooled HTTP client. Libraries are kept current, including Lucene, CXF, Liquibase and Logback.
+- **A modern platform.** It runs on Spring Boot 4.1 and Java 25 or later, and is tested on JDK 25. Jackson 3 handles JSON and jUPnP replaces the unmaintained Cling for DLNA/UPnP. Caffeine replaces Ehcache for caching, and outbound requests share one pooled HTTP client. Libraries are kept current, including Lucene, CXF, Liquibase and Logback. Docker images run on Java 25 and are built for both x86-64 and ARM64.
 - **Security hardening.**
   - Protection against SSRF, log injection, XSS, path traversal and mass assignment.
   - A Content-Security-Policy with per-request script nonces.
   - Login errors no longer reveal whether a username exists.
-  - Status and actuator endpoints are admin-only, and media and playlist access checks are centralised.
+  - Status and actuator endpoints are admin-only.
+  - Music folder and playlist permissions are enforced everywhere, including streaming, downloads, shares, the play queue and websockets.
+  - Limits on cover art sizes, API result counts and DLNA/UPnP message sizes guard against a single request exhausting memory.
   - JWT URL verification is fixed.
   - Legacy crypto methods are removed.
   - Admin password:
@@ -36,22 +38,35 @@ Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airso
 - **A rebuilt web interface.**
   - A single-page shell replaces the old iframe frameset.
   - The layout works on phones and tablets.
-  - Themes are based on CSS variables, and a new *Automatic* theme follows your device's light or dark mode.
+  - Themes are based on CSS variables. A button in the top bar switches between the new light and dark themes without interrupting playback, and an *Automatic* theme follows your device's setting.
   - Native dialogs and popovers replace jQuery UI and the old tooltip library.
   - Accessibility is improved.
 - **A redesigned play queue.** It now sits in a side panel above a persistent player bar. You can filter, select and reorder tracks, and drag music into the queue or into playlists. Seeking works from your device's media controls.
 - **A new status page.** It shows transfer history over 7 to 365 days and live streams with their bitrate. Admins also get system, storage, service, cache and scheduled-task details, plus recent log warnings and errors. All of this comes from one efficient endpoint.
 - **Better Subsonic and OpenSubsonic API support.**
   - New: `getOpenSubsonicExtensions`, `getVideoInfo`, `getCaptions`, and lyrics read from tags embedded in audio files.
-  - Fixed: cover art requested by album ID, starred albums in `search3`, album play counts, and `/stream` errors for unknown IDs.
+  - Optional limits on artist and album lists, for apps that can't cope with very large libraries (`Settings` > `Advanced`).
+  - Failed API calls are logged with credentials removed, which makes app problems easier to diagnose.
+  - Apps that ask for a newer minor API version are accepted.
+  - Fixed: cover art requested by album ID, starred albums in `search3`, album play counts, seeking in iOS apps such as play:Sub, and `/stream` errors for unknown IDs.
+- **A more accurate library.**
+  - CUE sheets that span several audio files are indexed correctly, and the source file no longer appears next to its tracks.
+  - Songs tagged with several genres show up under each one, in the web interface, apps, DLNA and Sonos.
+  - Files come back after a rescan when a disconnected drive or network share returns.
+  - Cover art whose image file is gone is removed during scans, or on demand under `Settings` > `Media folders`.
+  - Plays are counted only once a meaningful part of a song has been streamed, so apps that just probe a file no longer inflate the numbers.
+  - The lyrics search uses LRC files and embedded tags in place of the defunct chartlyrics.com.
 - **Performance and reliability.**
-  - Faster database queries.
+  - Much faster artist, album and song lists for apps on very large libraries, thanks to bulk database queries.
+  - Shuffling a large folder no longer hangs the interface.
+  - Browsers reuse cover art they already have when it hasn't changed.
   - Less lock contention.
   - Quicker HLS streaming.
   - Cache-busting asset URLs, so upgrades are never hidden by cached files.
   - Websockets reconnect automatically.
   - Bursts of playlist-folder changes are handled without slowdowns.
-  - Fixes for podcasts, resource leaks, MariaDB transcoding and expired sessions.
+  - Leftover transcoding temp files are cleaned up automatically.
+  - Fixes for podcasts, resuming from bookmarks, resource leaks, MariaDB transcoding and expired sessions.
 - **Tooling and docs.** The test suite passes on all supported databases. Edge and stable release workflows are fixed, Renovate, CodeQL and Snyk run in CI, and Docker images can be built on demand. The documentation is consolidated into [Advanced Topics](docs/ADVANCED.md).
 
 Features
@@ -180,7 +195,7 @@ Everything beyond this page is collected in **[Advanced Topics](docs/ADVANCED.md
 
 - [First start](docs/ADVANCED.md#first-start) — process user, user accounts, media folders
 - [How media is organized](docs/ADVANCED.md#how-media-is-organized) — categorization into Artist/Album/Song/Video, cover art and artist images
-- [Web UI](docs/ADVANCED.md#web-ui) — artist view and artist name editing, podcast channel management, lyrics from chartlyrics.com / LRC files / manual input
+- [Web UI](docs/ADVANCED.md#web-ui) — artist view and artist name editing, podcast channel management, lyrics from LRC files, embedded tags or manual input
 - [Configuration](docs/ADVANCED.md#configuration) — Java options, environment variables, `airsonic.properties`, web interface, and a reference for every `airsonic.*` option
 - [Reverse proxy](docs/ADVANCED.md#reverse-proxy) — TLS, forward headers, websockets, Apache, and pointers for Nginx/HAProxy/Caddy
 - [Jukebox](docs/ADVANCED.md#jukebox) — playing audio on the server, incl. systemd, Docker and PulseAudio setups
