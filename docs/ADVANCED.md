@@ -219,33 +219,30 @@ Click the edit artist button again to cancel. To update search results afterward
 
 ### Lyrics
 
-Airsonic-Neo supports three lyrics sources: `chartlyrics.com` (legacy support), LRC files, and manual user input.
+Airsonic-Neo supports three lyrics sources: LRC files, lyrics embedded in the audio file's tags, and manual user input. All of them are local; nothing is looked up online. (Earlier versions searched `chartlyrics.com`, which has been offline for years.)
 
 When you open the lyrics window, this search runs:
 
 ```mermaid
 graph TD
 
-A[Open lyrics window] --> B[Search lyrics from DB]
-B --> C{Lyrics found?}
-C -- Yes --> D[Display lyrics]
-C -- No --> E[Get lyrics from LRC file]
-E --> F{Lyrics found?}
-F -- Yes --> G[Save lyrics to DB]
-G --> D
-E -- No --> H[Search lyrics at chartlyrics.com]
-H --> I{Lyrics found?}
-I -- Yes --> G
-I -- No --> J[Show lyrics not found]
+A[Open lyrics window] --> B{Lyrics saved in DB?}
+B -- Yes --> C[Display lyrics]
+B -- No --> D{LRC file next to the song?}
+D -- Yes --> E{LRC file contains lyrics?}
+E -- Yes --> F[Save lyrics to DB]
+F --> C
+E -- No --> H[Show no lyrics found]
+D -- No --> G{Lyrics tag in the audio file?}
+G -- Yes --> F
+G -- No --> H
 ```
 
-#### chartlyrics.com
-
-Lyrics can be searched on `chartlyrics.com` by song title and artist name. This is mainly legacy support — the site does not always have current lyrics.
-
-The lyrics window offers text fields for artist name and song title. After clicking search, found lyrics are displayed and saved to the database automatically.
+Click "Search" to run the search again for the same song, for example after adding an LRC file. The artist and song fields are only informational: changing them does not affect the search.
 
 ![Lyrics search](figures/webui-lyrics-search.png)
+
+Once lyrics are saved in the database they are always used first, and rescanning the library does not refresh them. If you change an LRC file or a lyrics tag afterwards, [reset the lyrics](#manual-input) to load the new version.
 
 #### LRC files
 
@@ -288,9 +285,17 @@ Supported LRC formats:
 | Walaoke extension | Yes |
 | A2 extension | Yes |
 
+Only the text is shown. The timings in the file are not used, so lines are not highlighted during playback.
+
+#### Embedded lyrics
+
+If there is no LRC file, lyrics are read from the audio file's own tag: `USLT` in ID3v2 (MP3), `LYRICS` in Vorbis comments (FLAC, Ogg) or `©lyr` in MP4 (M4A). Synchronized lyrics tags (`SYLT`) are not supported.
+
+An LRC file always takes precedence over the tag, even if no lyrics can be read from it. Tracks that come from a CUE sheet have no lyrics of their own in either source; add them manually.
+
 #### Manual input
 
-Click "Edit" in the lyrics window to change the displayed lyrics or add new ones, then "Save" to store them in the database. To reset lyrics to their original state, clear the editor and save.
+Click "Edit" in the lyrics window to change the displayed lyrics or add new ones, then "Save" to store them in the database. To reset lyrics to their original state, clear the editor and save: the saved lyrics are deleted and the LRC file or tag is read again.
 
 ![Lyrics edit button](figures/webui-lyrics-edit-button.png)
 
