@@ -219,7 +219,7 @@ Click the edit artist button again to cancel. To update search results afterward
 
 ### Lyrics
 
-Airsonic-Neo supports three lyrics sources: LRC files, lyrics embedded in the audio file's tags, and manual user input. All of them are local; nothing is looked up online. (Earlier versions searched `chartlyrics.com`, which has been offline for years.)
+Airsonic-Neo supports four lyrics sources: LRC files, lyrics embedded in the audio file's tags, an online search, and manual user input.
 
 When you open the lyrics window, this search runs:
 
@@ -232,15 +232,13 @@ B -- No --> D{LRC file next to the song?}
 D -- Yes --> E{LRC file contains lyrics?}
 E -- Yes --> F[Save lyrics to DB]
 F --> C
-E -- No --> H[Show no lyrics found]
+E -- No --> H{Found online?}
 D -- No --> G{Lyrics tag in the audio file?}
 G -- Yes --> F
 G -- No --> H
+H -- Yes --> F
+H -- No --> I[Show no lyrics found]
 ```
-
-Click "Search" to run the search again for the same song, for example after adding an LRC file. The artist and song fields are only informational: changing them does not affect the search.
-
-![Lyrics search](figures/webui-lyrics-search.png)
 
 Once lyrics are saved in the database they are always used first, and rescanning the library does not refresh them. If you change an LRC file or a lyrics tag afterwards, [reset the lyrics](#manual-input) to load the new version.
 
@@ -291,11 +289,21 @@ Only the text is shown. The timings in the file are not used, so lines are not h
 
 If there is no LRC file, lyrics are read from the audio file's own tag: `USLT` in ID3v2 (MP3), `LYRICS` in Vorbis comments (FLAC, Ogg) or `©lyr` in MP4 (M4A). Synchronized lyrics tags (`SYLT`) are not supported.
 
-An LRC file always takes precedence over the tag, even if no lyrics can be read from it. Tracks that come from a CUE sheet have no lyrics of their own in either source; add them manually.
+An LRC file always takes precedence over the tag, even if no lyrics can be read from it. Tracks that come from a CUE sheet have no lyrics in either source; for those, use the online search or add them manually.
+
+#### Online search
+
+When a song has no local lyrics, opening the lyrics window searches online by artist name and song title. The server sends those two names to a third-party lyrics service, so it needs outgoing internet access for this. Found lyrics are displayed and saved to the database automatically.
+
+If nothing is found, or the wrong lyrics are, correct the artist and song fields and click "Search". When the window already shows lyrics, this looks online only, and lyrics that are found **replace** the saved ones, including any you entered by hand.
+
+![Lyrics search](figures/webui-lyrics-search.png)
+
+Subsonic apps get lyrics from the database, LRC files and tags only. They do not trigger an online search, but they do get lyrics that were found and saved earlier.
 
 #### Manual input
 
-Click "Edit" in the lyrics window to change the displayed lyrics or add new ones, then "Save" to store them in the database. To reset lyrics to their original state, clear the editor and save: the saved lyrics are deleted and the LRC file or tag is read again.
+Click "Edit" in the lyrics window to change the displayed lyrics or add new ones, then "Save" to store them in the database. To reset lyrics to their original state, clear the editor and save: the saved lyrics are deleted and the search above runs again.
 
 ![Lyrics edit button](figures/webui-lyrics-edit-button.png)
 

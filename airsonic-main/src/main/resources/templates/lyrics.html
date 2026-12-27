@@ -16,7 +16,7 @@
                 $("#lyrics").css("display", "none");
                 $("#noLyricsFound").css("display", "none");
                 $("#tryLater").css("display", "none");
-                StompClient.send("/app/lyrics/get", JSON.stringify({artist: artist, song: song, id: mediaFileId}));
+                StompClient.send("/app/lyrics/get", JSON.stringify({artist: artist, song: song, id: mediaFileId, replace: hasLyrics}));
             }
 
             function getLyricsCallback(lyricsInfo) {
@@ -80,7 +80,7 @@
 <hr/>
 <h2 id="wait" th:text="#{lyrics.wait}"></h2>
 <h2 id="noLyricsFound" style="display:none" th:text="#{lyrics.nolyricsfound}"></h2>
-<p id="tryLater" style="display:none"><b th:text="#{lyrics.trylater}"></b></p>
+<p id="tryLater" style="display:none"><b th:text="#{lyrics.unavailable}"></b></p>
 
 <div id="lyrics" style="display:none;">
     <h2 id="lyricsHeader" style="text-align:center;margin-bottom:1em"

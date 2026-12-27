@@ -55,7 +55,7 @@ Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airso
   - Files come back after a rescan when a disconnected drive or network share returns.
   - Cover art whose image file is gone is removed during scans, or on demand under `Settings` > `Media folders`.
   - Plays are counted only once a meaningful part of a song has been streamed, so apps that just probe a file no longer inflate the numbers.
-  - The lyrics search uses LRC files and embedded tags in place of the defunct chartlyrics.com.
+  - Lyrics come from LRC files and embedded tags, with a working online search for songs that have neither.
 - **Performance and reliability.**
   - Much faster artist, album and song lists for apps on very large libraries, thanks to bulk database queries.
   - Shuffling a large folder no longer hangs the interface.
@@ -195,7 +195,7 @@ Everything beyond this page is collected in **[Advanced Topics](docs/ADVANCED.md
 
 - [First start](docs/ADVANCED.md#first-start) — process user, user accounts, media folders
 - [How media is organized](docs/ADVANCED.md#how-media-is-organized) — categorization into Artist/Album/Song/Video, cover art and artist images
-- [Web UI](docs/ADVANCED.md#web-ui) — artist view and artist name editing, podcast channel management, lyrics from LRC files, embedded tags or manual input
+- [Web UI](docs/ADVANCED.md#web-ui) — artist view and artist name editing, podcast channel management, lyrics from LRC files, embedded tags, an online search or manual input
 - [Configuration](docs/ADVANCED.md#configuration) — Java options, environment variables, `airsonic.properties`, web interface, and a reference for every `airsonic.*` option
 - [Reverse proxy](docs/ADVANCED.md#reverse-proxy) — TLS, forward headers, websockets, Apache, and pointers for Nginx/HAProxy/Caddy
 - [Jukebox](docs/ADVANCED.md#jukebox) — playing audio on the server, incl. systemd, Docker and PulseAudio setups

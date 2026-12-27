@@ -19,23 +19,23 @@
  */
 package org.airsonic.player.ajax;
 
-import org.airsonic.player.domain.Lyrics;
 import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.service.LyricsService;
 import org.airsonic.player.service.MediaFileService;
+import org.airsonic.player.service.OnlineLyricsService;
 import org.airsonic.player.service.SecurityService;
+import org.airsonic.player.util.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 
+import java.io.IOException;
 import java.security.Principal;
 
 /**
- * Looks up song lyrics from local sources (database, LRC sidecar, embedded tag).
- * <p/>
- * This used to query chartlyrics.com, which has been offline for years.
+ * Looks up song lyrics from local sources (database, LRC sidecar, embedded tag), then online.
  */
 @Controller
 @MessageMapping("/lyrics")
@@ -45,23 +45,30 @@ public class LyricsWSController {
 
     private final LyricsService lyricsService;
 
+    private final OnlineLyricsService onlineLyricsService;
+
     private final SecurityService securityService;
 
     private final MediaFileService mediaFileService;
 
     public LyricsWSController(
         LyricsService lyricsService,
+        OnlineLyricsService onlineLyricsService,
         SecurityService securityService,
         MediaFileService mediaFileService) {
         this.lyricsService = lyricsService;
+        this.onlineLyricsService = onlineLyricsService;
         this.securityService = securityService;
         this.mediaFileService = mediaFileService;
     }
 
 
     /**
-     * Looks up lyrics for the given song. When any are found, {@link LyricsStatus#isPersisted()}
-     * is set so the client reloads the page to show them.
+     * Looks up lyrics for the given song. When any are found, they are saved and
+     * {@link LyricsStatus#isPersisted()} is set so the client reloads the page to show them.
+     * <p/>
+     * Local lyrics win, unless the client already shows them and asks for a replacement. The online
+     * search uses the artist and song of the request, which the user can change in the lyrics window.
      *
      * @return The lookup status, never <code>null</code>.
      */
@@ -78,8 +85,18 @@ public class LyricsWSController {
             return status;
         }
         try {
-            Lyrics lyrics = lyricsService.getLyricsFromMediaFile(mediaFile);
-            status.setPersisted(lyrics != null);
+            if (!req.isReplace() && lyricsService.getLyricsFromMediaFile(mediaFile) != null) {
+                status.setPersisted(true);
+                return status;
+            }
+            String lyrics = onlineLyricsService.getLyrics(req.getArtist(), req.getSong());
+            if (lyrics != null) {
+                status.setPersisted(lyricsService.saveLyricsForMediaFile(mediaFile, lyrics, OnlineLyricsService.SOURCE));
+            }
+        } catch (IOException x) {
+            LOG.warn("Failed to get online lyrics for media file {}: {}", req.getId(),
+                    StringUtil.sanitizeForLog(x.toString()));
+            status.setTryLater(true);
         } catch (Exception x) {
             LOG.warn("Failed to get lyrics for media file {}", req.getId(), x);
         }
@@ -90,6 +107,8 @@ public class LyricsWSController {
         private String artist;
         private String song;
         private Integer id;
+        /** Whether to look online for other lyrics than the ones the song already has. */
+        private boolean replace;
 
         public LyricsGetRequest() {
         }
@@ -122,6 +141,14 @@ public class LyricsWSController {
 
         public void setId(Integer id) {
             this.id = id;
+        }
+
+        public boolean isReplace() {
+            return replace;
+        }
+
+        public void setReplace(boolean replace) {
+            this.replace = replace;
         }
     }
 }

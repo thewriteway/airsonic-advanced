@@ -34,6 +34,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 
 import java.nio.file.Path;
@@ -58,6 +60,9 @@ public class LyricsRepositoryTest {
 
     @Autowired
     private MusicFolderRepository musicFolderRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @TempDir
     private static Path tempAirsonicDir;
@@ -121,6 +126,17 @@ public class LyricsRepositoryTest {
         assertEquals("Updated lyrics text", updatedLyrics.getLyrics());
         assertEquals(lyrics.getCreated(), updatedLyrics.getCreated());
         assertEquals(lyrics.getUpdated(), updatedLyrics.getUpdated());
+    }
+
+    @Test
+    public void testSaveLongLyrics() {
+        // far longer than usual lyrics, but within the 32768 characters HSQLDB allows
+        String text = "La la l\u00e0 \uD83C\uDFB5\n".repeat(2500);
+        Lyrics lyrics = new Lyrics(text, testMediaFile.getId(), "file");
+        lyricsRepository.saveAndFlush(lyrics);
+        entityManager.clear();
+
+        assertEquals(text, lyricsRepository.findByMediaFileId(testMediaFile.getId()).orElseThrow().getLyrics());
     }
 
     @Test
