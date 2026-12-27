@@ -73,10 +73,12 @@ public class OnlineLyricsService {
      */
     @Nullable
     public String getLyrics(@Nullable String artist, @Nullable String title) throws IOException {
-        if (StringUtils.isAnyBlank(artist, title)) {
+        String artistName = StringUtils.stripToNull(artist);
+        String songTitle = StringUtils.stripToNull(title);
+        if (artistName == null || songTitle == null) {
             return null;
         }
-        HttpGet request = new HttpGet(createUrl(artist.trim(), title.trim()));
+        HttpGet request = new HttpGet(createUrl(artistName, songTitle));
         request.setConfig(HttpClientConfig.responseTimeout(Timeout.ofSeconds(15)));
         return httpClient.execute(request, response -> {
             if (response.getCode() == HttpStatus.SC_NOT_FOUND) {
