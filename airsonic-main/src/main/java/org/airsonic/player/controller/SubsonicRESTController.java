@@ -982,7 +982,7 @@ public class SubsonicRESTController {
         // this variable is only needed for the JukeboxLegacySubsonicService. To be removed.
         boolean controlsJukebox = jukeboxService.canControl(player);
 
-        int currentIndex = controlsJukebox && !playQueue.isEmpty() ? playQueue.getIndex() : -1;
+        int currentIndex = controlsJukebox && !playQueue.isEmpty() ? Math.max(0, playQueue.getIndex()) : -1;
         boolean playing = controlsJukebox && !playQueue.isEmpty() && playQueue.getStatus() == PlayQueue.Status.PLAYING;
         float gain;
         int position;
@@ -1033,6 +1033,10 @@ public class SubsonicRESTController {
                 error(request, response, ErrorCode.NOT_AUTHORIZED, "Permission denied for playlist " + playlistId);
                 return;
             }
+            if (playlist.isSmart()) {
+                error(request, response, ErrorCode.NOT_AUTHORIZED, "The songs of a smart playlist can't be changed: " + playlistId);
+                return;
+            }
         } else {
             playlist = playlistService.createPlaylist(name, false, username);
             playlistService.broadcast(playlist);
@@ -1064,6 +1068,10 @@ public class SubsonicRESTController {
         }
         if (!playlistService.isWriteAllowed(playlist, username)) {
             error(request, response, ErrorCode.NOT_AUTHORIZED, "Permission denied for playlist " + id);
+            return;
+        }
+        if (playlist.isSmart() && (getIntParameters(request, "songIndexToRemove").length > 0 || getIntParameters(request, "songIdToAdd").length > 0)) {
+            error(request, response, ErrorCode.NOT_AUTHORIZED, "The songs of a smart playlist can't be changed: " + id);
             return;
         }
 

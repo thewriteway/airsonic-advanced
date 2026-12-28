@@ -62,6 +62,7 @@ import java.awt.*;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -104,8 +105,6 @@ public class StreamController {
     private AudioScrobblerService audioScrobblerService;
     @Autowired
     private MediaFileService mediaFileService;
-    @Autowired
-    private SearchService searchService;
 
     @GetMapping
     public ResponseEntity<Resource> handleRequest(Authentication authentication,
@@ -215,8 +214,12 @@ public class StreamController {
 
         // If playqueue is in auto-random mode, populate it with new random songs.
         if (player.getPlayQueue().getIndex() == -1 && player.getPlayQueue().getRandomSearchCriteria() != null) {
-            player.getPlayQueue().addFiles(false, searchService.getRandomSongs(player.getPlayQueue().getRandomSearchCriteria()));
-            LOG.info("Recreated random playlist with {} songs.", player.getPlayQueue().size());
+            List<MediaFile> randomSongs = mediaFileService.getRandomSongs(player.getPlayQueue().getRandomSearchCriteria(), player.getUsername());
+            // if no song matches now, the queue stays at its end, so the next request tries again
+            if (!randomSongs.isEmpty()) {
+                player.getPlayQueue().addFiles(false, randomSongs);
+            }
+            LOG.info("Recreated random playlist with {} songs.", randomSongs.size());
         }
 
         VideoTranscodingSettings videoTranscodingSettingsF = videoTranscodingSettings;

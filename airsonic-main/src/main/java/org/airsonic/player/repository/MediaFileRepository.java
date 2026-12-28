@@ -78,6 +78,12 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Integer> {
 
     public List<MediaFile> findByFolderInAndMediaTypeAndArtistAndTitleAndPresentTrue(List<MusicFolder> folders, MediaType mediaType, String artist, String title);
 
+    /**
+     * Deliberately has no other conditions: with one on the folder, HSQLDB uses the folder index instead of the artist
+     * index and reads the whole folder.
+     */
+    public List<MediaFile> findByArtistInAndTitleIn(Iterable<String> artists, Iterable<String> titles);
+
     public List<MediaFile> findByAlbumArtistAndAlbumNameAndMediaTypeInAndPresentTrue(String albumArtist, String albumName,
             List<MediaType> mediaTypes, Sort sort);
 

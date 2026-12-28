@@ -402,6 +402,29 @@ public class MediaFileServiceTest {
     }
 
     @Test
+    public void incrementPlayCountCountsTheFirstPlayOfEachPlayer() {
+        MediaFile file = new MediaFile();
+        file.setId(30);
+        file.setDuration(200.0);
+        when(mediaFileRepository.existsById(30)).thenReturn(true);
+        Player player = new Player();
+        player.setId(1);
+        Player otherPlayer = new Player();
+        otherPlayer.setId(2);
+
+        mediaFileService.incrementPlayCount(player, file);
+        assertEquals(1, file.getPlayCount());
+        assertNotNull(file.getLastPlayed());
+
+        // the same play reported again is not a new one
+        mediaFileService.incrementPlayCount(player, file);
+        assertEquals(1, file.getPlayCount());
+
+        mediaFileService.incrementPlayCount(otherPlayer, file);
+        assertEquals(2, file.getPlayCount());
+    }
+
+    @Test
     public void refreshMediaFileStampsCurrentVersionOnReparsedRow() {
         // A VERSION bump flags every older row for one re-parse, and the re-parse must stamp the
         // new version onto the row it saves; otherwise every scan is a full re-parse.

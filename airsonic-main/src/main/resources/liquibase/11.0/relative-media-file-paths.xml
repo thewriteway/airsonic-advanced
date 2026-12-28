@@ -163,7 +163,7 @@
         <preConditions onFail="MARK_RAN">
             <not>
                 <sqlCheck expectedResult="0">
-                    select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='user_rating' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='username'
+                    select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE tc.table_schema=${current_schema_expr} AND kcu.table_schema=tc.table_schema AND kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='user_rating' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='username'
                 </sqlCheck>
             </not>
         </preConditions>
@@ -213,7 +213,7 @@
     <changeSet id="add-user-rating-user-fk" author="anon">
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
-                select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='user_rating' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='username'
+                select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE tc.table_schema=${current_schema_expr} AND kcu.table_schema=tc.table_schema AND kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='user_rating' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='username'
             </sqlCheck>
         </preConditions>
         <!-- for mysql -->
@@ -377,7 +377,7 @@
         <preConditions onFail="MARK_RAN">
             <not>
                 <sqlCheck expectedResult="0">
-                    select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='media_file' and lower(tc.constraint_type)='unique' and lower(kcu.column_name) = 'path'
+                    select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE tc.table_schema=${current_schema_expr} AND kcu.table_schema=tc.table_schema AND kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='media_file' and lower(tc.constraint_type)='unique' and lower(kcu.column_name) = 'path'
                 </sqlCheck>
             </not>
         </preConditions>

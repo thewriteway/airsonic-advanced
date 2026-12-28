@@ -1625,21 +1625,25 @@ public class MediaFileService {
 
     /**
      * Increments the play count and last played date for the given media file and its
-     * directory and album.
+     * directory and album. The same file reported again by the same player within half its
+     * duration is the same play, and not counted again.
      */
     @Transactional
     public void incrementPlayCount(Player player, MediaFile file) {
         Instant now = Instant.now();
 
-        Pair<Integer, Instant> lastPlayedInfo = lastPlayed.computeIfAbsent(player.getId(), k -> Pair.of(file.getId(), now));
-        if (Objects.equals(lastPlayedInfo.getLeft(), file.getId())) {
-            // duration is nullable; an unknown-length file gets the 1.0s minimum
-            // replay-debounce window instead of NPE-ing the whole play-count increment
-            Double duration = file.getDuration();
-            double threshold = Math.max(1.0, (duration == null ? 0 : duration) / 2);
-            if (Duration.between(lastPlayedInfo.getRight(), now).getSeconds() < threshold) {
-                return;
-            }
+        // duration is nullable; an unknown-length file gets the 1.0s minimum
+        // replay-debounce window instead of NPE-ing the whole play-count increment
+        Double duration = file.getDuration();
+        double threshold = Math.max(1.0, (duration == null ? 0 : duration) / 2);
+        Pair<Integer, Instant> thisPlay = Pair.of(file.getId(), now);
+        // a repeated play keeps the previous entry; atomic, as several requests may report the same play at once
+        Pair<Integer, Instant> counted = lastPlayed.compute(player.getId(), (id, previous) ->
+                previous != null
+                        && Objects.equals(previous.getLeft(), file.getId())
+                        && Duration.between(previous.getRight(), now).getSeconds() < threshold ? previous : thisPlay);
+        if (counted != thisPlay) {
+            return;
         }
         file.setLastPlayed(now);
         file.setPlayCount(file.getPlayCount() + 1);
@@ -1658,8 +1662,6 @@ public class MediaFileService {
                 albumRepository.save(album);
             }
         );
-
-        lastPlayed.put(player.getId(), Pair.of(file.getId(), now));
     }
 
     public List<MediaFileEntry> toMediaFileEntryList(List<MediaFile> files, String username, boolean calculateStarred, boolean calculateFolderAccess,

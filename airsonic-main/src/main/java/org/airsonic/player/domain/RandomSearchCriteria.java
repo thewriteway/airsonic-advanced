@@ -32,6 +32,9 @@ import java.util.List;
  */
 public class RandomSearchCriteria {
 
+    /** The {@link #getFormat() format} that stands for all lossless ones. */
+    public static final String LOSSLESS = "lossless";
+
     private final int count;
     private final String genre;
     private final Integer fromYear;
@@ -46,6 +49,13 @@ public class RandomSearchCriteria {
     private final boolean showStarredSongs;
     private final boolean showUnstarredSongs;
     private final String format;
+    private final Instant minCreatedDate;
+    private final String artist;
+    private final Integer longerThanMinutes;
+    private final Integer shorterThanMinutes;
+    private final Integer minBitRate;
+    private final Integer maxBitRate;
+    private final SmartPlaylistRule.Order order;
 
     /**
      * Creates a new instance.
@@ -97,6 +107,45 @@ public class RandomSearchCriteria {
             boolean showUnstarredSongs,
             String format
     ) {
+        this(count, genre, fromYear, toYear, musicFolders, minLastPlayedDate, maxLastPlayedDate, minAlbumRating, maxAlbumRating,
+                minPlayCount, maxPlayCount, showStarredSongs, showUnstarredSongs, format, null, null, null, null, null, null, null);
+    }
+
+    /**
+     * Creates a new instance with the filters of a smart playlist. The search index ignores those the other
+     * constructors don't have.
+     *
+     * @param minCreatedDate     Only return songs added after this date. May be <code>null</code>.
+     * @param artist             Only return songs whose artist or album artist contains this text. May be <code>null</code>.
+     * @param longerThanMinutes  Only return songs longer than this. May be <code>null</code>.
+     * @param shorterThanMinutes Only return songs shorter than this. May be <code>null</code>.
+     * @param minBitRate         Only return songs whose bitrate is more or equal to this value. May be <code>null</code>.
+     * @param maxBitRate         Only return songs whose bitrate is less or equal to this value. May be <code>null</code>.
+     * @param order              The songs to prefer, or <code>null</code> for random ones.
+     */
+    public RandomSearchCriteria(
+            int count,
+            String genre,
+            Integer fromYear,
+            Integer toYear,
+            List<MusicFolder> musicFolders,
+            Instant minLastPlayedDate,
+            Instant maxLastPlayedDate,
+            Integer minAlbumRating,
+            Integer maxAlbumRating,
+            Integer minPlayCount,
+            Integer maxPlayCount,
+            boolean showStarredSongs,
+            boolean showUnstarredSongs,
+            String format,
+            Instant minCreatedDate,
+            String artist,
+            Integer longerThanMinutes,
+            Integer shorterThanMinutes,
+            Integer minBitRate,
+            Integer maxBitRate,
+            SmartPlaylistRule.Order order
+    ) {
 
         this.count = count;
         this.genre = genre;
@@ -112,6 +161,13 @@ public class RandomSearchCriteria {
         this.showStarredSongs = showStarredSongs;
         this.showUnstarredSongs = showUnstarredSongs;
         this.format = format;
+        this.minCreatedDate = minCreatedDate;
+        this.artist = artist;
+        this.longerThanMinutes = longerThanMinutes;
+        this.shorterThanMinutes = shorterThanMinutes;
+        this.minBitRate = minBitRate;
+        this.maxBitRate = maxBitRate;
+        this.order = order;
     }
 
     public int getCount() {
@@ -168,5 +224,33 @@ public class RandomSearchCriteria {
 
     public Integer getMaxPlayCount() {
         return maxPlayCount;
+    }
+
+    public Instant getMinCreatedDate() {
+        return minCreatedDate;
+    }
+
+    public String getArtist() {
+        return artist;
+    }
+
+    public Integer getLongerThanMinutes() {
+        return longerThanMinutes;
+    }
+
+    public Integer getShorterThanMinutes() {
+        return shorterThanMinutes;
+    }
+
+    public Integer getMinBitRate() {
+        return minBitRate;
+    }
+
+    public Integer getMaxBitRate() {
+        return maxBitRate;
+    }
+
+    public SmartPlaylistRule.Order getOrder() {
+        return order;
     }
 }

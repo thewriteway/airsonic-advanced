@@ -15,6 +15,9 @@
     <property name="timestamp_type" value="datetime" />
     <property name="curr_date_expr" dbms="mysql" value="current_timestamp(6)" />
     <property name="curr_date_expr" value="current_timestamp" />
+    <!-- MySQL and MariaDB list the tables of all databases on the server in information_schema -->
+    <property name="current_schema_expr" dbms="mysql,mariadb" value="database()" />
+    <property name="current_schema_expr" value="current_schema" />
     <include file="legacy/legacy-changelog.xml" relativeToChangelogFile="true"/>
     <include file="6.2/changelog.xml" relativeToChangelogFile="true"/>
     <include file="6.3/changelog.xml" relativeToChangelogFile="true"/>

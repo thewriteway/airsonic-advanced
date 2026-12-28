@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html><head>
+    <th:block th:replace="~{head :: common_head}" />
+    <style>
+        #smartPlaylistForm td { padding: 0 5px; }
+    </style>
+    <script type="text/javascript" th:inline="javascript">
+        Page.define("smartPlaylist", function () {
+            var values = /*[[${model.values}]]*/ {};
+            var labels = /*[[${model.labels}]]*/ {};
+            var fields = document.getElementById("smartPlaylistForm").elements;
+
+            for (const [name, value] of Object.entries(values)) {
+                var field = fields[name];
+                // keep a value that is not offered (any more), such as the years of a decade or a genre that is gone
+                if (field.tagName === "SELECT" && !Array.from(field.options).some(option => option.value === value)) {
+                    field.add(new Option(labels[name] || value, value));
+                }
+                field.value = value;
+            }
+        });
+    </script>
+</head>
+<body class="mainframe bgcolor1" data-page="smartPlaylist">
+
+<h1>
+    <a th:href="@{/playlists}" th:text="#{left.playlists}"></a> &raquo;
+    <a th:href="@{/playlist.view(id=${model.playlist.id})}" th:text="${model.playlist.name}"></a> &raquo;
+    <span th:text="#{playlist2.smart.edit}">Edit rules</span>
+</h1>
+
+<p th:text="#{playlist2.smart.edit.text}"></p>
+
+<form id="smartPlaylistForm" method="post" th:action="@{/smartPlaylist.view}">
+    <input type="hidden" name="id" th:value="${model.playlist.id}">
+    <table>
+        <th:block th:replace="~{shuffleFilters :: rows(#{playlist2.smart.edit.size})}" />
+        <tr>
+            <td><label for="order" th:text="#{more.random.order}">If more songs match, take</label></td>
+            <td>
+                <select style="width: 100%;" name="order" id="order">
+                    <th:block th:replace="~{shuffleFilters :: orderOptions}" />
+                </select>
+            </td>
+        </tr>
+    </table>
+    <p>
+        <button type="submit" th:text="#{common.save}">Save</button>
+        <a th:href="@{/playlist.view(id=${model.playlist.id})}" th:text="#{common.cancel}">Cancel</a>
+    </p>
+</form>
+
+</body></html>

@@ -58,6 +58,7 @@ public class PlaylistsController {
         map.put("username", user.getUsername());
         map.put("viewAsList", userSettings.getViewAsList());
         map.put("initialPaginationSize", userSettings.getPaginationSizePlaylist());
+        map.put("decades", HomeController.createDecades());
         model.addAttribute("model", map);
         return "playlists";
     }

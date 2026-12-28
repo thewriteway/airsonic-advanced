@@ -279,7 +279,8 @@ public class SonosHelper {
 
             mediaCollection.setId(SonosService.ID_PLAYLIST_PREFIX + playlist.getId());
             mediaCollection.setCanPlay(true);
-            mediaCollection.setReadOnly(!username.equals(playlist.getUsername()));
+            // the songs of a smart playlist are picked by its rule
+            mediaCollection.setReadOnly(playlist.isSmart() || !username.equals(playlist.getUsername()));
             mediaCollection.setRenameable(username.equals(playlist.getUsername()));
             mediaCollection.setUserContent(false);
             mediaCollection.setItemType(ItemType.PLAYLIST);

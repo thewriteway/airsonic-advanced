@@ -1,0 +1,23 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
+    <changeSet id="add-smart-playlist-columns" author="chosenpath">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="playlist" columnName="smart_rule"/>
+            </not>
+        </preConditions>
+        <comment>
+            The rule (JSON) a smart playlist picks its songs by, and when it last did. Both are null for normal playlists.
+        </comment>
+        <addColumn tableName="playlist">
+            <column name="smart_rule" type="clob"/>
+            <column name="smart_refreshed" type="${timestamp_type}"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="playlist" columnName="smart_rule"/>
+            <dropColumn tableName="playlist" columnName="smart_refreshed"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

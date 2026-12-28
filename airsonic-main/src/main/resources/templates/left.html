@@ -8,7 +8,8 @@
                 return $("<p class='dense truncate playlist' id='playlistid-" + playlist.id + "' title='" + playlistName + "'><a target='main' href='playlist?id=" +
                         playlist.id + "'>" + playlistName + "</a></p>")
                     .attr("data-playlist-id", playlist.id)
-                    .attr("data-owner", playlist.username || "");
+                    .attr("data-owner", playlist.username || "")
+                    .attr("data-smart", Boolean(playlist.smart));
             }
             function showAllPlaylists() {
                 $('#playlistOverflow').show();
@@ -97,6 +98,10 @@
                     }
                 }
                 function isWritable(node) {
+                    // the songs of a smart playlist are picked by its rule
+                    if (node.dataset.smart === "true") {
+                        return false;
+                    }
                     return page.root.dataset.admin === "true" || node.dataset.owner === page.root.dataset.username;
                 }
                 function dropTarget(event) {

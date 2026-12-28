@@ -43,7 +43,7 @@ public final class ShellPages {
             "gettingStarted", "help", "home", "importPlaylist", "internetRadioSettings", "main", "more",
             "musicFolderSettings", "notFound", "nowPlaying", "personalSettings", "playerSettings", "playlist",
             "playlists", "podcastChannel", "podcastChannels", "podcastReceiverAdmin", "podcastSettings",
-            "search", "settings", "shareSettings", "sonosSettings", "starred", "status", "transcodingSettings",
+            "search", "settings", "shareSettings", "smartPlaylist", "sonosSettings", "starred", "status", "transcodingSettings",
             "upload", "userSettings", "videoPlayer");
 
     private ShellPages() {

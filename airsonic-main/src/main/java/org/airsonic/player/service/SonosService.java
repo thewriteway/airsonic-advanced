@@ -401,11 +401,17 @@ public class SonosService implements SonosSoap {
     public AddToContainerResult addToContainer(String id, String parentId, int index, String updateId) {
         if (parentId.startsWith(ID_PLAYLIST_PREFIX)) {
             int playlistId = Integer.parseInt(parentId.replace(ID_PLAYLIST_PREFIX, ""));
-            if (playlistService.isWriteAllowed(playlistId, getUsername())) {
+            if (isSongsWriteAllowed(playlistId)) {
                 addItemToPlaylist(playlistId, id, index);
             }
         }
         return new AddToContainerResult();
+    }
+
+    /** Whether the user may change the songs of the playlist: those of a smart playlist are picked by its rule. */
+    private boolean isSongsWriteAllowed(int playlistId) {
+        Playlist playlist = playlistService.getPlaylist(playlistId);
+        return playlist != null && !playlist.isSmart() && playlistService.isWriteAllowed(playlist, getUsername());
     }
 
     private void addItemToPlaylist(int playlistId, String id, int index) {
@@ -442,7 +448,7 @@ public class SonosService implements SonosSoap {
     public ReorderContainerResult reorderContainer(String id, String from, int to, String updateId) {
         if (id.startsWith(ID_PLAYLIST_PREFIX)) {
             int playlistId = Integer.parseInt(id.replace(ID_PLAYLIST_PREFIX, ""));
-            if (playlistService.isWriteAllowed(playlistId, getUsername())) {
+            if (isSongsWriteAllowed(playlistId)) {
 
                 SortedMap<Integer, MediaFile> indexToSong = new ConcurrentSkipListMap<>();
                 List<MediaFile> songs = playlistService.getFilesInPlaylist(playlistId);
@@ -471,7 +477,7 @@ public class SonosService implements SonosSoap {
     public RemoveFromContainerResult removeFromContainer(String id, String indices, String updateId) {
         if (id.startsWith(ID_PLAYLIST_PREFIX)) {
             int playlistId = Integer.parseInt(id.replace(ID_PLAYLIST_PREFIX, ""));
-            if (playlistService.isWriteAllowed(playlistId, getUsername())) {
+            if (isSongsWriteAllowed(playlistId)) {
                 SortedSet<Integer> indicesToRemove = parsePlaylistIndices(indices);
                 List<MediaFile> songs = playlistService.getFilesInPlaylist(playlistId);
                 List<MediaFile> updatedSongs = new ArrayList<>();

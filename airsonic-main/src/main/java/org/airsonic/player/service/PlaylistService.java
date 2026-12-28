@@ -226,6 +226,50 @@ public class PlaylistService {
     }
 
     /**
+     * Returns the playlists whose songs are picked by a rule.
+     */
+    public List<Playlist> getSmartPlaylists() {
+        return playlistRepository.findBySmartRuleIsNotNull();
+    }
+
+    /**
+     * Stores the songs a smart playlist picked. If they are the ones it already has, the playlist keeps its order and
+     * changed time, so clients that sync by that time don't fetch it again.
+     *
+     * @param ordered whether the order of the songs matters: if so, the same songs in another order are a change
+     * @return whether the playlist has other songs now
+     */
+    @Transactional
+    public boolean setSmartPlaylistFiles(int id, List<MediaFile> files, boolean ordered, Instant refreshed) {
+        playlistCache.removePlaylistById(id);
+        return playlistRepository.findById(id).map(p -> {
+            List<Integer> oldIds = p.getPlaylistMediaFiles().stream().map(f -> f.getMediaFile().getId()).toList();
+            List<Integer> newIds = files.stream().map(MediaFile::getId).toList();
+            boolean changed = ordered ? !oldIds.equals(newIds) : !Set.copyOf(oldIds).equals(Set.copyOf(newIds));
+            if (changed) {
+                setFilesInPlaylist(p, files);
+            }
+            p.setSmartRefreshed(refreshed);
+            playlistRepository.saveAndFlush(p);
+            return changed;
+        }).orElse(false);
+    }
+
+    /**
+     * Changes the rule of a smart playlist. Its songs are not picked again yet, so it is due for a refresh even if it
+     * had one today.
+     */
+    @Transactional
+    public void setSmartRule(int id, String rule) {
+        playlistCache.removePlaylistById(id);
+        playlistRepository.findById(id).filter(Playlist::isSmart).ifPresent(p -> {
+            p.setSmartRule(rule);
+            p.setSmartRefreshed(null);
+            playlistRepository.saveAndFlush(p);
+        });
+    }
+
+    /**
      * Records the file an auto-imported playlist comes from.
      */
     @Transactional

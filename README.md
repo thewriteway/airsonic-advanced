@@ -42,6 +42,8 @@ Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airso
   - Native dialogs and popovers replace jQuery UI and the old tooltip library.
   - Accessibility is improved.
 - **A redesigned play queue.** It now sits in a side panel above a persistent player bar. You can filter, select and reorder tracks, and drag music into the queue or into playlists. Seeking works from your device's media controls.
+- **Smart playlists.** Save the shuffle play filters, such as starred songs you haven't played in 6 months, as a playlist that updates itself every day, or start from a ready-made one such as "Recently added" or "Never played". You can change the filters later. Subsonic apps see them as normal playlists.
+- **Playlist tidy-up.** Find duplicate and missing songs in a playlist, and replace missing ones with another copy from your library.
 - **A new status page.** It shows transfer history over 7 to 365 days and live streams with their bitrate. Admins also get system, storage, service, cache and scheduled-task details, plus recent log warnings and errors. All of this comes from one efficient endpoint.
 - **Better Subsonic and OpenSubsonic API support.**
   - New: `getOpenSubsonicExtensions`, `getVideoInfo`, `getCaptions`, and lyrics read from tags embedded in audio files.

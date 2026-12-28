@@ -394,14 +394,15 @@ public class PlayQueue {
     }
 
     /**
-     * Sets the playlist status.
+     * Sets the playlist status. Playing a playlist that has reached its end starts it from the top; until then
+     * its index stays -1.
      *
      * @param status The playlist status.
      */
     public synchronized void setStatus(Status status) {
         this.status = status;
-        if (index == -1) {
-            index = Math.max(0, Math.min(index, size() - 1));
+        if (status == Status.PLAYING && index == -1) {
+            index = 0;
         }
     }
 
