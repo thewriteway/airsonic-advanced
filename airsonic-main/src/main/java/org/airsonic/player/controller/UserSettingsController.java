@@ -74,22 +74,29 @@ import static java.util.stream.Collectors.toSet;
 @RequestMapping({"/userSettings", "/userSettings.view"})
 public class UserSettingsController {
 
+    private final SecurityService securityService;
+    private final SettingsService settingsService;
+    private final MediaFolderService mediaFolderService;
+    private final TranscodingService transcodingService;
+    private final AirsonicHomeConfig homeConfig;
+    private final PersonalSettingsService personalSettingsService;
+    private final UserService userService;
+    private final UserOverviewFactory userOverviewFactory;
+
     @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
-    @Autowired
-    private TranscodingService transcodingService;
-    @Autowired
-    private AirsonicHomeConfig homeConfig;
-    @Autowired
-    private PersonalSettingsService personalSettingsService;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private UserOverviewFactory userOverviewFactory;
+    public UserSettingsController(SecurityService securityService, SettingsService settingsService,
+            MediaFolderService mediaFolderService, TranscodingService transcodingService,
+            AirsonicHomeConfig homeConfig, PersonalSettingsService personalSettingsService, UserService userService,
+            UserOverviewFactory userOverviewFactory) {
+        this.securityService = securityService;
+        this.settingsService = settingsService;
+        this.mediaFolderService = mediaFolderService;
+        this.transcodingService = transcodingService;
+        this.homeConfig = homeConfig;
+        this.personalSettingsService = personalSettingsService;
+        this.userService = userService;
+        this.userOverviewFactory = userOverviewFactory;
+    }
 
     private static final Logger LOG = LoggerFactory.getLogger(UserSettingsController.class);
 
@@ -99,7 +106,7 @@ public class UserSettingsController {
     }
 
     @GetMapping
-    protected String displayForm(HttpServletRequest request, Model model, Locale locale) throws Exception {
+    protected String displayForm(HttpServletRequest request, Model model, Locale locale) throws ServletRequestBindingException {
         UserSettingsCommand command;
         if (!model.containsAttribute("command")) {
             command = new UserSettingsCommand();

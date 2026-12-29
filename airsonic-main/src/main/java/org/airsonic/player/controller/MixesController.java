@@ -26,7 +26,6 @@ import org.airsonic.player.service.MediaFileService;
 import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.SecurityService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +35,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,14 +49,18 @@ import java.util.Map;
 @RequestMapping({"/mixes", "/mixes.view"})
 public class MixesController {
 
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private PlayerService playerService;
-    @Autowired
-    private MediaFileService mediaFileService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
+    private final SecurityService securityService;
+    private final PlayerService playerService;
+    private final MediaFileService mediaFileService;
+    private final MediaFolderService mediaFolderService;
+
+    public MixesController(SecurityService securityService, PlayerService playerService,
+            MediaFileService mediaFileService, MediaFolderService mediaFolderService) {
+        this.securityService = securityService;
+        this.playerService = playerService;
+        this.mediaFileService = mediaFileService;
+        this.mediaFolderService = mediaFolderService;
+    }
 
     @GetMapping
     protected ModelAndView handleRequestInternal(HttpServletRequest request, HttpServletResponse response) throws Exception {
@@ -70,7 +74,7 @@ public class MixesController {
         result.addObject("model", map);
         map.put("user", user);
         map.put("genres", mediaFileService.getGenres(false));
-        map.put("currentYear", LocalDate.now().getYear());
+        map.put("currentYear", LocalDate.now(ZoneId.systemDefault()).getYear());
         map.put("musicFolders", musicFolders);
         map.put("clientSidePlaylist", player.isExternalWithPlaylist() || player.isWeb());
         return result;

@@ -559,7 +559,7 @@ img {
     padding: 0.25em;
 }
 
-.settings-tabs + form > h2:first-child, .settings-page h3 {
+.settings-tabs + form > h2:first-of-type, .settings-page h3 {
     margin-top: 1em;
 }
 
@@ -570,7 +570,7 @@ img {
     border-top: 1px solid var(--row-hover);
 }
 
-.settings-page .settings-tabs + h2, .settings-page .settings-tabs + form > h2:first-child {
+.settings-page .settings-tabs + h2, .settings-page .settings-tabs + form > h2:first-of-type {
     margin-top: 0;
     padding-top: 0;
     border-top: 0;
@@ -690,27 +690,42 @@ img {
     color: var(--link);
 }
 
-/* File types as chips, with the text field they replace */
-.type-label {
+/* A button that looks like a link, for actions within a text or a list. */
+button.link-button, button.link-button:hover, button.link-button:active {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--link);
+    font: inherit;
+    cursor: pointer;
+}
+
+button.link-button:hover {
+    text-decoration: underline;
+    color: var(--link-hover);
+}
+
+/* Lists of short values as chips, with the text field they replace (chipList.html) */
+.chip-label {
     vertical-align: top;
     padding-top: 0.4em;
 }
 
-.type-editor {
+.chip-list {
     max-width: min(48em, 75vw);
     margin-bottom: 0.75em;
     white-space: normal;
 }
 
-.type-editor [hidden] {
+.chip-list [hidden] {
     display: none;
 }
 
-.type-text {
+.chip-text {
     max-width: 90%;
 }
 
-.type-chips {
+.chips {
     display: flex;
     flex-wrap: wrap;
     gap: 0.3em;
@@ -719,7 +734,7 @@ img {
     list-style: none;
 }
 
-.type-chips li {
+.chips li {
     display: inline-flex;
     align-items: center;
     gap: 0.15em;
@@ -730,11 +745,11 @@ img {
     color: var(--button-fg);
 }
 
-.type-chips li.type-added {
+.chips li.chip-added {
     border-color: var(--link);
 }
 
-.type-chips button {
+.chips button {
     display: inline-flex;
     margin: 0;
     padding: 0.2em;
@@ -745,20 +760,42 @@ img {
     cursor: pointer;
 }
 
-.type-chips button:hover, .type-chips button:focus-visible {
+.chips button:hover, .chips button:focus-visible {
     background: var(--row-hover);
 }
 
-.type-chips svg {
+.chips svg {
     width: 0.85em;
     height: 0.85em;
 }
 
-.type-tools {
+.chip-tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.3em 1em;
+}
+
+/* In the cells of a table, where long lists scroll. */
+.chip-table td {
+    vertical-align: top;
+    padding-top: 0.5em;
+    padding-bottom: 0.5em;
+}
+
+.chip-table tr:not(:last-child) > td {
+    border-bottom: 1px solid var(--row-hover);
+}
+
+.chip-cell {
+    width: 25em;
+    max-width: none;
+    margin-bottom: 0;
+}
+
+.chip-cell .chips {
+    max-height: 9em;
+    overflow-y: auto;
 }
 
 .similar-artist-divider {

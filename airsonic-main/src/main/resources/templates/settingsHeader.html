@@ -17,7 +17,7 @@
 <div th:fragment="save(errors, form)" class="save-bar" th:data-errors="${errors}"
      th:data-none="#{settingssave.none}" th:data-unsaved="#{settingssave.unsaved}" th:data-changed="#{settingssave.changed('{0}')}"
      th:data-mark="#{settingssave.mark}" th:data-lost="#{settingssave.lost('{0}')}">
-    <span class="save-bar-text" role="status"></span>
+    <output class="save-bar-text"></output>
     <input type="submit" th:value="${saveLabel != null} ? ${saveLabel} : #{common.save}" th:attr="form=${form}" data-keep-scroll>
     <button type="button" th:text="#{settingssave.undo}" hidden></button>
 </div>
@@ -28,22 +28,22 @@
         <img th:src="${themes?.get('settingsImage') ?: 'icons/default_light/settings.svg'}" alt=""/>
         <span style="vertical-align: middle" th:text="#{settingsheader.title}"></span>
     </h1>
-    <nav class="settings-tabs" th:aria-label="#{settingsheader.title}">
-        <div th:if="${settingsAllowed == true}" class="settings-tabs-row" role="group" aria-labelledby="personalTabs">
+    <div class="settings-tabs">
+        <nav th:if="${settingsAllowed == true}" class="settings-tabs-row" aria-labelledby="personalTabs">
             <span id="personalTabs" class="settings-tabs-label" th:text="#{settingstab.group.personal}"></span>
             <div class="settings-tabs-links">
                 <a th:each="tab : ${ {'personal', 'column', 'service', 'player', 'credentials', 'picture'} }"
                    th:href="@{|/${tab}Settings|}" th:class="${tab eq cat} ? 'headerSelected' : 'header'"
                    th:attr="aria-current=${tab eq cat ? 'page' : null}" th:text="${#messages.msg('accounttab.' + tab)}"></a>
             </div>
-        </div>
-        <div th:if="${serverSettingsAllowed == true}" class="settings-tabs-row" role="group" aria-labelledby="serverTabs">
+        </nav>
+        <nav th:if="${serverSettingsAllowed == true}" class="settings-tabs-row" aria-labelledby="serverTabs">
             <span id="serverTabs" class="settings-tabs-label" th:text="#{settingstab.group.server}"></span>
             <div class="settings-tabs-links">
                 <a th:each="tab : ${ {'musicFolder', 'user', 'transcoding', 'network', 'general', 'database'} }"
                    th:href="@{|/${tab}Settings|}" th:class="${tab eq cat} ? 'headerSelected' : 'header'"
                    th:attr="aria-current=${tab eq cat ? 'page' : null}" th:text="${#messages.msg('settingstab.' + tab)}"></a>
             </div>
-        </div>
-    </nav>
+        </nav>
+    </div>
 </th:block>

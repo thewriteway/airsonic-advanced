@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -117,15 +118,49 @@ class SettingsFormsTest {
     }
 
     @Test
-    void fileTypesCanBeRestoredToTheirDefaults() throws Exception {
+    void listsCanBeRestoredToTheirDefaults() throws Exception {
         String page = mvc.perform(get("/musicFolderSettings")).andReturn().getResponse().getContentAsString();
         for (String defaults : List.of(SettingsService.DEFAULT_MUSIC_FILE_TYPES, SettingsService.DEFAULT_VIDEO_FILE_TYPES,
-                SettingsService.DEFAULT_COVER_ART_FILE_TYPES)) {
+                SettingsService.DEFAULT_COVER_ART_FILE_TYPES, SettingsService.DEFAULT_IGNORED_ARTICLES, SettingsService.DEFAULT_SHORTCUTS)) {
             assertTrue(page.contains("data-defaults=\"" + defaults + "\""), defaults);
         }
-        for (String field : List.of("musicFileTypes", "videoFileTypes", "coverArtFileTypes")) {
+        for (String field : List.of("musicFileTypes", "videoFileTypes", "coverArtFileTypes", "ignoredArticles", "shortcuts")) {
             assertTrue(page.contains("name=\"" + field + "\""), field);
         }
+    }
+
+    @Test
+    void transcodingsListTheirSourceFormats() throws Exception {
+        String page = mvc.perform(get("/transcodingSettings")).andReturn().getResponse().getContentAsString();
+        for (String field : List.of("transcodings[0].sourceFormats", "newTranscoding.sourceFormats")) {
+            assertTrue(Pattern.compile("<input[^>]*class=\"chip-text\"[^>]*name=\"" + Pattern.quote(field) + "\"").matcher(page).find(), field);
+        }
+    }
+
+    @Test
+    void everyColumnCanBeChosenForEachList() throws Exception {
+        String page = mvc.perform(get("/columnSettings")).andReturn().getResponse().getContentAsString();
+        // the type of an entry is only known while browsing
+        assertEquals(18, StringUtils.countMatches(page, " name=\"mainVisibility."));
+        assertEquals(17, StringUtils.countMatches(page, " name=\"playlistVisibility."));
+        assertEquals(17, StringUtils.countMatches(page, " name=\"playqueueVisibility."));
+    }
+
+    @Test
+    void passwordStorageButtonsTellWhatToChange() throws Exception {
+        String page = mvc.perform(get("/userSettings")).andReturn().getResponse().getContentAsString();
+        for (String change : List.of("nonDecodableEncoderChanged", "decodableEncoderChanged", "nonDecodablePreferenceChanged",
+                "jwtKeyChanged", "encryptionKeyChanged")) {
+            assertTrue(page.contains("<button name=\"" + change + "\" value=\"true\""), change);
+        }
+        boolean preferred = settingsService.getPreferNonDecodablePasswords();
+        String jwtKey = settingsService.getJWTKey();
+        mvc.perform(post("/userSettings/passwords").with(csrf()).param("preferNonDecodable", String.valueOf(!preferred))
+                .param("jwtKey", "other").param("nonDecodablePreferenceChanged", "true"))
+                .andExpect(redirectedUrl("/userSettings.view")).andExpect(flash().attribute("settings_toast", true));
+        assertEquals(!preferred, settingsService.getPreferNonDecodablePasswords());
+        assertEquals(jwtKey, settingsService.getJWTKey(), "only what belongs to the button is saved");
+        settingsService.setPreferNonDecodablePasswords(preferred);
     }
 
     @Test

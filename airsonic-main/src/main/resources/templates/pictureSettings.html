@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="en" th:lang="${#locale.toLanguageTag()}"><head>
+    <title th:text="#{settingsheader.title}">Settings</title>
     <th:block th:replace="~{head :: common_head}" />
     <th:block th:replace="~{jquery}" />
     <script type="text/javascript" th:src="@{/script/utils.js}"></script>
@@ -22,18 +23,18 @@
     <p style="padding-top:1em">
         <th:block th:each="avatar:*{avatars}">
             <span style="white-space:nowrap;">
-                <input type="radio" th:field="*{avatarId}" th:value="${avatar.id}"/>
-                <label th:for="${#ids.prev('avatarId')}">
+                <input type="radio" id="avatar" th:id="|avatar${avatar.id}|" th:field="*{avatarId}" th:value="${avatar.id}"/>
+                <label for="avatar" th:for="|avatar${avatar.id}|">
                     <img th:src="@{/avatar.view(id=${avatar.id})}" th:alt="${avatar.name}" th:width="${avatar.width}" th:height="${avatar.height}" style="padding-right:2em;padding-bottom:1em"/></label>
             </span>
         </th:block>
     </p>
     <p>
-        <input type="radio" th:id="noAvatar" th:field="*{avatarId}" th:value="-1"/>
+        <input type="radio" id="noAvatar" th:field="*{avatarId}" th:value="-1"/>
         <label for="noAvatar" th:text="#{personalsettings.avatar.none}"></label>
     </p>
     <p>
-        <input type="radio" th:id="customAvatar" th:field="*{avatarId}" th:value="-2"/>
+        <input type="radio" id="customAvatar" th:field="*{avatarId}" th:value="-2"/>
         <label for="customAvatar"><span th:text="#{personalsettings.avatar.custom}"></span>
             <th:block th:if="${!#strings.isEmpty(command.customAvatar)}">
                 <img th:src="@{/avatar.view(username=*{user.username}, forceCustom=true)}"
@@ -46,9 +47,9 @@
 </form>
 
 <form method="post" enctype="multipart/form-data" th:action="@{/avatarUpload}">
-    <table>
+    <table role="presentation">
         <tr>
-            <td style="padding-right:1em" th:text="#{personalsettings.avatar.changecustom}"></td>
+            <td style="padding-right:1em"><label for="file" th:text="#{personalsettings.avatar.changecustom}"></label></td>
             <td style="padding-right:1em"><input type="file" id="file" name="file" size="40"/></td>
             <td style="padding-right:1em"><input type="submit" th:value="#{personalsettings.avatar.upload}"/></td>
         </tr>

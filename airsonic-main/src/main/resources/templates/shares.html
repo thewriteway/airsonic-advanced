@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="en" th:lang="${#locale.toLanguageTag()}"><head>
+    <title th:text="#{shares.title}">Share &amp; upload</title>
     <th:block th:replace="~{head :: common_head}" />
     <th:block th:replace="~{jquery}" />
     <style th:inline="text">
@@ -79,7 +80,7 @@
             <tr>
                 <td style="padding-left:1em"><a th:href="${shareInfo.shareUrl}" target="_blank" rel="noopener noreferrer" th:text="${share.name}"></a></td>
                 <td style="padding-left:1em" th:text="${share.username}"></td>
-                <td style="padding-left:1em"><input type="text" th:name="|description[${share.id}]|" size="20" th:value="${share.description}"/></td>
+                <td style="padding-left:1em"><input type="text" aria-label="Description" th:aria-label="#{sharesettings.description}" th:name="|description[${share.id}]|" size="20" th:value="${share.description}"/></td>
                 <td style="padding-left:1em" th:text="${#temporals.format(share.lastVisited, 'SHORT')}"></td>
                 <td style="padding-left:1em; text-align:right" th:text="${share.visitCount}"></td>
                 <td style="padding-left:1em"><a th:href="@{/main.view(id=${shareInfo.dir.id})}" th:title="${shareInfo.dir.name}"
@@ -91,7 +92,7 @@
                     <label><input type="radio" th:name="|expireIn[${share.id}]|" value="365"><span th:text="#{sharesettings.expirein.year}"></span></label>
                     <label><input type="radio" th:name="|expireIn[${share.id}]|" value="0"><span th:text="#{sharesettings.expirein.never}"></span></label>
                 </td>
-                <td style="padding-left:1em" align="center">
+                <td style="padding-left:1em;text-align:center">
                     <label for="deleteShare" th:for="|deleteShare${share.id}|" class="visually-hidden" th:text="#{common.delete}">Delete</label>
                     <input type="checkbox" id="deleteShare" th:id="|deleteShare${share.id}|" th:name="|delete[${share.id}]|"/>
                 </td>
@@ -113,7 +114,7 @@
 <details th:if="${model.uploadAllowed}" id="uploadMusic" class="settings-more" th:open="${model.uploadOpen}">
     <summary th:text="#{shares.upload}"></summary>
     <form method="post" enctype="multipart/form-data" th:action="@{/upload.view}">
-        <table>
+        <table role="presentation">
             <tr>
                 <td><label for="file" th:text="#{more.upload.source}">Select file</label></td>
                 <td colspan="2"><input type="file" id="file" name="file" size="40" multiple="multiple"/></td>

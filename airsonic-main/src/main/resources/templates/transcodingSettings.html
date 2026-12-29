@@ -15,7 +15,7 @@
 <p th:if="${!#strings.isEmpty(error)}" class="warning" th:text="#{__${error}__}"></p>
 <form method="post" th:action="@{/transcodingSettings.view}" th:object="${command}">
 <h2 th:text="#{transcodingsettings.section.conversions}"></h2>
-<table class="indent">
+<table class="indent chip-table">
     <tr>
         <th th:text="#{transcodingsettings.name}"></th>
         <th th:text="#{transcodingsettings.sourceformat}"></th>
@@ -29,7 +29,7 @@
     <tr th:each="tr, loopStatus:*{transcodings}">
         <input type="hidden" th:field="*{transcodings[__${loopStatus.index}__].id}"/>
         <td><input class="monospace" th:field="*{transcodings[__${loopStatus.index}__].name}" size="10" /></td>
-        <td><input class="monospace" th:field="*{transcodings[__${loopStatus.index}__].sourceFormats}" size="36" /></td>
+        <td><div th:replace="~{chipList::cell(field=|transcodings[${loopStatus.index}].sourceFormats|,kind='types',add=#{chips.types.add},empty=#{chips.none},label=|${tr.name}: #{transcodingsettings.sourceformat}|)}"></div></td>
         <td><input class="monospace" th:field="*{transcodings[__${loopStatus.index}__].targetFormat}" size="10" /></td>
         <td><input class="monospace" th:field="*{transcodings[__${loopStatus.index}__].step1}" size="60" /></td>
         <td><input class="monospace" th:field="*{transcodings[__${loopStatus.index}__].step2}" size="22" /></td>
@@ -43,7 +43,7 @@
 
     <tr>
         <td><input class="monospace" th:field="*{newTranscoding.name}" size="10" th:placeholder="#{transcodingsettings.name}" /></td>
-        <td><input class="monospace" th:field="*{newTranscoding.sourceFormats}" size="36" th:placeholder="#{transcodingsettings.sourceformat}" /></td>
+        <td><div th:replace="~{chipList::cell(field='newTranscoding.sourceFormats',kind='types',add=#{chips.types.add},empty='',label=|#{transcodingsettings.add}: #{transcodingsettings.sourceformat}|)}"></div></td>
         <td><input class="monospace" th:field="*{newTranscoding.targetFormat}" size="10" th:placeholder="#{transcodingsettings.targetformat}" /></td>
         <td><input class="monospace" th:field="*{newTranscoding.step1}" size="60" th:placeholder="#{transcodingsettings.step1}" /></td>
         <td><input class="monospace" th:field="*{newTranscoding.step2}" size="22" th:placeholder="#{transcodingsettings.step2}" /></td>
@@ -61,16 +61,16 @@
     <h2 th:text="#{transcodingsettings.section.limits}"></h2>
     <table style="white-space:nowrap" class="indent">
         <tr>
-            <td th:utext="#{advancedsettings.downloadlimit}"></td>
+            <td><label for="downloadLimit" th:utext="#{advancedsettings.downloadlimit}"></label></td>
             <td>
-                <input th:field="*{downloadLimit}" size="8"/>
+                <input id="downloadLimit" th:field="*{downloadLimit}" size="8"/>
                 <th:block th:replace="~{helpToolTip(topic=downloadlimit)}" />
             </td>
         </tr>
         <tr>
-            <td th:utext="#{advancedsettings.uploadlimit}"></td>
+            <td><label for="uploadLimit" th:utext="#{advancedsettings.uploadlimit}"></label></td>
             <td>
-                <input th:field="*{uploadLimit}" size="8"/>
+                <input id="uploadLimit" th:field="*{uploadLimit}" size="8"/>
                 <th:block th:replace="~{helpToolTip(topic=uploadlimit)}" />
             </td>
         </tr>

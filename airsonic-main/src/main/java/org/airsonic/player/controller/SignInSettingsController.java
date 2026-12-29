@@ -25,7 +25,6 @@ import org.airsonic.player.security.PasswordEncoderConfig;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.SettingsService;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -44,10 +43,13 @@ public class SignInSettingsController {
     private static final String REDIRECT_TO_SETTINGS = "redirect:/userSettings.view";
     private static final String ADMIN_CONTROLS = "adminControls";
 
-    @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private SecurityService securityService;
+    private final SettingsService settingsService;
+    private final SecurityService securityService;
+
+    public SignInSettingsController(SettingsService settingsService, SecurityService securityService) {
+        this.settingsService = settingsService;
+        this.securityService = securityService;
+    }
 
     /** Adds what the two sections display, except for values that were refused and are shown again. */
     static void addToModel(Model model, SettingsService settingsService, SecurityService securityService) {

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="en" th:lang="${#locale.toLanguageTag()}"><head>
+    <title th:text="#{settingsheader.title}">Settings</title>
     <th:block th:replace="~{head :: common_head}" />
     <th:block th:replace="~{jquery}" />
     <script type="text/javascript" th:src="@{/script/utils.js}"></script>
@@ -64,7 +65,7 @@
             <p th:if="${loginApp == app}" class="warning" th:text="#{__${loginError ?: 'common.unknown'}__}"></p>
             <form method="post" th:action="@{/serviceSettings/login}">
                 <input type="hidden" name="app" th:value="${app.name()}"/>
-                <table class="indent">
+                <table role="presentation" class="indent">
                     <tr th:if="${app.usernameRequired}">
                         <td><label for="username" th:for="|username${app.name()}|" th:text="${app.name() == 'PODCASTINDEX'} ? #{servicesettings.apikey} : #{login.username}">Username</label></td>
                         <td><input id="username" th:id="|username${app.name()}|" name="username" size="30" autocomplete="off"/></td>

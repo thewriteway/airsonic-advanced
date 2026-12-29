@@ -15,7 +15,7 @@
           <input type="hidden" th:field="*{rules[__${loopStatus.index}__].id}" />
         </td>
         <td>
-            <select th:field="*{rules[__${loopStatus.index}__].interval}" style="width:20em">
+            <select th:field="*{rules[__${loopStatus.index}__].interval}" aria-label="Check for new episodes" th:aria-label="#{podcastsettings.update}" style="width:20em">
                 <option value="-1" th:text="#{podcastsettings.interval.manually}"></option>
                 <option value="1" th:text="#{podcastsettings.interval.hourly}"></option>
                 <option value="24" th:text="#{podcastsettings.interval.daily}"></option>
@@ -23,7 +23,7 @@
             </select>
         </td>
         <td>
-            <select th:field="*{rules[__${loopStatus.index}__].episodeRetentionCount}" style="width:20em">
+            <select th:field="*{rules[__${loopStatus.index}__].episodeRetentionCount}" aria-label="Keep" th:aria-label="#{podcastsettings.keep}" style="width:20em">
                 <option value="-1" th:text="#{podcastsettings.keep.all}"></option>
                 <option value="1" th:text="#{podcastsettings.keep.one}"></option>
 
@@ -34,7 +34,7 @@
             </select>
         </td>
         <td>
-            <select th:field="*{rules[__${loopStatus.index}__].episodeDownloadCount}" style="width:20em">
+            <select th:field="*{rules[__${loopStatus.index}__].episodeDownloadCount}" aria-label="Download" th:aria-label="#{podcastsettings.download}" style="width:20em">
                 <option value="-1" th:text="#{podcastsettings.download.all}"></option>
                 <option value="1" th:text="#{podcastsettings.download.one}"></option>
 
@@ -45,23 +45,23 @@
 
             </select>
         </td>
-        <td align="center" style="padding-left:1em">
-            <input th:if="${rule.id != -1}" type="checkbox" th:field="*{rules[__${loopStatus.index}__].delete}" class="checkbox"/>
+        <td style="text-align:center;padding-left:1em">
+            <input th:if="${rule.id != -1}" type="checkbox" th:field="*{rules[__${loopStatus.index}__].delete}" aria-label="Delete" th:aria-label="#{common.delete}" class="checkbox"/>
         </td>
     </tr>
   <tr>
-    <th colspan="5" align="left" style="padding-top:1em" th:text="#{podcastsettings.ruleadd}"></th>
+    <th colspan="5" style="text-align:left;padding-top:1em" th:text="#{podcastsettings.ruleadd}"></th>
   </tr>
   <tr>
         <td>
-            <select th:field="*{newRule.id}" style="width:13em">
+            <select th:field="*{newRule.id}" aria-label="Podcast" th:aria-label="#{podcastsettings.podcast}" style="width:13em">
               <option selected="true" value="" label="-"></option>
               <option th:each="channel, loopStatus: *{noRuleChannels}" th:value="${channel.id}"
                       th:text="|${channel.id} - ${channel.name}|"></option>
             </select>
         </td>
         <td>
-            <select th:field="*{newRule.interval}" style="width:20em">
+            <select th:field="*{newRule.interval}" aria-label="Check for new episodes" th:aria-label="#{podcastsettings.update}" style="width:20em">
                 <option value="-1" th:text="#{podcastsettings.interval.manually}"></option>
                 <option value="1" th:text="#{podcastsettings.interval.hourly}"></option>
                 <option value="24" th:text="#{podcastsettings.interval.daily}"></option>
@@ -69,7 +69,7 @@
             </select>
         </td>
         <td>
-            <select th:field="*{newRule.episodeRetentionCount}" style="width:20em">
+            <select th:field="*{newRule.episodeRetentionCount}" aria-label="Keep" th:aria-label="#{podcastsettings.keep}" style="width:20em">
                 <option value="-1" th:text="#{podcastsettings.keep.all}"></option>
                 <option value="1" th:text="#{podcastsettings.keep.one}"></option>
 
@@ -79,7 +79,7 @@
             </select>
         </td>
         <td>
-            <select th:field="*{newRule.episodeDownloadCount}" style="width:20em">
+            <select th:field="*{newRule.episodeDownloadCount}" aria-label="Download" th:aria-label="#{podcastsettings.download}" style="width:20em">
                 <option value="-1" th:text="#{podcastsettings.download.all}"></option>
                 <option value="1" th:text="#{podcastsettings.download.one}"></option>
 
@@ -89,13 +89,13 @@
 
             </select>
         </td>
-        <td align="center" style="padding-left:1em"></td>
+        <td style="text-align:center;padding-left:1em"></td>
     </tr>
 </table>
 <div class="tableSpacer"></div>
 <div>
-    <span th:text="#{podcastsettings.folder}"></span>
-    <select th:field="*{folderId}" style="width:20em">
+    <label for="folderId" th:text="#{podcastsettings.folder}"></label>
+    <select id="folderId" th:field="*{folderId}" style="width:20em">
         <option th:each="folder:*{folders}" th:value="${folder.key}" th:text="${folder.value}"></option>
     </select>
 </div>

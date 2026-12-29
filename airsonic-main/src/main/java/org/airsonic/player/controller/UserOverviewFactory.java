@@ -28,7 +28,6 @@ import org.airsonic.player.repository.ShareRepository;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.util.StringUtil;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -49,14 +48,18 @@ public class UserOverviewFactory {
     private static final List<String> CREATION_COMMENTS = List.of(SecurityService.NEW_USER_CRED_COMMENT,
             SecurityService.ADMIN_CRED_GENERATED_COMMENT, SecurityService.ADMIN_CRED_FROM_ENV_COMMENT, SecurityService.GUEST_CRED_COMMENT);
 
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private PlayerService playerService;
-    @Autowired
-    private PlaylistRepository playlistRepository;
-    @Autowired
-    private ShareRepository shareRepository;
+    private final SecurityService securityService;
+    private final PlayerService playerService;
+    private final PlaylistRepository playlistRepository;
+    private final ShareRepository shareRepository;
+
+    public UserOverviewFactory(SecurityService securityService, PlayerService playerService,
+            PlaylistRepository playlistRepository, ShareRepository shareRepository) {
+        this.securityService = securityService;
+        this.playerService = playerService;
+        this.playlistRepository = playlistRepository;
+        this.shareRepository = shareRepository;
+    }
 
     /**
      * @param since      when the user was created, or the oldest trace of them, or null
@@ -83,7 +86,7 @@ public class UserOverviewFactory {
         boolean exact = created != null && created.equals(trace);
         LocalDate since = trace == null ? null : LocalDate.ofInstant(trace, ZoneId.systemDefault());
 
-        return new UserOverview(since, exact, since == null ? null : Period.between(since, LocalDate.now()),
+        return new UserOverview(since, exact, since == null ? null : Period.between(since, LocalDate.now(ZoneId.systemDefault())),
                 // the type is only known once a player has played something
                 players.stream().filter(p -> p.getType() != null).map(Player::getLastSeen).filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null),
                 players.size(), playlists.size(), shares.size(), StringUtil.formatBytes(user.getBytesStreamed(), locale),

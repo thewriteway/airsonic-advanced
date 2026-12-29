@@ -622,6 +622,10 @@ public class SecurityService implements UserDetailsService {
      */
     @Transactional
     public void createUser(User user, String credential, String comment) {
+        saveNewUser(user, credential, comment);
+    }
+
+    private void saveNewUser(User user, String credential, String comment) {
         String defaultEncoder = getPreferredPasswordEncoder(true);
         UserCredential uc = new UserCredential(
                 user,
@@ -641,6 +645,7 @@ public class SecurityService implements UserDetailsService {
     /**
      * create guest user if not exists.
      */
+    @Transactional
     public void createGuestUserIfNotExists() {
         if (!userRepository.existsById(User.USERNAME_GUEST)) {
             User user = new User(User.USERNAME_GUEST, null);
@@ -648,7 +653,7 @@ public class SecurityService implements UserDetailsService {
             RandomStringGenerator generator = new RandomStringGenerator.Builder().withinRange('0', 'z')
                 .filteredBy(c -> Character.isLetterOrDigit(c))
                 .get();
-            createUser(user, generator.generate(30), GUEST_CRED_COMMENT);
+            saveNewUser(user, generator.generate(30), GUEST_CRED_COMMENT);
         }
     }
 

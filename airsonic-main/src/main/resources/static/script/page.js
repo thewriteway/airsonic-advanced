@@ -189,6 +189,9 @@
         } catch (e) {
             console.error("Could not set up page " + name, e);
         }
+        if (window.ChipLists) {
+            window.ChipLists.attach(page);
+        }
         if (window.SaveBars) {
             window.SaveBars.attach(page);
         }

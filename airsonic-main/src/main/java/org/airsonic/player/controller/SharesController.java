@@ -28,7 +28,6 @@ import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.ShareService;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.ServletRequestUtils;
@@ -52,17 +51,21 @@ import java.util.*;
 @RequestMapping({"/shares", "/shares.view"})
 public class SharesController {
 
-    @Autowired
-    private ShareService shareService;
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private MediaFileService mediaFileService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
-    @Autowired
-    private UploadDirectoryResolver uploadDirectoryResolver;
+    private final ShareService shareService;
+    private final SecurityService securityService;
+    private final MediaFileService mediaFileService;
+    private final MediaFolderService mediaFolderService;
+    private final UploadDirectoryResolver uploadDirectoryResolver;
 
+    public SharesController(ShareService shareService, SecurityService securityService,
+            MediaFileService mediaFileService, MediaFolderService mediaFolderService,
+            UploadDirectoryResolver uploadDirectoryResolver) {
+        this.shareService = shareService;
+        this.securityService = securityService;
+        this.mediaFileService = mediaFileService;
+        this.mediaFolderService = mediaFolderService;
+        this.uploadDirectoryResolver = uploadDirectoryResolver;
+    }
 
     @GetMapping
     public String doGet(HttpServletRequest request, Model model) {

@@ -22,7 +22,6 @@ import org.airsonic.player.service.SettingsService;
 import org.airsonic.player.service.SonosService;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.ServletRequestUtils;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,13 +39,16 @@ import jakarta.servlet.http.HttpServletRequest;
 @RequestMapping({"/sonosSettings", "/sonosSettings.view"})
 public class SonosSettingsController {
 
-    @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private SonosService sonosService;
+    private final SettingsService settingsService;
+    private final SonosService sonosService;
+
+    public SonosSettingsController(SettingsService settingsService, SonosService sonosService) {
+        this.settingsService = settingsService;
+        this.sonosService = sonosService;
+    }
 
     @PostMapping
-    public String doPost(HttpServletRequest request, RedirectAttributes redirectAttributes) throws Exception {
+    public String doPost(HttpServletRequest request, RedirectAttributes redirectAttributes) {
 
         boolean sonosEnabled = ServletRequestUtils.getBooleanParameter(request, "sonosEnabled", false);
         String sonosServiceName = StringUtils.trimToNull(request.getParameter("sonosServiceName"));

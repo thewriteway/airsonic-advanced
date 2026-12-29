@@ -22,7 +22,6 @@ import org.airsonic.player.command.DLNACommand;
 import org.airsonic.player.service.SettingsService;
 import org.airsonic.player.service.SonosService;
 import org.airsonic.player.util.NetworkUtil;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,10 +41,13 @@ import java.util.Map;
 @RequestMapping({"/networkSettings", "/networkSettings.view"})
 public class NetworkSettingsController {
 
-    @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private SonosService sonosService;
+    private final SettingsService settingsService;
+    private final SonosService sonosService;
+
+    public NetworkSettingsController(SettingsService settingsService, SonosService sonosService) {
+        this.settingsService = settingsService;
+        this.sonosService = sonosService;
+    }
 
     @GetMapping
     public String doGet(HttpServletRequest request, Model model) {

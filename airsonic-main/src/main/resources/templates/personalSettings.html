@@ -74,7 +74,7 @@
         <label for="autoBookmark" th:text="#{personalsettings.autobookmark}"></label>
         <th:block th:replace="~{helpToolTip((topic=autobookmark))}" />
     </div>
-    <table style="white-space:nowrap" class="indent">
+    <table role="presentation" style="white-space:nowrap" class="indent">
         <tr>
             <td><label for="audioBookmarkFrequency" th:text="#{personalsettings.audiobookmarkfrequency}"></label></td>
             <td><input id="audioBookmarkFrequency" th:field="*{audioBookmarkFrequency}" size="10"/></td>
@@ -108,7 +108,7 @@
     </div>
 
     <h2 th:text="#{personalsettings.section.lists}"></h2>
-    <table style="white-space:nowrap" class="indent">
+    <table role="presentation" style="white-space:nowrap" class="indent">
         <tr>
             <td><label for="searchCount" th:text="#{personalsettings.searchcount}"></label></td>
             <td><input id="searchCount" th:field="*{searchCount}" size="10"/></td>

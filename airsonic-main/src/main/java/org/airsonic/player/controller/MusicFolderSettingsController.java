@@ -72,28 +72,36 @@ public class MusicFolderSettingsController {
     private static final String SETTINGS_TOAST = "settings_toast";
     private static final String SETTINGS_RELOAD = "settings_reload";
 
+    private final SettingsService settingsService;
+    private final MediaScannerService mediaScannerService;
+    private final MediaFolderService mediaFolderService;
+    private final ArtistService artistService;
+    private final AlbumService albumService;
+    private final MediaFileService mediaFileService;
+    private final IndexManager indexManager;
+    private final PlaylistService playlistService;
+    private final CoverArtService coverArtService;
+    private final PlaylistFileService playlistFileService;
+    private final InternetRadioService internetRadioService;
+
     @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private MediaScannerService mediaScannerService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
-    @Autowired
-    private ArtistService artistService;
-    @Autowired
-    private AlbumService albumService;
-    @Autowired
-    private MediaFileService mediaFileService;
-    @Autowired
-    private IndexManager indexManager;
-    @Autowired
-    private PlaylistService playlistService;
-    @Autowired
-    private CoverArtService coverArtService;
-    @Autowired
-    private PlaylistFileService playlistFileService;
-    @Autowired
-    private InternetRadioService internetRadioService;
+    public MusicFolderSettingsController(SettingsService settingsService, MediaScannerService mediaScannerService,
+            MediaFolderService mediaFolderService, ArtistService artistService, AlbumService albumService,
+            MediaFileService mediaFileService, IndexManager indexManager, PlaylistService playlistService,
+            CoverArtService coverArtService, PlaylistFileService playlistFileService,
+            InternetRadioService internetRadioService) {
+        this.settingsService = settingsService;
+        this.mediaScannerService = mediaScannerService;
+        this.mediaFolderService = mediaFolderService;
+        this.artistService = artistService;
+        this.albumService = albumService;
+        this.mediaFileService = mediaFileService;
+        this.indexManager = indexManager;
+        this.playlistService = playlistService;
+        this.coverArtService = coverArtService;
+        this.playlistFileService = playlistFileService;
+        this.internetRadioService = internetRadioService;
+    }
 
     @GetMapping
     protected String displayForm() {
@@ -147,6 +155,8 @@ public class MusicFolderSettingsController {
         model.addAttribute("musicFileTypesDefaults", SettingsService.DEFAULT_MUSIC_FILE_TYPES);
         model.addAttribute("videoFileTypesDefaults", SettingsService.DEFAULT_VIDEO_FILE_TYPES);
         model.addAttribute("coverArtFileTypesDefaults", SettingsService.DEFAULT_COVER_ART_FILE_TYPES);
+        model.addAttribute("ignoredArticlesDefaults", SettingsService.DEFAULT_IGNORED_ARTICLES);
+        model.addAttribute("shortcutsDefaults", SettingsService.DEFAULT_SHORTCUTS);
         model.addAttribute("radioCommand", new InternetRadioCommand(internetRadioService.getAllInternetRadios()));
         model.addAttribute("coverArtCheckRunning", coverArtService.isCheckingMissingImages());
         model.addAttribute("coverArtCheck", coverArtService.getLastMissingImageCheck());

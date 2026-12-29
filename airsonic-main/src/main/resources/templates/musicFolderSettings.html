@@ -15,132 +15,7 @@
                 }
             }
 
-            /* File types: chips in front of a space separated text field, which is what the form submits */
-            var removeLabel = /*[[#{filetypes.remove('{0}')}]]*/ "Remove {0}";
-
-            function splitTypes(text) {
-                var types = text.toLowerCase().split(/[\s,;]+/).map(function (type) {
-                    return type.replace(/^\*?\.+/, "");
-                });
-                return Array.from(new Set(types.filter(Boolean)));
-            }
-
-            function typeEditor(element) {
-                var editor = element.closest(".type-editor");
-                return {
-                    root: editor,
-                    chips: editor.querySelector(".type-chips"),
-                    field: editor.querySelector(".type-text"),
-                    input: editor.querySelector(".type-add input")
-                };
-            }
-
-            function shownTypes(editor) {
-                return Array.from(editor.chips.children, function (chip) {
-                    return chip.dataset.type;
-                });
-            }
-
-            function showTypes(editor, types) {
-                editor.chips.replaceChildren.apply(editor.chips, types.map(function (type) {
-                    var chip = document.createElement("li");
-                    chip.dataset.type = type;
-                    chip.append(type);
-                    var remove = document.createElement("button");
-                    remove.type = "button";
-                    remove.title = removeLabel.replace("{0}", type);
-                    remove.setAttribute("aria-label", remove.title);
-                    remove.setAttribute("data-on-click", "removeType");
-                    remove.append(Icons.svg("x"));
-                    chip.append(remove);
-                    return chip;
-                }));
-                editor.root.querySelector(".type-empty").hidden = types.length > 0;
-            }
-
-            /** What is still in the add box counts too, so that saving never loses it. */
-            function storeTypes(editor) {
-                editor.field.value = splitTypes(shownTypes(editor).concat(editor.input.value).join(" ")).join(" ");
-                editor.field.dispatchEvent(new Event("input", {bubbles: true}));
-            }
-
-            function addTypes(element) {
-                var editor = typeEditor(element);
-                var added = splitTypes(editor.input.value);
-                if (added.length > 0) {
-                    showTypes(editor, Array.from(new Set(shownTypes(editor).concat(added))));
-                    Array.from(editor.chips.children).forEach(function (chip) {
-                        chip.classList.toggle("type-added", added.indexOf(chip.dataset.type) !== -1);
-                    });
-                }
-                editor.input.value = "";
-                storeTypes(editor);
-                editor.input.focus();
-            }
-
-            function showTypeText(editor, asText) {
-                editor.field.hidden = !asText;
-                editor.chips.hidden = asText;
-                editor.root.querySelector(".type-add").hidden = asText;
-                if (asText) {
-                    editor.root.querySelector(".type-empty").hidden = true;
-                } else {
-                    showTypes(editor, splitTypes(editor.field.value));
-                }
-            }
-
-            page.findAll(".type-editor").forEach(function (root) {
-                root.querySelector(".type-tools").hidden = false;
-                showTypeText(typeEditor(root), false);
-            });
-
             page.actions({
-                addTypes: addTypes,
-                typeInput(input) {
-                    storeTypes(typeEditor(input));
-                },
-                typeKey(input, event) {
-                    var separator = event.key === " " || event.key === "," || event.key === ";";
-                    if (!event.isComposing && (separator || (event.key === "Enter" && input.value.trim()))) {
-                        addTypes(input);
-                        return false;
-                    }
-                },
-                removeType(button) {
-                    var editor = typeEditor(button);
-                    var chip = button.closest("li");
-                    var next = chip.nextElementSibling || chip.previousElementSibling;
-                    chip.remove();
-                    storeTypes(editor);
-                    editor.root.querySelector(".type-empty").hidden = editor.chips.children.length > 0;
-                    (next ? next.querySelector("button") : editor.input).focus();
-                },
-                toggleTypeText(link) {
-                    var editor = typeEditor(link);
-                    var asText = editor.field.hidden;
-                    if (asText && editor.input.value) {
-                        editor.input.value = "";
-                    }
-                    showTypeText(editor, asText);
-                    link.textContent = asText ? link.dataset.chips : link.dataset.text;
-                    if (asText) {
-                        editor.field.focus();
-                    }
-                },
-                /** The text field got another value: by hand, from the defaults or by undoing changes. */
-                showChangedTypes(field) {
-                    if (field.hidden) {
-                        var editor = typeEditor(field);
-                        editor.input.value = "";
-                        showTypes(editor, splitTypes(field.value));
-                    }
-                },
-                restoreTypes(link) {
-                    var editor = typeEditor(link);
-                    editor.input.value = "";
-                    editor.field.value = editor.root.dataset.defaults;
-                    editor.field.dispatchEvent(new Event("change", {bubbles: true}));
-                },
                 updateClearFullScan: updateClearFullScan,
                 /** Only one podcast folder can be enabled: checking one unchecks the others. */
                 enablePodcastFolder(radio) {
@@ -303,28 +178,28 @@
     <h2 th:text="#{musicfoldersettings.section.files}"></h2>
     <table style="white-space:nowrap" class="indent">
         <tr>
-            <td class="type-label" th:text="#{generalsettings.musicmask}"></td>
+            <td class="chip-label" th:text="#{generalsettings.musicmask}"></td>
             <td>
-                <div th:replace="~{fileTypes::editor(field='musicFileTypes',label=#{generalsettings.musicmask},defaults=${musicFileTypesDefaults},help='musicmask')}"></div>
+                <div th:replace="~{chipList::editor(field='musicFileTypes',kind='types',add=#{chips.types.add},empty=#{chips.types.empty},label=#{generalsettings.musicmask},defaults=${musicFileTypesDefaults},help='musicmask')}"></div>
             </td>
         </tr>
         <tr>
-            <td class="type-label" th:text="#{generalsettings.videomask}"></td>
+            <td class="chip-label" th:text="#{generalsettings.videomask}"></td>
             <td>
-                <div th:replace="~{fileTypes::editor(field='videoFileTypes',label=#{generalsettings.videomask},defaults=${videoFileTypesDefaults},help='videomask')}"></div>
+                <div th:replace="~{chipList::editor(field='videoFileTypes',kind='types',add=#{chips.types.add},empty=#{chips.types.empty},label=#{generalsettings.videomask},defaults=${videoFileTypesDefaults},help='videomask')}"></div>
             </td>
         </tr>
         <tr>
-            <td th:text="#{generalsettings.genreseparators}"></td>
+            <td><label for="genreSeparators" th:text="#{generalsettings.genreseparators}"></label></td>
             <td>
-                <input th:field="*{genreSeparators}" size="8"/>
+                <input id="genreSeparators" th:field="*{genreSeparators}" size="8"/>
                 <th:block th:replace="~{helpToolTip((topic=genreseparators))}" />
             </td>
         </tr>
         <tr>
-            <td th:text="#{generalsettings.playlistfolder}"></td>
+            <td><label for="playlistFolder" th:text="#{generalsettings.playlistfolder}"></label></td>
             <td>
-                <input th:field="*{playlistFolder}" size="70"/>
+                <input id="playlistFolder" th:field="*{playlistFolder}" size="70"/>
                 <th:block th:replace="~{helpToolTip((topic=playlistfolder))}" />
             </td>
         </tr>
@@ -333,32 +208,30 @@
     <h2 th:text="#{musicfoldersettings.section.browsing}"></h2>
     <table style="white-space:nowrap" class="indent">
         <tr>
-            <td th:text="#{generalsettings.index}"></td>
+            <td><label for="index" th:text="#{generalsettings.index}"></label></td>
             <td>
-                <input th:field="*{index}" size="70"/>
+                <input id="index" th:field="*{index}" size="70"/>
                 <th:block th:replace="~{helpToolTip((topic=index))}" />
             </td>
         </tr>
         <tr>
-            <td th:text="#{generalsettings.ignoredarticles}"></td>
+            <td class="chip-label" th:text="#{generalsettings.ignoredarticles}"></td>
             <td>
-                <input th:field="*{ignoredArticles}" size="70"/>
-                <th:block th:replace="~{helpToolTip((topic=ignoredarticles))}" />
+                <div th:replace="~{chipList::editor(field='ignoredArticles',kind='words',add=#{chips.articles.add},empty=#{chips.articles.empty},label=#{generalsettings.ignoredarticles},defaults=${ignoredArticlesDefaults},help='ignoredarticles')}"></div>
             </td>
         </tr>
         <tr>
-            <td th:text="#{generalsettings.shortcuts}"></td>
+            <td class="chip-label" th:text="#{generalsettings.shortcuts}"></td>
             <td>
-                <input th:field="*{shortcuts}" size="70"/>
-                <th:block th:replace="~{helpToolTip((topic=shortcuts))}" />
+                <div th:replace="~{chipList::editor(field='shortcuts',kind='names',add=#{chips.shortcuts.add},empty=#{chips.shortcuts.empty},label=#{generalsettings.shortcuts},defaults=${shortcutsDefaults},help='shortcuts')}"></div>
             </td>
         </tr>
         <tr>
             <td>
             </td>
             <td>
-                <input type="checkbox" th:field="*{sortAlbumsByYear}"/>
-                <label th:for="${#ids.prev('sortAlbumsByYear')}" th:text="#{generalsettings.sortalbumsbyyear}"></label>
+                <input type="checkbox" id="sortAlbumsByYear" th:field="*{sortAlbumsByYear}"/>
+                <label for="sortAlbumsByYear" th:text="#{generalsettings.sortalbumsbyyear}"></label>
             </td>
         </tr>
     </table>
@@ -366,16 +239,16 @@
     <h2 th:text="#{musicfoldersettings.section.coverart}"></h2>
     <table style="white-space:nowrap" class="indent">
         <tr>
-            <td class="type-label" th:text="#{generalsettings.coverartmask}"></td>
+            <td class="chip-label" th:text="#{generalsettings.coverartmask}"></td>
             <td>
-                <div th:replace="~{fileTypes::editor(field='coverArtFileTypes',label=#{generalsettings.coverartmask},defaults=${coverArtFileTypesDefaults},help='coverartmask')}"></div>
+                <div th:replace="~{chipList::editor(field='coverArtFileTypes',kind='types',add=#{chips.types.add},empty=#{chips.types.empty},label=#{generalsettings.coverartmask},defaults=${coverArtFileTypesDefaults},help='coverartmask')}"></div>
                 <p class="detail" style="white-space:normal; margin-top:0" th:text="#{generalsettings.coverartmask.order}"></p>
             </td>
         </tr>
         <tr>
-            <td th:text="#{generalsettings.coverartsource}"></td>
+            <td><label for="coverArtSource" th:text="#{generalsettings.coverartsource}"></label></td>
             <td>
-                <select th:field="*{coverArtSource}" style="width:15em">
+                <select id="coverArtSource" th:field="*{coverArtSource}" style="width:15em">
                     <option th:value="${T(org.airsonic.player.domain.CoverArtSource).FILETAG}" th:text="#{generalsettings.coverartsource.option.filetag}"></option>
                     <option th:value="${T(org.airsonic.player.domain.CoverArtSource).TAGFILE}" th:text="#{generalsettings.coverartsource.option.tagfile}"></option>>
                     <option th:value="${T(org.airsonic.player.domain.CoverArtSource).FILE}" th:text="#{generalsettings.coverartsource.option.file}"></option>
@@ -385,16 +258,16 @@
             </td>
         </tr>
         <tr>
-            <td th:text="#{generalsettings.coverartquality}"></td>
+            <td><label for="coverArtQuality" th:text="#{generalsettings.coverartquality}"></label></td>
             <td>
-                <input th:field="*{coverArtQuality}" size="15em"/>
+                <input id="coverArtQuality" th:field="*{coverArtQuality}" size="15em"/>
                 <th:block th:replace="~{helpToolTip((topic=coverartquality))}" />
             </td>
         </tr>
         <tr>
-            <td th:text="#{generalsettings.coverartconcurrency}"></td>
+            <td><label for="coverArtConcurrency" th:text="#{generalsettings.coverartconcurrency}"></label></td>
             <td>
-                <input th:field="*{coverArtConcurrency}" size="15em"/>
+                <input id="coverArtConcurrency" th:field="*{coverArtConcurrency}" size="15em"/>
                 <th:block th:replace="~{helpToolTip((topic=coverartconcurrency))}" />
             </td>
         </tr>

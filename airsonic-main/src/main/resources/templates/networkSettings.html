@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="en" th:lang="${#locale.toLanguageTag()}"><head>
+    <title th:text="#{settingsheader.title}">Settings</title>
     <th:block th:replace="~{head :: common_head}" />
     <th:block th:replace="~{jquery}" />
     <script type="text/javascript" th:src="@{/script/utils.js}"></script>
@@ -18,21 +19,21 @@
 <form method="post" th:action="@{/dlnaSettings.view}" th:object="${command}">
 
     <div>
-        <input type="checkbox" th:field="*{dlnaEnabled}" />
-        <label th:for="${#ids.prev('dlnaEnabled')}" th:text="#{dlnasettings.enabled}"></label>
+        <input type="checkbox" id="dlnaEnabled" th:field="*{dlnaEnabled}" />
+        <label for="dlnaEnabled" th:text="#{dlnasettings.enabled}"></label>
     </div>
     <p class="detail" style="width:60%;white-space:normal" th:text="#{dlnasettings.description}"></p>
 
     <div>
-        <span th:text="#{dlnasettings.servername}"></span>
-        <input th:field="*{dlnaServerName}" size="40" />
+        <label for="dlnaServerName" th:text="#{dlnasettings.servername}"></label>
+        <input id="dlnaServerName" th:field="*{dlnaServerName}" size="40" />
     </div>
     <p class="detail" style="width:60%;white-space:normal;padding-top:0" th:text="#{dlnasettings.servername.description}">
     </p>
 
     <div>
-        <label th:for="${#ids.next('dlnaBaseLANURL')}" th:text="#{dlnasettings.baselanurl}"></label>
-        <input type="text" size="50" th:field="*{dlnaBaseLANURL}" />
+        <label for="dlnaBaseLANURL" th:text="#{dlnasettings.baselanurl}"></label>
+        <input type="text" id="dlnaBaseLANURL" size="50" th:field="*{dlnaBaseLANURL}" />
     </div>
     <p class="detail" style="width:60%;white-space:normal" th:text="#{dlnasettings.lanurl.description}"></p>
 
@@ -49,7 +50,7 @@
 
     <p class="detail" style="width:60%;white-space:normal" th:text="#{sonossettings.description}"></p>
 
-    <p><label th:text="#{sonossettings.linkMethod}"></label></p>
+    <p th:text="#{sonossettings.linkMethod}"></p>
     <div><label>
         <input type="radio" name="sonosLinkMethod" value="APPLICATION_LINK"
                th:checked="${sonos.sonosLinkMethod == 'APPLICATION_LINK'}" th:text="#{sonossettings.linkMethod.applicationLink}">
@@ -95,7 +96,7 @@
     <p class="detail" style="width:60%;white-space:normal;padding-top:0" th:utext="#{sonossettings.linkMethod.anonymous.description}">
     </p>
     <div>
-        <span th:text="#{sonossettings.callbackHostAddress}"></span>
+        <label for="callbackHostAddress" th:text="#{sonossettings.callbackHostAddress}"></label>
         <input name="callbackHostAddress" id="callbackHostAddress" size="80"
                th:value="${sonos.callbackHostAddress}"/>
     </div>
@@ -103,7 +104,7 @@
     </p>
 
     <div>
-        <span th:text="#{sonossettings.servicename}"></span>
+        <label for="sonosServiceName" th:text="#{sonossettings.servicename}"></label>
         <input name="sonosServiceName" id="sonosServiceName" size="40"
                th:value="${sonos.sonosServiceName}"/>
     </div>

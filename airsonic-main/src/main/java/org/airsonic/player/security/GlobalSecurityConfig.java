@@ -48,6 +48,8 @@ public class GlobalSecurityConfig {
     private static final Logger LOG = LoggerFactory.getLogger(GlobalSecurityConfig.class);
 
     private static final String LOGIN_URL = "/login";
+    private static final String SETTINGS_ROLE = "SETTINGS";
+    private static final String SHARE_ROLE = "SHARE";
     static final String FAILURE_URL = LOGIN_URL + "?error";
 
     @Autowired
@@ -183,14 +185,14 @@ public class GlobalSecurityConfig {
                     "/rest/getOpenSubsonicExtensions*").permitAll()
                     // "*" stops at the next slash, so "/**" is needed to cover sub-paths such as /databaseSettings/export
                     .requestMatchers("/personalSettings*/**", "/playerSettings*/**", "/shareSettings*/**",
-                            "/credentialsSettings*/**", "/columnSettings*/**", "/serviceSettings*/**", "/pictureSettings*/**").hasRole("SETTINGS")
+                            "/credentialsSettings*/**", "/columnSettings*/**", "/serviceSettings*/**", "/pictureSettings*/**").hasRole(SETTINGS_ROLE)
                     // every other settings page is for administrators, including ones added later
                     .requestMatchers("/*Settings*/**", "/rest/startScan*", "/actuator/**").hasRole("ADMIN")
                     .requestMatchers("/deletePlaylist*", "/savePlaylist*").hasRole("PLAYLIST").requestMatchers("/download*").hasRole("DOWNLOAD")
-                    .requestMatchers("/upload*").hasRole("UPLOAD").requestMatchers("/createShare*").hasRole("SHARE")
+                    .requestMatchers("/upload*").hasRole("UPLOAD").requestMatchers("/createShare*").hasRole(SHARE_ROLE)
                     // the page also has the upload form, but only those who may share change shares
-                    .requestMatchers(HttpMethod.POST, "/shares*").hasAnyRole("SHARE", "SETTINGS")
-                    .requestMatchers("/shares*").hasAnyRole("SHARE", "SETTINGS", "UPLOAD")
+                    .requestMatchers(HttpMethod.POST, "/shares*").hasAnyRole(SHARE_ROLE, SETTINGS_ROLE)
+                    .requestMatchers("/shares*").hasAnyRole(SHARE_ROLE, SETTINGS_ROLE, "UPLOAD")
                     .requestMatchers("/changeCoverArt*", "/editTags*", "/editMediaDir*").hasRole("COVERART").requestMatchers("/setMusicFileInfo*").hasRole("COMMENT")
                     .requestMatchers("/podcastReceiverAdmin*", "/podcastEpisodes*").hasRole("PODCAST")
                     .requestMatchers("/**").hasRole("USER").anyRequest().authenticated())
