@@ -20,15 +20,17 @@
  */
 package org.airsonic.player.controller;
 
+import org.airsonic.player.domain.MusicFolder;
 import org.airsonic.player.domain.Player;
 import org.airsonic.player.domain.Playlist;
 import org.airsonic.player.domain.User;
 import org.airsonic.player.domain.UserSettings;
+import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.PersonalSettingsService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.PlaylistService;
 import org.airsonic.player.service.SecurityService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.airsonic.player.service.SmartPlaylistService;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,14 +53,23 @@ import java.util.Map;
 @RequestMapping({"/playlist", "/playlist.view"})
 public class PlaylistController {
 
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private PlaylistService playlistService;
-    @Autowired
-    private PersonalSettingsService personalSettingsService;
-    @Autowired
-    private PlayerService playerService;
+    private final SecurityService securityService;
+    private final PlaylistService playlistService;
+    private final PersonalSettingsService personalSettingsService;
+    private final PlayerService playerService;
+    private final SmartPlaylistService smartPlaylistService;
+    private final MediaFolderService mediaFolderService;
+
+    public PlaylistController(SecurityService securityService, PlaylistService playlistService,
+            PersonalSettingsService personalSettingsService, PlayerService playerService,
+            SmartPlaylistService smartPlaylistService, MediaFolderService mediaFolderService) {
+        this.securityService = securityService;
+        this.playlistService = playlistService;
+        this.personalSettingsService = personalSettingsService;
+        this.playerService = playerService;
+        this.smartPlaylistService = smartPlaylistService;
+        this.mediaFolderService = mediaFolderService;
+    }
 
     @GetMapping
     public ModelAndView get(@RequestParam(name = "id", required = true) Integer id, HttpServletRequest request, HttpServletResponse response) throws Exception {
@@ -80,11 +91,28 @@ public class PlaylistController {
         map.put("user", user);
         map.put("player", player);
         map.put("visibility", userSettings.getPlaylistVisibility());
-        map.put("editAllowed", username.equals(playlist.getUsername()) || securityService.isAdmin(username));
+        boolean editAllowed = username.equals(playlist.getUsername()) || securityService.isAdmin(username);
+        map.put("editAllowed", editAllowed);
+        map.put("songsEditAllowed", editAllowed && !playlist.isSmart());
+        if (editAllowed) {
+            // not for other users, who may not know of the music folder it names
+            smartPlaylistService.getRule(playlist).ifPresent(rule -> {
+                map.put("smartRule", rule);
+                map.put("smartRuleFolder", getFolderName(rule.musicFolderId()));
+            });
+        }
         map.put("partyMode", userSettings.getPartyModeEnabled());
         map.put("initialPaginationSize", userSettings.getPaginationSizePlaylist());
 
         return new ModelAndView("playlist","model",map);
+    }
+
+    private String getFolderName(Integer musicFolderId) {
+        if (musicFolderId == null) {
+            return null;
+        }
+        MusicFolder folder = mediaFolderService.getMusicFolderById(musicFolderId, true, true);
+        return folder == null ? "?" : folder.getName();
     }
 
 

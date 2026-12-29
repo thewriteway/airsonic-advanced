@@ -32,6 +32,9 @@ import java.util.List;
  */
 public class RandomSearchCriteria {
 
+    /** The {@link #getFormat() format} that stands for all lossless ones. */
+    public static final String LOSSLESS = "lossless";
+
     private final int count;
     private final String genre;
     private final Integer fromYear;
@@ -46,6 +49,13 @@ public class RandomSearchCriteria {
     private final boolean showStarredSongs;
     private final boolean showUnstarredSongs;
     private final String format;
+    private final Instant minCreatedDate;
+    private final String artist;
+    private final Integer longerThanMinutes;
+    private final Integer shorterThanMinutes;
+    private final Integer minBitRate;
+    private final Integer maxBitRate;
+    private final SmartPlaylistRule.Order order;
 
     /**
      * Creates a new instance.
@@ -112,6 +122,47 @@ public class RandomSearchCriteria {
         this.showStarredSongs = showStarredSongs;
         this.showUnstarredSongs = showUnstarredSongs;
         this.format = format;
+        this.minCreatedDate = null;
+        this.artist = null;
+        this.longerThanMinutes = null;
+        this.shorterThanMinutes = null;
+        this.minBitRate = null;
+        this.maxBitRate = null;
+        this.order = null;
+    }
+
+    /**
+     * Creates a new instance with the filters of a smart playlist. The search index ignores those the other
+     * constructors don't have.
+     *
+     * @param rule         The filters.
+     * @param musicFolders Only return songs from these music folders. May NOT be <code>null</code>.
+     * @param now          The time the periods of the rule are relative to.
+     */
+    RandomSearchCriteria(SmartPlaylistRule rule, List<MusicFolder> musicFolders, Instant now) {
+        Instant playedLimit = rule.lastPlayed() == null ? null : rule.lastPlayed().before(now);
+
+        this.count = rule.size();
+        this.genre = rule.genre();
+        this.fromYear = rule.fromYear();
+        this.toYear = rule.toYear();
+        this.musicFolders = musicFolders;
+        this.minLastPlayedDate = rule.lastPlayedWithin() ? playedLimit : null;
+        this.maxLastPlayedDate = rule.lastPlayedWithin() ? null : playedLimit;
+        this.minAlbumRating = rule.minAlbumRating();
+        this.maxAlbumRating = rule.maxAlbumRating();
+        this.minPlayCount = rule.minPlayCount();
+        this.maxPlayCount = rule.maxPlayCount();
+        this.showStarredSongs = !Boolean.FALSE.equals(rule.starred());
+        this.showUnstarredSongs = !Boolean.TRUE.equals(rule.starred());
+        this.format = rule.format();
+        this.minCreatedDate = rule.addedWithin() == null ? null : rule.addedWithin().before(now);
+        this.artist = rule.artist();
+        this.longerThanMinutes = rule.longerThanMinutes();
+        this.shorterThanMinutes = rule.shorterThanMinutes();
+        this.minBitRate = rule.minBitRate();
+        this.maxBitRate = rule.maxBitRate();
+        this.order = rule.order();
     }
 
     public int getCount() {
@@ -168,5 +219,33 @@ public class RandomSearchCriteria {
 
     public Integer getMaxPlayCount() {
         return maxPlayCount;
+    }
+
+    public Instant getMinCreatedDate() {
+        return minCreatedDate;
+    }
+
+    public String getArtist() {
+        return artist;
+    }
+
+    public Integer getLongerThanMinutes() {
+        return longerThanMinutes;
+    }
+
+    public Integer getShorterThanMinutes() {
+        return shorterThanMinutes;
+    }
+
+    public Integer getMinBitRate() {
+        return minBitRate;
+    }
+
+    public Integer getMaxBitRate() {
+        return maxBitRate;
+    }
+
+    public SmartPlaylistRule.Order getOrder() {
+        return order;
     }
 }

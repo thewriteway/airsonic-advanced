@@ -6,7 +6,7 @@
         <preConditions onFail="MARK_RAN">
             <not>
                 <sqlCheck expectedResult="0">
-                    select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='music_folder_user' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='music_folder_id'
+                    select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE tc.table_schema=${current_schema_expr} AND kcu.table_schema=tc.table_schema AND kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='music_folder_user' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='music_folder_id'
                 </sqlCheck>
             </not>
         </preConditions>
@@ -22,7 +22,7 @@
     <changeSet id="add-music-folder-user-fk-with-update" author="anon">
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
-                select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='music_folder_user' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='music_folder_id'
+                select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE tc.table_schema=${current_schema_expr} AND kcu.table_schema=tc.table_schema AND kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='music_folder_user' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='music_folder_id'
             </sqlCheck>
         </preConditions>
         <addForeignKeyConstraint baseTableName="music_folder_user" baseColumnNames="music_folder_id" constraintName="mfu_fm_fk" referencedTableName="music_folder" referencedColumnNames="id" onDelete="CASCADE" onUpdate="CASCADE" />
@@ -40,7 +40,7 @@
     <changeSet id="add-music-folder-media-file-fk-with-update" author="anon">
         <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">
-                select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='media_file' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='folder_id'
+                select count(*) from information_schema.table_constraints tc, information_schema.key_column_usage kcu WHERE tc.table_schema=${current_schema_expr} AND kcu.table_schema=tc.table_schema AND kcu.constraint_name=tc.constraint_name AND lower(tc.table_name)='media_file' and lower(tc.constraint_type)='foreign key' and lower(kcu.column_name)='folder_id'
             </sqlCheck>
         </preConditions>
         <addForeignKeyConstraint baseTableName="media_file" baseColumnNames="folder_id" constraintName="mfi_mfo_id_fk" referencedTableName="music_folder" referencedColumnNames="id" onDelete="CASCADE" onUpdate="CASCADE" />

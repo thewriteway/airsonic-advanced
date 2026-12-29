@@ -6,4 +6,5 @@
     <include file="add-user-transfer-snapshot-table.xml" relativeToChangelogFile="true"/>
     <include file="album-created-index.xml" relativeToChangelogFile="true"/>
     <include file="widen-lyrics-column.xml" relativeToChangelogFile="true"/>
+    <include file="add-smart-playlist-columns.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

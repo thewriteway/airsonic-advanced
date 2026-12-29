@@ -3,6 +3,7 @@ package org.airsonic.player.spring.migrations;
 import liquibase.change.ColumnConfig;
 import liquibase.change.custom.CustomSqlChange;
 import liquibase.database.Database;
+import liquibase.database.core.MySQLDatabase;
 import liquibase.database.jvm.JdbcConnection;
 import liquibase.exception.CustomChangeException;
 import liquibase.exception.DatabaseException;
@@ -72,9 +73,11 @@ public class DropConstraintWithoutName implements CustomSqlChange {
             conn = (JdbcConnection) database.getConnection();
         }
         String constraintName = null;
+        // MySQL and MariaDB list the tables of all databases on the server
+        String currentSchema = database instanceof MySQLDatabase ? "database()" : "current_schema";
         if (conn != null) {
             try (PreparedStatement st1 = conn.prepareStatement(
-                    "select * from information_schema.table_constraints tc, information_schema.key_column_usage cu WHERE cu.constraint_name=tc.constraint_name and lower(tc.table_name)=? and lower(tc.constraint_type)=? and lower(cu.column_name) in ("
+                    "select * from information_schema.table_constraints tc, information_schema.key_column_usage cu WHERE tc.table_schema=" + currentSchema + " and cu.table_schema=tc.table_schema and cu.constraint_name=tc.constraint_name and lower(tc.table_name)=? and lower(tc.constraint_type)=? and lower(cu.column_name) in ("
                             + columns.stream().map(c -> "?").collect(joining("?")) + ")");) {
                 st1.setString(1, tableName);
                 st1.setString(2, constraintType);

@@ -19,17 +19,17 @@
  */
 package org.airsonic.player.controller;
 
+import org.airsonic.player.command.SmartPlaylistForm;
 import org.airsonic.player.domain.*;
 import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.PlayQueueService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.SecurityService;
+import org.airsonic.player.service.SmartPlaylistService;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
-import org.springframework.web.bind.ServletRequestUtils;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,11 +38,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
- * Controller for the creating a random play queue.
+ * Controller for creating a random play queue, or a smart playlist with the same filters.
  *
  * @author Sindre Mehus
  */
@@ -50,181 +49,48 @@ import java.util.*;
 @RequestMapping({"/randomPlayQueue.view", "/randomPlayQueue"})
 public class RandomPlayQueueController {
 
-    @Autowired
-    private PlayerService playerService;
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private PlayQueueService playQueueService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
+    private final PlayerService playerService;
+    private final SecurityService securityService;
+    private final PlayQueueService playQueueService;
+    private final MediaFolderService mediaFolderService;
+    private final SmartPlaylistService smartPlaylistService;
+
+    public RandomPlayQueueController(PlayerService playerService, SecurityService securityService,
+            PlayQueueService playQueueService, MediaFolderService mediaFolderService,
+            SmartPlaylistService smartPlaylistService) {
+        this.playerService = playerService;
+        this.securityService = securityService;
+        this.playQueueService = playQueueService;
+        this.mediaFolderService = mediaFolderService;
+        this.smartPlaylistService = smartPlaylistService;
+    }
 
     @PostMapping
     protected String handleRandomPlayQueue(
             ModelMap model,
             HttpServletRequest request,
             HttpServletResponse response,
-            @RequestParam("size") Integer size,
-            @RequestParam(value = "genre", required = false) String genre,
-            @RequestParam(value = "year", required = false) String year,
-            @RequestParam(value = "songRating", required = false) String songRating,
-            @RequestParam(value = "lastPlayedValue", required = false) String lastPlayedValue,
-            @RequestParam(value = "lastPlayedComp", required = false) String lastPlayedComp,
-            @RequestParam(value = "albumRatingValue", required = false) Integer albumRatingValue,
-            @RequestParam(value = "albumRatingComp", required = false) String albumRatingComp,
-            @RequestParam(value = "playCountValue", required = false) Integer playCountValue,
-            @RequestParam(value = "playCountComp", required = false) String playCountComp,
-            @RequestParam(value = "format", required = false) String format,
-            @RequestParam(value = "autoRandom", required = false) String autoRandom
+            @ModelAttribute SmartPlaylistForm form,
+            @RequestParam(value = "autoRandom", required = false) String autoRandom,
+            @RequestParam(value = "smartPlaylistName", required = false) String smartPlaylistName
     ) throws Exception {
-
-        Integer fromYear = null;
-        Integer toYear = null;
-        Integer minAlbumRating = null;
-        Integer maxAlbumRating = null;
-        Integer minPlayCount = null;
-        Integer maxPlayCount = null;
-        Instant minLastPlayedDate = null;
-        Instant maxLastPlayedDate = null;
-        boolean doesShowStarredSongs = false;
-        boolean doesShowUnstarredSongs = false;
-
-        if (size == null) {
-            size = 24;
-        }
-
-        // Handle the genre filter
-        if (Strings.CI.equals("any", genre)) {
-            genre = null;
-        }
-
-        // Handle the release year filter
-        if (!Strings.CI.equals("any", year)) {
-            String[] tmp = StringUtils.split(year);
-            fromYear = Integer.parseInt(tmp[0]);
-            toYear = Integer.parseInt(tmp[1]);
-        }
-
-        // Handle the song rating filter
-        if (Strings.CI.equals("any", songRating)) {
-            doesShowStarredSongs = true;
-            doesShowUnstarredSongs = true;
-        } else if (Strings.CI.equals("starred", songRating)) {
-            doesShowStarredSongs = true;
-            doesShowUnstarredSongs = false;
-        } else if (Strings.CI.equals("unstarred", songRating)) {
-            doesShowStarredSongs = false;
-            doesShowUnstarredSongs = true;
-        }
-
-        // Handle the last played date filter
-        Instant lastPlayed = switch (lastPlayedValue) {
-            case "1day" -> Instant.now().minus(ChronoUnit.DAYS.getDuration());
-            case "1week" -> Instant.now().minus(ChronoUnit.WEEKS.getDuration());
-            case "1month" -> Instant.now().minus(ChronoUnit.MONTHS.getDuration());
-            case "3months" -> Instant.now().minus(ChronoUnit.MONTHS.getDuration().multipliedBy(3));
-            case "6months" -> Instant.now().minus(ChronoUnit.MONTHS.getDuration().multipliedBy(6));
-            case "1year" -> Instant.now().minus(ChronoUnit.YEARS.getDuration());
-            default -> null;
-        };
-
-        if (lastPlayed != null) {
-            switch (lastPlayedComp) {
-                case "lt":
-                    minLastPlayedDate = null;
-                    maxLastPlayedDate = lastPlayed;
-                    break;
-                case "gt":
-                    minLastPlayedDate = lastPlayed;
-                    maxLastPlayedDate = null;
-                    break;
-            }
-        }
-
-        // Handle the album rating filter
-        if (albumRatingValue != null) {
-            switch (albumRatingComp) {
-                case "lt":
-                    minAlbumRating = null;
-                    maxAlbumRating = albumRatingValue - 1;
-                    break;
-                case "gt":
-                    minAlbumRating = albumRatingValue + 1;
-                    maxAlbumRating = null;
-                    break;
-                case "le":
-                    minAlbumRating = null;
-                    maxAlbumRating = albumRatingValue;
-                    break;
-                case "ge":
-                    minAlbumRating = albumRatingValue;
-                    maxAlbumRating = null;
-                    break;
-                case "eq":
-                    minAlbumRating = albumRatingValue;
-                    maxAlbumRating = albumRatingValue;
-                    break;
-            }
-        }
-
-        // Handle the play count filter
-        if (playCountValue != null) {
-            switch (playCountComp) {
-                case "lt":
-                    minPlayCount = null;
-                    maxPlayCount = playCountValue - 1;
-                    break;
-                case "gt":
-                    minPlayCount = playCountValue + 1;
-                    maxPlayCount = null;
-                    break;
-                case "le":
-                    minPlayCount = null;
-                    maxPlayCount = playCountValue;
-                    break;
-                case "ge":
-                    minPlayCount = playCountValue;
-                    maxPlayCount = null;
-                    break;
-                case "eq":
-                    minPlayCount = playCountValue;
-                    maxPlayCount = playCountValue;
-                    break;
-            }
-        }
-
-        // Handle the format filter
-        if (Strings.CI.equals(format, "any")) format = null;
-
-        // Handle the music folder filter
         String username = securityService.getCurrentUsername(request);
-        Integer selectedMusicFolderId = ServletRequestUtils.getRequiredIntParameter(request, "musicFolderId");
-        List<MusicFolder> musicFolders = mediaFolderService.getMusicFoldersForUser(username, selectedMusicFolderId);
+
+        // Do we save the filters or use them now? Only a playlist has an order, the queue is always shuffled.
+        if (StringUtils.isNotBlank(smartPlaylistName)) {
+            return "redirect:playlist.view?id=" + smartPlaylistService.create(username, smartPlaylistName.trim(), form.toRule().build());
+        }
 
         // Do we add to the current playqueue or do we replace it?
         boolean shouldAddToPlaylist = request.getParameter("addToPlaylist") != null;
 
         // Search the database using these criteria
-        RandomSearchCriteria criteria = new RandomSearchCriteria(
-                size,
-                genre,
-                fromYear,
-                toYear,
-                musicFolders,
-                minLastPlayedDate,
-                maxLastPlayedDate,
-                minAlbumRating,
-                maxAlbumRating,
-                minPlayCount,
-                maxPlayCount,
-                doesShowStarredSongs,
-                doesShowUnstarredSongs,
-                format
-        );
+        SmartPlaylistRule queueRule = form.toRule().order(null).build();
+        List<MusicFolder> musicFolders = mediaFolderService.getMusicFoldersForUser(username, queueRule.musicFolderId());
+        RandomSearchCriteria criteria = queueRule.toCriteria(musicFolders, Instant.now());
         Player player = playerService.getPlayer(request, response, username);
         playQueueService.addRandomCriteria(player, shouldAddToPlaylist, criteria, autoRandom != null);
 
         return "redirect:more.view";
     }
-
 }

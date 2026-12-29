@@ -17,6 +17,7 @@ import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.domain.MediaFile.MediaType;
 import org.airsonic.player.domain.PlayQueue;
 import org.airsonic.player.domain.Player;
+import org.airsonic.player.domain.RandomSearchCriteria;
 import org.airsonic.player.domain.TransferStatus;
 import org.airsonic.player.domain.User;
 import org.airsonic.player.security.JWTAuthenticationToken;
@@ -41,6 +42,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import java.awt.Dimension;
 import java.io.InputStream;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,6 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -173,6 +176,46 @@ public class StreamControllerTestCase {
                 Optional.empty(), Optional.empty(), Optional.empty(), null, new ServletWebRequest(request, response));
 
         assertNotNull(result.getHeaders().getFirst("icy-metaint"));
+    }
+
+    /** When a shuffle radio queue has ended, the next songs must match all its filters, those of the player's user included. */
+    @Test
+    public void testEndedShuffleRadioIsRefilledWithTheSameFilters() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/stream");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        RandomSearchCriteria criteria = new RandomSearchCriteria(10, null, null, null, List.of(),
+                null, null, null, null, null, null, true, false, "flac");
+        PlayQueue playQueue = new PlayQueue();
+        playQueue.addFiles(false, new MediaFile());
+        playQueue.setRandomSearchCriteria(criteria);
+        // what the previous stream does when its last song ends
+        playQueue.next();
+        assertNull(playQueue.getCurrentFile());
+        Player player = new Player();
+        player.setUsername("owner");
+        player.setPlayQueue(playQueue);
+        MediaFile next = new MediaFile();
+        next.setId(2);
+
+        when(securityService.getCurrentUsername(request)).thenReturn(User.USERNAME_ANONYMOUS);
+        when(playerService.getPlayer(request, response, User.USERNAME_ANONYMOUS, false, true)).thenReturn(player);
+        when(statusService.createStreamStatus(player)).thenReturn(new TransferStatus(player));
+        when(mediaFileService.getRandomSongs(criteria, "owner")).thenReturn(List.of(), List.of(next));
+
+        // no song matches yet: the queue is kept and stays at its end, so the next request tries again
+        streamController.handleRequest(jwt(), null, null, "mp3",
+                Optional.empty(), Optional.empty(), Optional.empty(), null, new ServletWebRequest(request, response));
+
+        assertEquals(1, playQueue.size());
+        assertEquals(-1, playQueue.getIndex());
+
+        streamController.handleRequest(jwt(), null, null, "mp3",
+                Optional.empty(), Optional.empty(), Optional.empty(), null, new ServletWebRequest(request, response));
+
+        assertEquals(List.of(next), playQueue.getFiles());
+        assertEquals(0, playQueue.getIndex());
+        assertSame(criteria, playQueue.getRandomSearchCriteria());
     }
 
     private static JWTAuthenticationToken jwt() {

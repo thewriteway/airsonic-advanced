@@ -3,11 +3,14 @@ package org.airsonic.player.ajax;
 import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.domain.Player;
 import org.airsonic.player.domain.Playlist;
+import org.airsonic.player.domain.SmartPlaylistTemplate;
 import org.airsonic.player.i18n.LocaleResolver;
 import org.airsonic.player.service.MediaFileService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.PlaylistService;
+import org.airsonic.player.service.PlaylistTidyService;
 import org.airsonic.player.service.SecurityService;
+import org.airsonic.player.service.SmartPlaylistService;
 import org.airsonic.player.util.StringUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,14 +44,19 @@ public class PlaylistWSController {
     private final LocaleResolver localeResolver;
     private final SecurityService securityService;
     private final PlayerService playerService;
+    private final SmartPlaylistService smartPlaylistService;
+    private final PlaylistTidyService playlistTidyService;
 
     public PlaylistWSController(MediaFileService mediaFileService, PlaylistService playlistService,
-            LocaleResolver localeResolver, SecurityService securityService, PlayerService playerService) {
+            LocaleResolver localeResolver, SecurityService securityService, PlayerService playerService,
+            SmartPlaylistService smartPlaylistService, PlaylistTidyService playlistTidyService) {
         this.mediaFileService = mediaFileService;
         this.playlistService = playlistService;
         this.localeResolver = localeResolver;
         this.securityService = securityService;
         this.playerService = playerService;
+        this.smartPlaylistService = smartPlaylistService;
+        this.playlistTidyService = playlistTidyService;
     }
 
     /**
@@ -78,6 +86,15 @@ public class PlaylistWSController {
         return playlist;
     }
 
+    /** The playlist, if the user may change its songs: those of a smart playlist are picked by its rule. */
+    private Playlist songsEditablePlaylist(int id, String username) {
+        Playlist playlist = editablePlaylist(id, username);
+        if (playlist.isSmart()) {
+            throw new AccessDeniedException("The songs of smart playlist " + id + " can't be changed");
+        }
+        return playlist;
+    }
+
     /** Owners and administrators may change a playlist, as on the playlist page (PlaylistController). */
     private boolean isEditAllowed(Playlist playlist, String username) {
         return playlistService.isWriteAllowed(playlist, username) || securityService.isAdmin(username);
@@ -101,10 +118,11 @@ public class PlaylistWSController {
         return playlistService.getReadablePlaylistsForUser(p.getName());
     }
 
+    /** The playlists the user may add songs to. */
     @MessageMapping("/writable")
     @SendToUser(broadcast = false)
     public List<Playlist> getWritablePlaylists(Principal p) {
-        return playlistService.getWritablePlaylistsForUser(p.getName());
+        return playlistService.getWritablePlaylistsForUser(p.getName()).stream().filter(playlist -> !playlist.isSmart()).toList();
     }
 
     @MessageMapping("/create/empty")
@@ -126,6 +144,14 @@ public class PlaylistWSController {
         Integer playlistId = playlistService.createPlaylistForStarredSongs(username, locale);
         playlistService.broadcastFileChange(playlistId, false, true);
         return playlistId;
+    }
+
+    /** Creates one of the ready-made smart playlists. */
+    @MessageMapping("/create/smart")
+    @SendToUser(broadcast = false)
+    public int createSmartPlaylist(Principal p, SmartPlaylistCreateRequest req) {
+        String username = p.getName();
+        return smartPlaylistService.create(username, req.template(), req.decade(), localeResolver.resolveLocale(username));
     }
 
     @MessageMapping("/create/playqueue")
@@ -156,12 +182,20 @@ public class PlaylistWSController {
         playlistService.broadcastFileChange(req.getId(), playlist.getShared(), false);
     }
 
+    /** Picks the songs of a smart playlist again. */
+    @MessageMapping("/refresh")
+    @SendToUser(broadcast = false)
+    public SmartPlaylistRefreshResult refreshSmartPlaylist(Principal p, int id) {
+        editablePlaylist(id, p.getName());
+        return new SmartPlaylistRefreshResult(id, smartPlaylistService.refresh(id));
+    }
+
     @MessageMapping("/files/append")
     @SendToUser(broadcast = false)
     public int appendToPlaylist(Principal p, PlaylistFilesModificationRequest req) {
         // in this context, modifierIds are mediafile ids
         String username = p.getName();
-        editablePlaylist(req.getId(), username);
+        songsEditablePlaylist(req.getId(), username);
         List<MediaFile> files = new ArrayList<>(playlistService.getFilesInPlaylist(req.getId(), true));
         files.addAll(accessibleFiles(req.getModifierIds(), username));
 
@@ -182,7 +216,7 @@ public class PlaylistWSController {
         // in this context, modifierIds are mediafile ids
         String username = p.getName();
         Playlist playlist = playlistService.getPlaylist(req.getId());
-        if (playlist == null || !isEditAllowed(playlist, username)) {
+        if (playlist == null || playlist.isSmart() || !isEditAllowed(playlist, username)) {
             return new PlaylistFilesAddResult(req.getId(), null, 0, false);
         }
 
@@ -209,7 +243,7 @@ public class PlaylistWSController {
     @SendToUser(broadcast = false)
     public int remove(Principal p, PlaylistFilesModificationRequest req) {
         // in this context, modifierIds are indices
-        editablePlaylist(req.getId(), p.getName());
+        songsEditablePlaylist(req.getId(), p.getName());
         List<Integer> indices = new ArrayList<>(req.getModifierIds() == null ? List.of() : req.getModifierIds());
         indices.removeIf(Objects::isNull);
         Collections.sort(indices);
@@ -222,7 +256,7 @@ public class PlaylistWSController {
     @SendToUser(broadcast = false)
     public int up(Principal p, PlaylistFilesModificationRequest req) {
         // in this context, modifierIds has one element that is the index of the file
-        editablePlaylist(req.getId(), p.getName());
+        songsEditablePlaylist(req.getId(), p.getName());
         List<MediaFile> files = new ArrayList<>(playlistService.getFilesInPlaylist(req.getId(), true));
         Integer index = singleIndex(req);
         if (index != null && index > 0 && index < files.size()) {
@@ -238,7 +272,7 @@ public class PlaylistWSController {
     @SendToUser(broadcast = false)
     public int down(Principal p, PlaylistFilesModificationRequest req) {
         // in this context, modifierIds has one element that is the index of the file
-        editablePlaylist(req.getId(), p.getName());
+        songsEditablePlaylist(req.getId(), p.getName());
         List<MediaFile> files = new ArrayList<>(playlistService.getFilesInPlaylist(req.getId(), true));
         Integer index = singleIndex(req);
         if (index != null && index >= 0 && index < files.size() - 1) {
@@ -254,7 +288,7 @@ public class PlaylistWSController {
     @SendToUser(broadcast = false)
     public int rearrange(Principal p, PlaylistFilesModificationRequest req) {
         // in this context, modifierIds are indices: the new order of all the files
-        editablePlaylist(req.getId(), p.getName());
+        songsEditablePlaylist(req.getId(), p.getName());
         List<MediaFile> files = playlistService.getFilesInPlaylist(req.getId(), true);
         List<Integer> order = req.getModifierIds();
         if (!isPermutation(order, files.size())) {
@@ -267,6 +301,27 @@ public class PlaylistWSController {
         playlistService.broadcastFileChange(req.getId(), false, true);
 
         return req.getId();
+    }
+
+    /** Lists the duplicate and missing songs of a playlist. */
+    @MessageMapping("/files/tidy/check")
+    @SendToUser(broadcast = false)
+    public PlaylistTidyService.Report checkPlaylist(Principal p, int id) {
+        songsEditablePlaylist(id, p.getName());
+        return playlistTidyService.check(id, p.getName());
+    }
+
+    /** Removes or replaces the songs the user chose from that list. */
+    @MessageMapping("/files/tidy/apply")
+    @SendToUser(broadcast = false)
+    public PlaylistTidyResult tidyPlaylist(Principal p, PlaylistTidyRequest req) {
+        Playlist playlist = songsEditablePlaylist(req.id(), p.getName());
+        List<PlaylistTidyService.Fix> fixes = req.fixes() == null ? List.of() : req.fixes();
+        boolean applied = fixes.isEmpty() || playlistTidyService.apply(req.id(), fixes, p.getName());
+        if (applied && !fixes.isEmpty()) {
+            playlistService.broadcastFileChange(req.id(), playlist.getShared(), true);
+        }
+        return new PlaylistTidyResult(req.id(), applied);
     }
 
     private static Integer singleIndex(PlaylistFilesModificationRequest req) {
@@ -318,9 +373,30 @@ public class PlaylistWSController {
 
     /**
      * @param added   the number of songs added to the playlist
-     * @param allowed false if the playlist does not exist or the user may not change it
+     * @param allowed false if the playlist does not exist, is a smart playlist or the user may not change it
      */
     public record PlaylistFilesAddResult(int id, String name, int added, boolean allowed) {
+    }
+
+    /**
+     * @param changed whether the playlist has other songs now
+     */
+    public record SmartPlaylistRefreshResult(int id, boolean changed) {
+    }
+
+    /**
+     * @param decade the first year of the decade, for that template only
+     */
+    public record SmartPlaylistCreateRequest(SmartPlaylistTemplate template, Integer decade) {
+    }
+
+    public record PlaylistTidyRequest(int id, List<PlaylistTidyService.Fix> fixes) {
+    }
+
+    /**
+     * @param applied false if nothing was changed, because the playlist is not the one that was checked any more
+     */
+    public record PlaylistTidyResult(int id, boolean applied) {
     }
 
     public static class PlaylistUpdateRequest {

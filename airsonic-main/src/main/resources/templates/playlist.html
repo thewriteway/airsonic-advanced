@@ -9,6 +9,18 @@
         th:with="paginationaddition=${#strings.contains(' 10 20 50 100 -1', ' '.concat(model.initialPaginationSize ?: '') ) ?
                             '' : ', '.concat(model.initialPaginationSize ?: '')}"
     >
+        (function () {
+            function fill(message, ...values) {
+                return message.replace(/\{(\d)\}/g, (match, i) => values[i]);
+            }
+            function describeSong(song) {
+                return song.artist ? song.artist + " \u2013 " + song.title : song.title;
+            }
+            function describeCopy(song) {
+                var details = [song.album, song.format, song.bitRate ? song.bitRate + " kbps" : null].filter(Boolean).join(", ");
+                return describeSong(song) + (details ? " (" + details + ")" : "");
+            }
+
         Page.define("playlist", function (page) {
             var playlistId = /*[[${model.playlist.id}]]*/ 0;
             var songs = [];
@@ -20,7 +32,18 @@
                 notShared: /*[[#{playlist2.notshared}]]*/ "",
                 addLast: /*[[#{main.addlast.toast}]]*/ "",
                 addNext: /*[[#{main.addnext.toast}]]*/ "",
-                confirmDelete: /*[[#{playlist2.confirmdelete}]]*/ ""
+                confirmDelete: /*[[#{playlist2.confirmdelete}]]*/ "",
+                refreshed: /*[[#{playlist2.smart.refreshed}]]*/ "",
+                unchanged: /*[[#{playlist2.smart.unchanged}]]*/ "",
+                tidyNothing: /*[[#{playlist2.tidy.nothing}]]*/ "",
+                tidyLimited: /*[[#{playlist2.tidy.limited}]]*/ "",
+                tidyRepeated: /*[[#{playlist2.tidy.repeated}]]*/ "",
+                tidyDuplicate: /*[[#{playlist2.tidy.duplicate}]]*/ "",
+                tidyMissing: /*[[#{playlist2.tidy.missing}]]*/ "",
+                tidyMissingDuplicate: /*[[#{playlist2.tidy.missingduplicate}]]*/ "",
+                tidyReplace: /*[[#{playlist2.tidy.replace}]]*/ "",
+                tidyApplied: /*[[#{playlist2.tidy.applied}]]*/ "",
+                tidyOutdated: /*[[#{playlist2.tidy.outdated}]]*/ ""
             };
 
             function init() {
@@ -283,15 +306,15 @@
                     { data: null,
                         searchable: false,
                         name: "remove",
-                        visible: /*[[${model.editAllowed}]]*/ false,
+                        visible: /*[[${model.songsEditAllowed}]]*/ false,
                         className: "fit not-draggable centeralign",
                         defaultContent: "<img class='removeSong' src=\"[(${themes?.get('removeImage') ?: 'icons/default_light/remove.svg'})]\" style='height:18px;' alt=\"[(#{playlist.remove})]\" title=\"[(#{playlist.remove})]\">"
                     }
                 ]
                 }
 
-                let editAllowed = /*[[${model.editAllowed}]]*/ false;
-                if(editAllowed) {
+                let songsEditAllowed = /*[[${model.songsEditAllowed}]]*/ false;
+                if(songsEditAllowed) {
                     dataTableConfig['rowReorder'] = {
                         dataSrc: "seq",
                         selector: "td:not(.not-draggable)"
@@ -340,13 +363,22 @@
                     ['/user/queue/playlists/files/' + playlistId]: function(msg) {
                         updatedPlaylistEntriesCallback(JSON.parse(msg.body));
                     },
+                    '/user/queue/playlists/refresh': function(msg) {
+                        refreshedCallback(JSON.parse(msg.body));
+                    },
+                    '/user/queue/playlists/files/tidy/check': function(msg) {
+                        tidyCheckedCallback(JSON.parse(msg.body));
+                    },
+                    '/user/queue/playlists/files/tidy/apply': function(msg) {
+                        tidyAppliedCallback(JSON.parse(msg.body));
+                    },
                     //one-time population only
                     ['/app/playlists/' + playlistId]: function(msg) {
                         updatedPlaylistCallback(JSON.parse(msg.body));
                     }
                 });
 
-                if(editAllowed) {
+                if(songsEditAllowed) {
                     $("#playlistMusic tbody").on( "click", ".removeSong", function () {
                         onRemove([playlistMusicTable.row( $(this).parents('tr') ).index()]);
                     } );
@@ -439,6 +471,74 @@
                     }
                 });
             }
+            function onRefreshPlaylist() {
+                top.StompClient.send("/app/playlists/refresh", playlistId);
+            }
+            // the songs, if they changed, arrive with the update sent to everyone who sees the playlist
+            function refreshedCallback(result) {
+                if (result.id == playlistId) {
+                    $().toastmessage("showSuccessToast", result.changed ? messages.refreshed : messages.unchanged);
+                }
+            }
+            function onTidyPlaylist() {
+                top.StompClient.send("/app/playlists/files/tidy/check", playlistId);
+            }
+            function describeIssue(issue) {
+                if (issue.problem == "REPEATED") {
+                    return fill(messages.tidyRepeated, issue.sameAs);
+                } else if (issue.problem == "DUPLICATE") {
+                    return fill(messages.tidyDuplicate, issue.sameAs);
+                } else if (issue.replacement) {
+                    return fill(messages.tidyReplace, describeCopy(issue.replacement));
+                }
+                return issue.sameAs != null ? fill(messages.tidyMissingDuplicate, issue.sameAs) : messages.tidyMissing;
+            }
+            function tidyCheckedCallback(report) {
+                var dialog = document.getElementById("dialog-tidy");
+                if (report.id != playlistId || dialog.open) {
+                    return;
+                }
+                if (report.issues.length == 0) {
+                    $().toastmessage("showSuccessToast", messages.tidyNothing);
+                    return;
+                }
+                var boxes = report.issues.map(issue => {
+                    var box = document.createElement("input");
+                    box.type = "checkbox";
+                    // what may be a wrong guess, or a drive that is not mounted, is left to the user
+                    box.checked = issue.problem == "REPEATED" || issue.replacement != null || (issue.problem == "MISSING" && issue.sameAs != null);
+                    return box;
+                });
+                document.getElementById("tidyIssues").replaceChildren(...report.issues.map((issue, i) => {
+                    var label = document.createElement("label");
+                    var song = document.createElement("strong");
+                    song.textContent = issue.index + ". " + (issue.problem == "DUPLICATE" ? describeCopy(issue.song) : describeSong(issue.song));
+                    var problem = document.createElement("span");
+                    problem.className = "detail";
+                    problem.textContent = describeIssue(issue);
+                    var text = document.createElement("span");
+                    text.append(song, document.createElement("br"), problem);
+                    label.append(boxes[i], text);
+                    var item = document.createElement("li");
+                    item.append(label);
+                    return item;
+                }));
+                document.getElementById("tidyLimited").textContent =
+                    report.total > report.issues.length ? fill(messages.tidyLimited, report.issues.length, report.total) : "";
+                Page.openDialog(dialog).then(value => {
+                    var fixes = report.issues.filter((issue, i) => boxes[i].checked)
+                        .map(issue => ({index: issue.index, songId: issue.song.id, replacementId: issue.replacement ? issue.replacement.id : null}));
+                    if (value == "apply" && fixes.length > 0) {
+                        top.StompClient.send("/app/playlists/files/tidy/apply", JSON.stringify({id: playlistId, fixes: fixes}));
+                    }
+                });
+            }
+            // the songs arrive with the update sent to everyone who sees the playlist
+            function tidyAppliedCallback(result) {
+                if (result.id == playlistId) {
+                    $().toastmessage(result.applied ? "showSuccessToast" : "showErrorToast", result.applied ? messages.tidyApplied : messages.tidyOutdated);
+                }
+            }
             function onDeletePlaylist() {
                 Page.confirm(messages.confirmDelete).then(ok => {
                     if (ok) {
@@ -481,11 +581,14 @@
                 addAll: onAddAll,
                 editPlaylist: onEditPlaylist,
                 deletePlaylist: onDeletePlaylist,
+                refreshPlaylist: onRefreshPlaylist,
+                tidyPlaylist: onTidyPlaylist,
                 moreActions: select => actionSelected(select.options[select.selectedIndex].id)
             });
             init();
             page.onDestroy(() => playlistMusicTable.destroy());
         });
+        })();
     </script>
 
     <style type="text/css">
@@ -495,6 +598,22 @@
             padding-left: 5px;
             padding-right: 5px;
             margin-right: 5px;
+        }
+        #tidyIssues {
+            list-style: none;
+            padding: 0;
+        }
+        #tidyIssues li {
+            margin: 0.6em 0;
+        }
+        #tidyIssues label {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5em;
+            overflow-wrap: anywhere;
+        }
+        #tidyIssues .detail {
+            white-space: normal;
         }
     </style>
 
@@ -516,6 +635,13 @@
         | <span class="header"><a th:href="@{/createShare(playlist=${model.playlist.id})}" th:text="#{share.title}"></a></span>
     </th:block>
     <th:block th:if="${model.editAllowed}">
+        <th:block th:if="${model.playlist.smart}">
+            | <span class="header"><a href="#" data-on-click="refreshPlaylist" th:text="#{common.refresh}"></a></span>
+            | <span class="header"><a th:href="@{/smartPlaylist.view(id=${model.playlist.id})}" th:text="#{playlist2.smart.edit}"></a></span>
+        </th:block>
+        <th:block th:if="${model.songsEditAllowed}">
+            | <span class="header"><a href="#" data-on-click="tidyPlaylist" th:text="#{playlist2.tidy}"></a></span>
+        </th:block>
         | <span class="header"><a href="#" data-on-click="editPlaylist" th:text="#{common.edit}"></a></span>
         | <span class="header"><a href="#" data-on-click="deletePlaylist" th:text="#{common.delete}"></a></span>
     </th:block>
@@ -524,6 +650,26 @@
 </h2>
 
 <div id="comment" class="detail" style="padding-top:0.2em"></div>
+
+<div th:if="${model.playlist.smart}" id="smartRule" class="detail" style="padding-top:0.2em;white-space:normal">
+    <span th:text="#{playlist2.smart}">Smart playlist, updated daily</span>
+    <th:block th:if="${model.smartRule != null}" th:with="rule=${model.smartRule}">
+        &ndash; <span th:text="#{playlist2.smart.size(${rule.size()})}"></span>
+        <th:block th:if="${rule.genre() != null}">&bull; <span th:text="|#{more.random.genre}: ${rule.genre()}|"></span></th:block>
+        <th:block th:if="${rule.describeYears() != null}">&bull; <span th:text="|#{more.random.year}: ${rule.describeYears()}|"></span></th:block>
+        <th:block th:if="${rule.starred() != null}">&bull; <span th:text="${rule.starred()} ? #{more.random.starred} : #{more.random.unstarred}"></span></th:block>
+        <th:block th:if="${rule.describeAlbumRating() != null}">&bull; <span th:text="|#{more.random.albumrating}: ${rule.describeAlbumRating()}|"></span></th:block>
+        <th:block th:if="${rule.lastPlayed() != null}">&bull; <span th:text="#{more.random.lastplayed} + ': ' + ${rule.lastPlayedWithin() ? '&gt;' : '&lt;'} + ' ' + #{${'more.random.' + rule.lastPlayed().code}}"></span></th:block>
+        <th:block th:if="${rule.describePlayCount() != null}">&bull; <span th:text="|#{more.random.playcount}: ${rule.describePlayCount()}|"></span></th:block>
+        <th:block th:if="${model.smartRuleFolder != null}">&bull; <span th:text="|#{more.random.folder}: ${model.smartRuleFolder}|"></span></th:block>
+        <th:block th:if="${rule.format() != null}">&bull; <span th:text="|#{more.random.format}: ${rule.format() == 'lossless' ? #messages.msg('more.random.lossless') : rule.format()}|"></span></th:block>
+        <th:block th:if="${rule.describeBitRate() != null}">&bull; <span th:text="|#{more.random.bitrate}: ${rule.describeBitRate()}|"></span></th:block>
+        <th:block th:if="${rule.artist() != null}">&bull; <span th:text="|#{more.random.artist}: ${rule.artist()}|"></span></th:block>
+        <th:block th:if="${rule.describeLength() != null}">&bull; <span th:text="|#{more.random.length}: ${rule.describeLength()}|"></span></th:block>
+        <th:block th:if="${rule.addedWithin() != null}">&bull; <span th:text="#{more.random.addedsince} + ': ' + #{${'more.random.' + rule.addedWithin().code}}"></span></th:block>
+        <th:block th:if="${rule.order() != null}">&bull; <span th:text="#{${'more.random.order.' + rule.order().code}}"></span></th:block>
+    </th:block>
+</div>
 
 <div class="detail" style="padding-top:0.2em">
     <span id="songCount"></span> <span th:text="#{playlist2.songs}"></span> &ndash; <span id="duration"></span>
@@ -544,8 +690,7 @@
 <table class="music indent hover nowrap stripe compact" th:classappend="${model.visibility.headerVisible != true?'hide-table-header':''}" id="playlistMusic" style="cursor: pointer; width: 100%;">
 </table>
 
-<th:block th:if="${model.editAllowed}">
-<div  id="moreactions" style="white-space:nowrap;">
+<div th:if="${model.songsEditAllowed}" id="moreactions" style="white-space:nowrap;">
     <span class="header">
         <label for="moreActions" class="visually-hidden" th:text="#{playlist.more}">More actions</label>
         <select id="moreActions" data-on-change="moreActions">
@@ -557,6 +702,7 @@
     </span>
 </div>
 
+<th:block th:if="${model.editAllowed}">
 <dialog id="dialog-edit" class="page-dialog">
     <form method="dialog">
         <h2 th:text="#{common.edit}"></h2>
@@ -573,5 +719,18 @@
     </form>
 </dialog>
 </th:block>
+
+<dialog th:if="${model.songsEditAllowed}" id="dialog-tidy" class="page-dialog">
+    <form method="dialog">
+        <h2 th:text="#{playlist2.tidy}">Tidy up</h2>
+        <p th:text="#{playlist2.tidy.text}"></p>
+        <ul id="tidyIssues"></ul>
+        <p id="tidyLimited"></p>
+        <div class="page-dialog-buttons">
+            <button value="apply" th:text="#{playlist2.tidy.apply}">Apply</button>
+            <button value="cancel" th:text="#{common.cancel}">Cancel</button>
+        </div>
+    </form>
+</dialog>
 
 </body></html>

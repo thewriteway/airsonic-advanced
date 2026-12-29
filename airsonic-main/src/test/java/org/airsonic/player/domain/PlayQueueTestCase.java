@@ -190,6 +190,22 @@ public class PlayQueueTestCase {
         assertEquals("A", playQueue.getCurrentFile().getName());
     }
 
+    /** The end must stay recognizable: that is what makes a shuffle radio queue get new songs. */
+    @Test
+    public void testEndReachedIsKeptUntilPlayedAgain() {
+        PlayQueue playQueue = createPlaylist(2, "A", "B", "C");
+        playQueue.next();
+        assertNull(playQueue.getCurrentFile());
+        assertEquals(-1, playQueue.getIndex());
+        assertNull(playQueue.getCurrentFile());
+
+        playQueue.setStatus(PlayQueue.Status.STOPPED);
+        assertEquals(-1, playQueue.getIndex());
+
+        playQueue.addFiles(true, new TestMediaFile("D"));
+        assertPlaylistEquals(playQueue, 0, "A", "B", "C", "D");
+    }
+
     @Test
     public void testPlayLast() {
         PlayQueue playQueue = createPlaylist(1, "A", "B", "C");

@@ -2,16 +2,24 @@ package org.airsonic.player.ajax;
 
 import org.airsonic.player.ajax.PlaylistWSController.PlaylistFilesAddResult;
 import org.airsonic.player.ajax.PlaylistWSController.PlaylistFilesModificationRequest;
+import org.airsonic.player.ajax.PlaylistWSController.PlaylistTidyRequest;
+import org.airsonic.player.ajax.PlaylistWSController.PlaylistTidyResult;
 import org.airsonic.player.ajax.PlaylistWSController.PlaylistUpdateRequest;
+import org.airsonic.player.ajax.PlaylistWSController.SmartPlaylistCreateRequest;
+import org.airsonic.player.ajax.PlaylistWSController.SmartPlaylistRefreshResult;
 import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.domain.MediaFile.MediaType;
 import org.airsonic.player.domain.Player;
 import org.airsonic.player.domain.Playlist;
+import org.airsonic.player.domain.SmartPlaylistTemplate;
 import org.airsonic.player.i18n.LocaleResolver;
 import org.airsonic.player.service.MediaFileService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.PlaylistService;
+import org.airsonic.player.service.PlaylistTidyService;
+import org.airsonic.player.service.PlaylistTidyService.Fix;
 import org.airsonic.player.service.SecurityService;
+import org.airsonic.player.service.SmartPlaylistService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +33,7 @@ import java.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,6 +67,10 @@ class PlaylistWSControllerTest {
     private PlayerService playerService;
     @Mock
     private LocaleResolver localeResolver;
+    @Mock
+    private SmartPlaylistService smartPlaylistService;
+    @Mock
+    private PlaylistTidyService playlistTidyService;
     @InjectMocks
     private PlaylistWSController controller;
 
@@ -114,10 +127,12 @@ class PlaylistWSControllerTest {
         calls.put("moveup", () -> controller.up(PRINCIPAL, request(playlistId, 1)));
         calls.put("movedown", () -> controller.down(PRINCIPAL, request(playlistId, 0)));
         calls.put("rearrange", () -> controller.rearrange(PRINCIPAL, request(playlistId, 1, 0)));
+        calls.put("tidy", () -> controller.tidyPlaylist(PRINCIPAL, new PlaylistTidyRequest(playlistId, List.of(new Fix(0, 1, null)))));
         return calls;
     }
 
     private void verifyUnchanged() {
+        verify(playlistTidyService, never()).apply(anyInt(), any(), any());
         verify(playlistService, never()).deletePlaylist(anyInt());
         verify(playlistService, never()).updatePlaylist(anyInt(), any(), any(), any());
         verify(playlistService, never()).setFilesInPlaylist(anyInt(), any());
@@ -151,6 +166,77 @@ class PlaylistWSControllerTest {
 
         verify(playlistService).deletePlaylist(ID);
         verify(playlistService).updatePlaylist(ID, "Renamed", "", false);
+    }
+
+    @Test
+    void songsOfSmartPlaylistsCannotBeChanged() {
+        owner();
+        playlist.setSmartRule("{}");
+        Map<String, Executable> songChanges = changes(ID);
+        songChanges.remove("delete");
+        songChanges.remove("update");
+
+        songChanges.forEach((name, call) -> assertThrows(AccessDeniedException.class, call, name));
+        assertEquals(new PlaylistFilesAddResult(ID, null, 0, false), controller.addToPlaylist(PRINCIPAL, request(ID, 1)));
+        verifyUnchanged();
+
+        controller.updatePlaylist(PRINCIPAL, update(ID));
+        verify(playlistService).updatePlaylist(ID, "Renamed", "", false);
+    }
+
+    @Test
+    void smartPlaylistsAreNotOfferedToAddSongsTo() {
+        Playlist smart = new Playlist();
+        smart.setId(8);
+        smart.setSmartRule("{}");
+        when(playlistService.getWritablePlaylistsForUser(USER)).thenReturn(List.of(playlist, smart));
+
+        assertEquals(List.of(playlist), controller.getWritablePlaylists(PRINCIPAL));
+    }
+
+    @Test
+    void ownersMayRefreshTheirSmartPlaylists() {
+        owner();
+        when(smartPlaylistService.refresh(ID)).thenReturn(true);
+
+        assertEquals(new SmartPlaylistRefreshResult(ID, true), controller.refreshSmartPlaylist(PRINCIPAL, ID));
+    }
+
+    @Test
+    void smartPlaylistsAreCreatedFromTemplates() {
+        when(localeResolver.resolveLocale(USER)).thenReturn(Locale.FRENCH);
+        when(smartPlaylistService.create(USER, SmartPlaylistTemplate.DECADE, 1990, Locale.FRENCH)).thenReturn(8);
+
+        assertEquals(8, controller.createSmartPlaylist(PRINCIPAL, new SmartPlaylistCreateRequest(SmartPlaylistTemplate.DECADE, 1990)));
+    }
+
+    @Test
+    void tidyingReportsWhetherTheFixesWereApplied() {
+        owner();
+        List<Fix> fixes = List.of(new Fix(0, 1, 2));
+        when(playlistTidyService.apply(ID, fixes, USER)).thenReturn(false, true);
+
+        assertEquals(new PlaylistTidyResult(ID, false), controller.tidyPlaylist(PRINCIPAL, new PlaylistTidyRequest(ID, fixes)));
+        verify(playlistService, never()).broadcastFileChange(any(), anyBoolean(), anyBoolean());
+
+        assertEquals(new PlaylistTidyResult(ID, true), controller.tidyPlaylist(PRINCIPAL, new PlaylistTidyRequest(ID, fixes)));
+        verify(playlistService).broadcastFileChange(ID, false, true);
+    }
+
+    @Test
+    void playlistsOfOtherUsersAreNotChecked() {
+        notOwner(false);
+
+        assertThrows(AccessDeniedException.class, () -> controller.checkPlaylist(PRINCIPAL, ID));
+        verify(playlistTidyService, never()).check(anyInt(), any());
+    }
+
+    @Test
+    void refreshIsRefusedForPlaylistsOfOtherUsers() {
+        notOwner(false);
+
+        assertThrows(AccessDeniedException.class, () -> controller.refreshSmartPlaylist(PRINCIPAL, ID));
+        verify(smartPlaylistService, never()).refresh(anyInt());
     }
 
     @Test

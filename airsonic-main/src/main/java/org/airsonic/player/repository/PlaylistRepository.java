@@ -16,6 +16,8 @@ public interface PlaylistRepository extends JpaRepository<Playlist, Integer> {
 
     public List<Playlist> findBySharedTrue();
 
+    public List<Playlist> findBySmartRuleIsNotNull();
+
     public List<Playlist> findByUsernameNotAndSharedUsersUsername(String username, String sharedUsername);
 
     public Optional<Playlist> findByIdAndSharedUsersUsername(Integer id, String sharedUsername);

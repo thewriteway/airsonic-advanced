@@ -30,11 +30,19 @@ import java.util.List;
 @Repository
 public interface PlaylistMediaFileRepository extends JpaRepository<PlaylistMediaFile, Integer> {
 
+    /**
+     * The songs of a playlist in order, with a song that is in it several times as often.
+     */
+    default List<MediaFile> findMediaFilesByPlaylistId(Integer playlistId) {
+        return findIdAndMediaFileByPlaylistId(playlistId).stream().map(row -> (MediaFile) row[1]).toList();
+    }
+
+    // selects the id as well, as Hibernate returns each entity only once if it is all that is selected
     @Query("""
-        select pmf.mediaFile
+        select pmf.id, pmf.mediaFile
         from PlaylistMediaFile pmf
         where pmf.playlist.id = :playlistId
         order by pmf.orderIndex
         """)
-    List<MediaFile> findMediaFilesByPlaylistId(@Param("playlistId") Integer playlistId);
+    List<Object[]> findIdAndMediaFileByPlaylistId(@Param("playlistId") Integer playlistId);
 }

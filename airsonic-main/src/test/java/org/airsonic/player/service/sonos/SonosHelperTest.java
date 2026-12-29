@@ -18,12 +18,15 @@
  */
 package org.airsonic.player.service.sonos;
 
+import com.sonos.services._1.MediaCollection;
 import com.sonos.services._1.MediaMetadata;
 import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.domain.Player;
+import org.airsonic.player.domain.Playlist;
 import org.airsonic.player.service.JWTSecurityService;
 import org.airsonic.player.service.MediaFileService;
 import org.airsonic.player.service.PlayerService;
+import org.airsonic.player.service.PlaylistService;
 import org.airsonic.player.service.TranscodingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,6 +55,9 @@ public class SonosHelperTest {
     private PlayerService playerService;
 
     @Mock
+    private PlaylistService playlistService;
+
+    @Mock
     private TranscodingService transcodingService;
 
     @Mock
@@ -66,7 +72,7 @@ public class SonosHelperTest {
     public void setUp() {
         Player player = new Player();
         player.setId(1);
-        when(playerService.getPlayersForUserAndClientId(anyString(), anyString())).thenReturn(List.of(player));
+        lenient().when(playerService.getPlayersForUserAndClientId(anyString(), anyString())).thenReturn(List.of(player));
         lenient().when(transcodingService.getSuffix(any(), any(), any())).thenReturn("mp3");
         lenient().when(jwtSecurityService.addJWTToken(anyString(), anyString())).thenReturn("uri");
     }
@@ -84,6 +90,22 @@ public class SonosHelperTest {
         MediaMetadata result = sonosHelper.forSong(song, "user", request);
 
         assertNull(result.getTrackMetadata().getDuration());
+    }
+
+    @Test
+    public void smartPlaylistsAreReadOnly() {
+        Playlist normal = new Playlist();
+        normal.setId(1);
+        normal.setUsername("user");
+        Playlist smart = new Playlist(normal);
+        smart.setId(2);
+        smart.setSmartRule("{}");
+        when(playlistService.getReadablePlaylistsForUser("user")).thenReturn(List.of(normal, smart));
+
+        List<MediaCollection> result = sonosHelper.forPlaylists("user", request);
+
+        assertEquals(List.of(false, true), result.stream().map(MediaCollection::isReadOnly).toList());
+        assertEquals(List.of(true, true), result.stream().map(MediaCollection::isRenameable).toList());
     }
 
     @Test

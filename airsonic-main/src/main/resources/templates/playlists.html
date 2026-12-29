@@ -13,6 +13,11 @@
           function createEmptyPlaylist() {
             top.StompClient.send("/app/playlists/create/empty", "");
           }
+          function createSmartPlaylist() {
+            var option = document.getElementById("smartTemplate").selectedOptions[0];
+            top.StompClient.send("/app/playlists/create/smart",
+                JSON.stringify({template: option.dataset.template, decade: option.dataset.decade ? Number(option.dataset.decade) : null}));
+          }
           function removeThumb(playlistId) {
             $('#playlistThumb-' + playlistId).remove();
           }
@@ -235,6 +240,9 @@
                     '/topic/playlists/updated': function(msg) {
                         updatedPlaylistCallback(JSON.parse(msg.body));
                     },
+                    '/user/queue/playlists/create/smart': function(msg) {
+                        Page.navigate("playlist.view?id=" + JSON.parse(msg.body));
+                    },
                     "/user/queue/settings/viewAsList": function(msg) {
                         viewChangedCallback(JSON.parse(msg.body));
                     },
@@ -373,6 +381,7 @@
               viewAsList: () => setViewAsList(true),
               viewAsGrid: () => setViewAsList(false),
               createEmptyPlaylist: createEmptyPlaylist,
+              createSmartPlaylist: createSmartPlaylist,
               moreActions: select => actionSelected(select.options[select.selectedIndex].id)
             });
             init();
@@ -424,6 +433,20 @@
   <span class="header"><a href="#" data-on-click="createEmptyPlaylist" th:text="#{left.createplaylist}"></a></span> |
   <span class="header"><a th:href="@{/importPlaylist.view}" target="main" th:text="#{left.importplaylist}"></a></span>
 </h2>
+
+<h2 th:text="#{playlist2.smart.templates}">Ready-made smart playlists</h2>
+<p>
+    <label for="smartTemplate" class="visually-hidden" th:text="#{playlist2.smart.templates}">Ready-made smart playlists</label>
+    <select id="smartTemplate">
+        <th:block th:each="template : ${T(org.airsonic.player.domain.SmartPlaylistTemplate).values()}" th:if="${template.name() != 'DECADE'}">
+            <option th:data-template="${template.name()}" th:text="#{${'playlist2.smart.template.' + template.code}}"></option>
+        </th:block>
+        <option th:each="decade : ${model.decades}" data-template="DECADE" th:data-decade="${decade}"
+                th:text="#{playlist2.smart.template.decade(${'' + decade})}"></option>
+    </select>
+    <button type="button" data-on-click="createSmartPlaylist" th:text="#{playlist2.smart.create}">Create</button>
+    <a th:href="@{/more.view}" target="main" th:text="#{playlist2.smart.ownfilters}">Choose your own filters</a>
+</p>
 
 </body>
 </html>

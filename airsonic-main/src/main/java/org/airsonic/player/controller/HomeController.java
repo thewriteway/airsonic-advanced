@@ -234,7 +234,7 @@ public class HomeController {
         return result;
     }
 
-    private List<Integer> createDecades() {
+    static List<Integer> createDecades() {
         List<Integer> result = new ArrayList<>();
         int decade = LocalDate.now().getYear() / 10;
         for (int i = 0; i < 10; i++) {

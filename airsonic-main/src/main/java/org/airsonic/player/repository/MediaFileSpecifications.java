@@ -13,12 +13,16 @@ import jakarta.persistence.criteria.*;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class MediaFileSpecifications {
 
     // escape character for LIKE patterns; deliberately not backslash so it can never
     // collide with the path separator that is appended unescaped to the prefix
     private static final char LIKE_ESCAPE_CHAR = '!';
+
+    // formats that are always lossless; m4a is not one of them, as it is AAC more often than ALAC
+    private static final List<String> LOSSLESS_FORMATS = List.of("flac", "wav", "aif", "aiff", "ape", "shn", "wv", "tta", "tak", "dsf", "dff");
 
     public static Specification<MediaFile> matchCriteria(RandomSearchCriteria criteria, String username, String databaseType, String genreSeparators) {
         return (Root<MediaFile> root, CriteriaQuery<?> query, CriteriaBuilder cb) -> {
@@ -89,7 +93,9 @@ public class MediaFileSpecifications {
                 predicates.add(cb.lessThanOrEqualTo(root.get("year"), criteria.getToYear()));
             }
             // format conditions
-            if (criteria.getFormat() != null) {
+            if (RandomSearchCriteria.LOSSLESS.equals(criteria.getFormat())) {
+                predicates.add(root.get("format").in(LOSSLESS_FORMATS));
+            } else if (criteria.getFormat() != null) {
                 predicates.add(cb.equal(root.get("format"), criteria.getFormat()));
             }
             // last played conditions
@@ -118,7 +124,45 @@ public class MediaFileSpecifications {
                     predicates.add(cb.lessThanOrEqualTo(root.get("playCount"), criteria.getMaxPlayCount()));
                 }
             }
-            query.orderBy(cb.asc(randomFunction(cb, databaseType)));
+            // date added conditions
+            if (criteria.getMinCreatedDate() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("created"), criteria.getMinCreatedDate()));
+            }
+            // artist conditions
+            if (criteria.getArtist() != null) {
+                String pattern = "%" + escapeLike(criteria.getArtist().toLowerCase(Locale.ROOT)) + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("artist")), pattern, LIKE_ESCAPE_CHAR),
+                        cb.like(cb.lower(root.get("albumArtist")), pattern, LIKE_ESCAPE_CHAR)));
+            }
+            // length conditions
+            if (criteria.getLongerThanMinutes() != null) {
+                predicates.add(cb.greaterThan(root.get("duration"), criteria.getLongerThanMinutes() * 60.0));
+            }
+            if (criteria.getShorterThanMinutes() != null) {
+                predicates.add(cb.lessThan(root.get("duration"), criteria.getShorterThanMinutes() * 60.0));
+            }
+            // bitrate conditions
+            if (criteria.getMinBitRate() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("bitRate"), criteria.getMinBitRate()));
+            }
+            if (criteria.getMaxBitRate() != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("bitRate"), criteria.getMaxBitRate()));
+            }
+
+            // the id makes the pick among equal songs the same every time
+            switch (criteria.getOrder()) {
+                case NEWEST -> query.orderBy(cb.desc(root.get("created")), cb.desc(root.get("id")));
+                case MOST_PLAYED -> {
+                    predicates.add(cb.greaterThan(root.get("playCount"), 0));
+                    query.orderBy(cb.desc(root.get("playCount")), cb.desc(root.get("id")));
+                }
+                case RECENTLY_PLAYED -> {
+                    predicates.add(cb.isNotNull(root.get("lastPlayed")));
+                    query.orderBy(cb.desc(root.get("lastPlayed")), cb.desc(root.get("id")));
+                }
+                case null -> query.orderBy(cb.asc(randomFunction(cb, databaseType)));
+            }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }

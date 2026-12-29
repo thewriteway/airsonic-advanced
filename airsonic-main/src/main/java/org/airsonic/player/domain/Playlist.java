@@ -57,6 +57,11 @@ public class Playlist {
     private Instant changed;
     @Column(name = "imported_from")
     private String importedFrom;
+    /** The rule the songs are picked by, as JSON; null for a normal playlist. See SmartPlaylistService. */
+    @Column(name = "smart_rule")
+    private String smartRule;
+    @Column(name = "smart_refreshed")
+    private Instant smartRefreshed;
 
     @ManyToMany
     @JoinTable(name = "playlist_user",
@@ -87,6 +92,8 @@ public class Playlist {
     public Playlist(Playlist p) {
         this(p.getUsername(), p.getShared(), p.getName(), p.getComment(), p.getFileCount(), p.getDuration(),
                 p.getCreated(), p.getChanged(), p.getImportedFrom());
+        this.smartRule = p.smartRule;
+        this.smartRefreshed = p.smartRefreshed;
     }
 
     public Integer getId() {
@@ -167,6 +174,29 @@ public class Playlist {
 
     public void setImportedFrom(String importedFrom) {
         this.importedFrom = importedFrom;
+    }
+
+    /** Whether the songs are picked by a rule, and so can't be changed by hand. */
+    public boolean isSmart() {
+        return getSmartRule() != null;
+    }
+
+    @JsonIgnore
+    public String getSmartRule() {
+        return smartRule;
+    }
+
+    public void setSmartRule(String smartRule) {
+        this.smartRule = smartRule;
+    }
+
+    @JsonIgnore
+    public Instant getSmartRefreshed() {
+        return smartRefreshed;
+    }
+
+    public void setSmartRefreshed(Instant smartRefreshed) {
+        this.smartRefreshed = smartRefreshed;
     }
 
     @JsonIgnore
