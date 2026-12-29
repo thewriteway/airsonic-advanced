@@ -139,11 +139,22 @@ public class PlaylistTidyService {
         }
 
         // only now, as a missing song may also be further down in the playlist
+        checkMissing(missing, kept, username).forEach(issue -> issues.put(issue.index(), issue));
+        return new Report(playlistId, issues.size(), issues.values().stream().limit(MAX_ISSUES).toList());
+    }
+
+    /**
+     * The problems of the missing songs.
+     *
+     * @param kept the other songs of the playlist, to which the replacements are added
+     */
+    private List<Issue> checkMissing(List<Kept> missing, Map<String, List<Kept>> kept, String username) {
+        List<Issue> issues = new ArrayList<>();
         List<Kept> toReplace = new ArrayList<>();
         for (Kept song : missing) {
             Optional<Kept> same = findSame(kept, song.file());
             if (same.isPresent()) {
-                issues.put(song.index(), new Issue(song.index(), Problem.MISSING, Song.of(song.file()), same.get().index(), null));
+                issues.add(new Issue(song.index(), Problem.MISSING, Song.of(song.file()), same.get().index(), null));
             } else {
                 toReplace.add(song);
             }
@@ -154,10 +165,10 @@ public class PlaylistTidyService {
             Optional<Kept> same = findSame(kept, song.file());
             Optional<MediaFile> replacement = same.isPresent() ? Optional.empty() : bestCopy(copies, song.file());
             replacement.ifPresent(file -> keep(kept, file, song.index()));
-            issues.put(song.index(), new Issue(song.index(), Problem.MISSING, Song.of(song.file()),
+            issues.add(new Issue(song.index(), Problem.MISSING, Song.of(song.file()),
                     same.map(Kept::index).orElse(null), replacement.map(Song::of).orElse(null)));
         }
-        return new Report(playlistId, issues.size(), issues.values().stream().limit(MAX_ISSUES).toList());
+        return issues;
     }
 
     /**

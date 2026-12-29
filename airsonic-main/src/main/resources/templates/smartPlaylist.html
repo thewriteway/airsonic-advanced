@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="en" th:lang="${#locale.toLanguageTag()}"><head>
+    <title th:text="#{playlist2.smart.edit}">Edit rules</title>
     <th:block th:replace="~{head :: common_head}" />
     <style>
         #smartPlaylistForm td { padding: 0 5px; }
@@ -33,7 +34,7 @@
 
 <form id="smartPlaylistForm" method="post" th:action="@{/smartPlaylist.view}">
     <input type="hidden" name="id" th:value="${model.playlist.id}">
-    <table>
+    <table role="presentation">
         <th:block th:replace="~{shuffleFilters :: rows(#{playlist2.smart.edit.size})}" />
         <tr>
             <td><label for="order" th:text="#{more.random.order}">If more songs match, take</label></td>

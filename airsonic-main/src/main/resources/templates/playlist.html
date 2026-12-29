@@ -9,6 +9,18 @@
         th:with="paginationaddition=${#strings.contains(' 10 20 50 100 -1', ' '.concat(model.initialPaginationSize ?: '') ) ?
                             '' : ', '.concat(model.initialPaginationSize ?: '')}"
     >
+        (function () {
+            function fill(message, ...values) {
+                return message.replace(/\{(\d)\}/g, (match, i) => values[i]);
+            }
+            function describeSong(song) {
+                return song.artist ? song.artist + " \u2013 " + song.title : song.title;
+            }
+            function describeCopy(song) {
+                var details = [song.album, song.format, song.bitRate ? song.bitRate + " kbps" : null].filter(Boolean).join(", ");
+                return describeSong(song) + (details ? " (" + details + ")" : "");
+            }
+
         Page.define("playlist", function (page) {
             var playlistId = /*[[${model.playlist.id}]]*/ 0;
             var songs = [];
@@ -471,16 +483,6 @@
             function onTidyPlaylist() {
                 top.StompClient.send("/app/playlists/files/tidy/check", playlistId);
             }
-            function fill(message, ...values) {
-                return message.replace(/\{(\d)\}/g, (match, i) => values[i]);
-            }
-            function describeSong(song) {
-                return song.artist ? song.artist + " \u2013 " + song.title : song.title;
-            }
-            function describeCopy(song) {
-                var details = [song.album, song.format, song.bitRate ? song.bitRate + " kbps" : null].filter(Boolean).join(", ");
-                return describeSong(song) + (details ? " (" + details + ")" : "");
-            }
             function describeIssue(issue) {
                 if (issue.problem == "REPEATED") {
                     return fill(messages.tidyRepeated, issue.sameAs);
@@ -586,6 +588,7 @@
             init();
             page.onDestroy(() => playlistMusicTable.destroy());
         });
+        })();
     </script>
 
     <style type="text/css">

@@ -99,7 +99,10 @@ public class SmartPlaylistService {
         playlist.setUsername(username);
         playlist.setName(name);
         playlist.setSmartRule(objectMapper.writeValueAsString(rule.limitedTo(MAX_SONGS)));
-        int id = playlistService.createPlaylist(playlist).getId();
+        Integer id = playlistService.createPlaylist(playlist).getId();
+        if (id == null) {
+            throw new IllegalStateException("Smart playlist was not saved");
+        }
         refresh(id);
         return id;
     }

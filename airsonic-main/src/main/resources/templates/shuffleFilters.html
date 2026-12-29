@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <!-- The filters of shuffle play and smart playlists. See SmartPlaylistForm for the fields. -->
-<html><body>
+<html lang="en"><head><title>Shuffle filters</title></head><body>
 <form>
-    <table>
+    <table role="presentation">
         <th:block th:fragment="rows(sizeLabel)">
             <tr>
-                <td th:text="${sizeLabel}"></td>
+                <td><label for="filter-size" th:text="${sizeLabel}"></label></td>
                 <td>
-                    <select style="width: 100%;" name="size">
+                    <select style="width: 100%;" name="size" id="filter-size">
                         <option value="10" th:text="#{more.random.songs(${10})}"></option>
                         <option value="20" th:text="#{more.random.songs(${20})}" selected></option>
                         <option value="30" th:text="#{more.random.songs(${30})}"></option>
@@ -16,9 +16,9 @@
                         <option value="100" th:text="#{more.random.songs(${100})}"></option>
                     </select>
                 </td>
-                <td th:text="#{more.random.year}"></td>
+                <td><label for="filter-year" th:text="#{more.random.year}"></label></td>
                 <td>
-                    <select style="width: 100%;" name="year">
+                    <select style="width: 100%;" name="year" id="filter-year">
                         <option value="any" th:text="#{more.random.anyyear}"></option>
 
                         <option th:each="yearOffset: ${#numbers.sequence(0, (model.currentYear - 2015))}"
@@ -39,23 +39,24 @@
                 </td>
             </tr>
             <tr>
-                <td th:text="#{more.random.genre}"></td>
+                <td><label for="filter-genre" th:text="#{more.random.genre}"></label></td>
                 <td>
-                    <select style="width: 100%;" name="genre">
+                    <select style="width: 100%;" name="genre" id="filter-genre">
                         <option value="any" th:text="#{more.random.anygenre}"></option>
                         <option th:each="genre:${model.genres}" th:value="${genre.name}" th:text="|${#strings.abbreviate(genre.name, 20)} (${genre.songCount})|"></option>
                     </select>
                 </td>
-                <td th:text="#{more.random.albumrating}"></td>
+                <td><label for="filter-albumRatingValue" th:text="#{more.random.albumrating}"></label></td>
                 <td>
-                    <select name="albumRatingComp">
+                    <label class="visually-hidden" for="filter-albumRatingComp" th:text="#{more.random.albumrating}"></label>
+                    <select name="albumRatingComp" id="filter-albumRatingComp">
                         <option value="lt">&lt;</option>
                         <option value="le">&le;</option>
                         <option value="eq">=</option>
                         <option value="ge" selected="selected">&ge;</option>
                         <option value="gt">&gt;</option>
                     </select>
-                    <select name="albumRatingValue">
+                    <select name="albumRatingValue" id="filter-albumRatingValue">
                         <option value="" selected="selected" th:text="#{more.random.any}"></option>
                         <option value="0">0 <th:block th:text="#{more.random.stars}"></th:block></option>
                         <option value="1">1 <th:block th:text="#{more.random.star}"></th:block></option>
@@ -67,21 +68,22 @@
                 </td>
             </tr>
             <tr>
-                <td th:text="#{more.random.songrating}"></td>
+                <td><label for="filter-songRating" th:text="#{more.random.songrating}"></label></td>
                 <td>
-                    <select style="width: 100%;" name="songRating">
+                    <select style="width: 100%;" name="songRating" id="filter-songRating">
                         <option value="any" selected="selected" th:text="#{more.random.any}"></option>
                         <option value="starred" th:text="#{more.random.starred}"></option>
                         <option value="unstarred" th:text="#{more.random.unstarred}"></option>
                     </select>
                 </td>
-                <td th:text="#{more.random.lastplayed}"></td>
+                <td><label for="filter-lastPlayedValue" th:text="#{more.random.lastplayed}"></label></td>
                 <td>
-                    <select name="lastPlayedComp">
+                    <label class="visually-hidden" for="filter-lastPlayedComp" th:text="#{more.random.lastplayed}"></label>
+                    <select name="lastPlayedComp" id="filter-lastPlayedComp">
                         <option value="lt" selected="selected">&lt;</option>
                         <option value="gt">&gt;</option>
                     </select>
-                    <select name="lastPlayedValue">
+                    <select name="lastPlayedValue" id="filter-lastPlayedValue">
                         <option value="any" selected="selected" th:text="#{more.random.any}"></option>
                         <option value="1day" th:text="#{more.random.1day}"></option>
                         <option value="1week" th:text="#{more.random.1week}"></option>
@@ -93,60 +95,63 @@
                 </td>
             </tr>
             <tr>
-                <td th:text="#{more.random.folder}"></td>
+                <td><label for="filter-musicFolderId" th:text="#{more.random.folder}"></label></td>
                 <td>
-                    <select style="width: 100%;" name="musicFolderId">
+                    <select style="width: 100%;" name="musicFolderId" id="filter-musicFolderId">
                         <option value="-1" th:text="#{more.random.anyfolder}"></option>
                         <option th:each="musicFolder:${model.musicFolders}" th:value="${musicFolder.id}" th:text="${musicFolder.name}"></option>
                     </select>
                 </td>
-                <td th:text="#{more.random.playcount}"></td>
+                <td><label for="filter-playCountValue" th:text="#{more.random.playcount}"></label></td>
                 <td>
-                    <select name="playCountComp">
+                    <label class="visually-hidden" for="filter-playCountComp" th:text="#{more.random.playcount}"></label>
+                    <select name="playCountComp" id="filter-playCountComp">
                         <option value="lt" selected="selected">&lt;</option>
                         <option value="gt">&gt;</option>
                     </select>
-                    <input type="number" name="playCountValue"/> times
+                    <input type="number" name="playCountValue" id="filter-playCountValue"/> times
                 </td>
             </tr>
             <tr>
-                <td th:text="#{more.random.format}"></td>
+                <td><label for="filter-format" th:text="#{more.random.format}"></label></td>
                 <td>
-                    <select style="width: 100%;" name="format">
+                    <select style="width: 100%;" name="format" id="filter-format">
                         <option value="any" selected="selected" th:text="#{more.random.any}"></option>
                         <option value="lossless" th:text="#{more.random.lossless}"></option>
                         <option value="flac">FLAC</option>
                         <option value="mp3">MP3</option>
                     </select>
                 </td>
-                <td th:text="#{more.random.bitrate}"></td>
+                <td><label for="filter-bitRateValue" th:text="#{more.random.bitrate}"></label></td>
                 <td>
-                    <select name="bitRateComp">
+                    <label class="visually-hidden" for="filter-bitRateComp" th:text="#{more.random.bitrate}"></label>
+                    <select name="bitRateComp" id="filter-bitRateComp">
                         <option value="lt">&lt;</option>
                         <option value="ge" selected="selected">&ge;</option>
                     </select>
-                    <select name="bitRateValue">
+                    <select name="bitRateValue" id="filter-bitRateValue">
                         <option value="" selected="selected" th:text="#{more.random.any}"></option>
                         <option th:each="bitRate:${ {128, 192, 256, 320} }" th:value="${bitRate}" th:text="${bitRate}"></option>
                     </select>
                 </td>
             </tr>
             <tr>
-                <td th:text="#{more.random.artist}"></td>
-                <td><input type="text" name="artist" style="width: 100%; box-sizing: border-box;"/></td>
-                <td th:text="#{more.random.length}"></td>
+                <td><label for="filter-artist" th:text="#{more.random.artist}"></label></td>
+                <td><input type="text" name="artist" id="filter-artist" style="width: 100%; box-sizing: border-box;"/></td>
+                <td><label for="filter-lengthValue" th:text="#{more.random.length}"></label></td>
                 <td>
-                    <select name="lengthComp">
+                    <label class="visually-hidden" for="filter-lengthComp" th:text="#{more.random.length}"></label>
+                    <select name="lengthComp" id="filter-lengthComp">
                         <option value="lt" selected="selected">&lt;</option>
                         <option value="gt">&gt;</option>
                     </select>
-                    <input type="number" name="lengthValue" min="1" max="1000"/>
+                    <input type="number" name="lengthValue" id="filter-lengthValue" min="1" max="1000"/>
                 </td>
             </tr>
             <tr>
-                <td th:text="#{more.random.addedsince}"></td>
+                <td><label for="filter-addedWithin" th:text="#{more.random.addedsince}"></label></td>
                 <td>
-                    <select style="width: 100%;" name="addedWithin">
+                    <select style="width: 100%;" name="addedWithin" id="filter-addedWithin">
                         <option value="any" selected="selected" th:text="#{more.random.any}"></option>
                         <option th:each="period:${T(org.airsonic.player.domain.SmartPlaylistRule.Period).values()}"
                                 th:value="${period.code}" th:text="#{${'more.random.' + period.code}}"></option>
@@ -155,7 +160,8 @@
             </tr>
         </th:block>
     </table>
-    <select>
+    <label for="filter-order" th:text="#{more.random.order}"></label>
+    <select id="filter-order">
         <th:block th:fragment="orderOptions">
                 <option value="any" selected="selected" th:text="#{more.random.order.any}"></option>
                 <option th:each="order:${T(org.airsonic.player.domain.SmartPlaylistRule.Order).values()}"

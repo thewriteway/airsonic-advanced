@@ -31,7 +31,6 @@ import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.PlaylistService;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.SmartPlaylistService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -54,18 +53,23 @@ import java.util.Map;
 @RequestMapping({"/playlist", "/playlist.view"})
 public class PlaylistController {
 
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private PlaylistService playlistService;
-    @Autowired
-    private PersonalSettingsService personalSettingsService;
-    @Autowired
-    private PlayerService playerService;
-    @Autowired
-    private SmartPlaylistService smartPlaylistService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
+    private final SecurityService securityService;
+    private final PlaylistService playlistService;
+    private final PersonalSettingsService personalSettingsService;
+    private final PlayerService playerService;
+    private final SmartPlaylistService smartPlaylistService;
+    private final MediaFolderService mediaFolderService;
+
+    public PlaylistController(SecurityService securityService, PlaylistService playlistService,
+            PersonalSettingsService personalSettingsService, PlayerService playerService,
+            SmartPlaylistService smartPlaylistService, MediaFolderService mediaFolderService) {
+        this.securityService = securityService;
+        this.playlistService = playlistService;
+        this.personalSettingsService = personalSettingsService;
+        this.playerService = playerService;
+        this.smartPlaylistService = smartPlaylistService;
+        this.mediaFolderService = mediaFolderService;
+    }
 
     @GetMapping
     public ModelAndView get(@RequestParam(name = "id", required = true) Integer id, HttpServletRequest request, HttpServletResponse response) throws Exception {

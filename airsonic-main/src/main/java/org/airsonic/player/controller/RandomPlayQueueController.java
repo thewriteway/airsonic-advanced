@@ -27,7 +27,6 @@ import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.SmartPlaylistService;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -50,16 +49,21 @@ import java.util.*;
 @RequestMapping({"/randomPlayQueue.view", "/randomPlayQueue"})
 public class RandomPlayQueueController {
 
-    @Autowired
-    private PlayerService playerService;
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private PlayQueueService playQueueService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
-    @Autowired
-    private SmartPlaylistService smartPlaylistService;
+    private final PlayerService playerService;
+    private final SecurityService securityService;
+    private final PlayQueueService playQueueService;
+    private final MediaFolderService mediaFolderService;
+    private final SmartPlaylistService smartPlaylistService;
+
+    public RandomPlayQueueController(PlayerService playerService, SecurityService securityService,
+            PlayQueueService playQueueService, MediaFolderService mediaFolderService,
+            SmartPlaylistService smartPlaylistService) {
+        this.playerService = playerService;
+        this.securityService = securityService;
+        this.playQueueService = playQueueService;
+        this.mediaFolderService = mediaFolderService;
+        this.smartPlaylistService = smartPlaylistService;
+    }
 
     @PostMapping
     protected String handleRandomPlayQueue(

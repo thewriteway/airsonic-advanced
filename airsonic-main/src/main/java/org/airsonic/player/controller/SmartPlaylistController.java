@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -87,7 +88,7 @@ public class SmartPlaylistController {
         map.put("values", SmartPlaylistForm.valuesOf(rule));
         map.put("labels", labels);
         map.put("genres", mediaFileService.getGenres(false));
-        map.put("currentYear", LocalDate.now().getYear());
+        map.put("currentYear", LocalDate.now(ZoneId.systemDefault()).getYear());
         // the songs are picked from the folders of the owner, also if an administrator changes the rule
         map.put("musicFolders", mediaFolderService.getMusicFoldersForUser(playlist.getUsername()));
         model.addAttribute("model", map);

@@ -120,6 +120,11 @@ public record SmartPlaylistRule(
             return code;
         }
 
+        /** The time this long before the given one. */
+        Instant before(Instant time) {
+            return time.minus(duration);
+        }
+
         /** The period with the given code, or null if there is none. */
         public static Period of(String code) {
             return Stream.of(values()).filter(p -> p.code.equals(code)).findAny().orElse(null);
@@ -128,32 +133,10 @@ public record SmartPlaylistRule(
 
     /**
      * @param musicFolders the folders to search, already limited to {@link #musicFolderId}
-     * @param now          the time the last played filter is relative to
+     * @param now          the time the periods are relative to
      */
     public RandomSearchCriteria toCriteria(List<MusicFolder> musicFolders, Instant now) {
-        Instant playedLimit = lastPlayed == null ? null : now.minus(lastPlayed.duration);
-        return new RandomSearchCriteria(
-                size,
-                genre,
-                fromYear,
-                toYear,
-                musicFolders,
-                lastPlayedWithin ? playedLimit : null,
-                lastPlayedWithin ? null : playedLimit,
-                minAlbumRating,
-                maxAlbumRating,
-                minPlayCount,
-                maxPlayCount,
-                !Boolean.FALSE.equals(starred),
-                !Boolean.TRUE.equals(starred),
-                format,
-                addedWithin == null ? null : now.minus(addedWithin.duration),
-                artist,
-                longerThanMinutes,
-                shorterThanMinutes,
-                minBitRate,
-                maxBitRate,
-                order);
+        return new RandomSearchCriteria(this, musicFolders, now);
     }
 
     /** The years for display, or null if any year will do. */

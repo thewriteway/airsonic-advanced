@@ -436,7 +436,8 @@
 
 <h2 th:text="#{playlist2.smart.templates}">Ready-made smart playlists</h2>
 <p>
-    <select id="smartTemplate" th:aria-label="#{playlist2.smart.templates}">
+    <label for="smartTemplate" class="visually-hidden" th:text="#{playlist2.smart.templates}">Ready-made smart playlists</label>
+    <select id="smartTemplate">
         <th:block th:each="template : ${T(org.airsonic.player.domain.SmartPlaylistTemplate).values()}" th:if="${template.name() != 'DECADE'}">
             <option th:data-template="${template.name()}" th:text="#{${'playlist2.smart.template.' + template.code}}"></option>
         </th:block>

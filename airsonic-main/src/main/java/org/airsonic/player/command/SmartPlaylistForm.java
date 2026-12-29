@@ -99,55 +99,58 @@ public record SmartPlaylistForm(
         Map<String, String> values = new HashMap<>();
         put(values, "size", rule.size());
         put(values, "genre", rule.genre());
-        if (rule.fromYear() != null || rule.toYear() != null) {
-            values.put("year", (rule.fromYear() == null ? 0 : rule.fromYear()) + " " + (rule.toYear() == null ? 9999 : rule.toYear()));
-        }
-        if (rule.starred() != null) {
-            values.put("songRating", rule.starred() ? "starred" : "unstarred");
-        }
+        put(values, "year", yearsOf(rule));
+        put(values, "songRating", songRatingOf(rule));
         if (rule.lastPlayed() != null) {
             values.put("lastPlayedComp", rule.lastPlayedWithin() ? "gt" : "lt");
             values.put("lastPlayedValue", rule.lastPlayed().getCode());
         }
-        if (rule.minAlbumRating() != null) {
-            values.put("albumRatingComp", rule.minAlbumRating().equals(rule.maxAlbumRating()) ? "eq" : "ge");
-            put(values, "albumRatingValue", rule.minAlbumRating());
-        } else if (rule.maxAlbumRating() != null) {
-            values.put("albumRatingComp", "le");
-            put(values, "albumRatingValue", rule.maxAlbumRating());
-        }
+        boolean exactRating = rule.minAlbumRating() != null && rule.minAlbumRating().equals(rule.maxAlbumRating());
+        putComparison(values, "albumRating", exactRating ? "eq" : "ge", rule.minAlbumRating(), "le", rule.maxAlbumRating());
         // these fields offer "<" and ">" only, but the rule has the smallest or largest value itself
-        if (rule.minPlayCount() != null) {
-            values.put("playCountComp", "gt");
-            put(values, "playCountValue", rule.minPlayCount() - 1);
-        } else if (rule.maxPlayCount() != null) {
-            values.put("playCountComp", "lt");
-            put(values, "playCountValue", rule.maxPlayCount() + 1);
-        }
+        putComparison(values, "playCount", "gt", plus(rule.minPlayCount(), -1), "lt", plus(rule.maxPlayCount(), 1));
         put(values, "musicFolderId", rule.musicFolderId());
         put(values, "format", rule.format());
         if (rule.addedWithin() != null) {
             values.put("addedWithin", rule.addedWithin().getCode());
         }
         put(values, "artist", rule.artist());
-        if (rule.longerThanMinutes() != null) {
-            values.put("lengthComp", "gt");
-            put(values, "lengthValue", rule.longerThanMinutes());
-        } else if (rule.shorterThanMinutes() != null) {
-            values.put("lengthComp", "lt");
-            put(values, "lengthValue", rule.shorterThanMinutes());
-        }
-        if (rule.minBitRate() != null) {
-            values.put("bitRateComp", "ge");
-            put(values, "bitRateValue", rule.minBitRate());
-        } else if (rule.maxBitRate() != null) {
-            values.put("bitRateComp", "lt");
-            put(values, "bitRateValue", rule.maxBitRate() + 1);
-        }
+        putComparison(values, "length", "gt", rule.longerThanMinutes(), "lt", rule.shorterThanMinutes());
+        putComparison(values, "bitRate", "ge", rule.minBitRate(), "lt", plus(rule.maxBitRate(), 1));
         if (rule.order() != null) {
             values.put("order", rule.order().getCode());
         }
         return values;
+    }
+
+    private static String yearsOf(SmartPlaylistRule rule) {
+        if (rule.fromYear() == null && rule.toYear() == null) {
+            return null;
+        }
+        return (rule.fromYear() == null ? 0 : rule.fromYear()) + " " + (rule.toYear() == null ? 9999 : rule.toYear());
+    }
+
+    private static String songRatingOf(SmartPlaylistRule rule) {
+        if (rule.starred() == null) {
+            return null;
+        }
+        return Boolean.TRUE.equals(rule.starred()) ? "starred" : "unstarred";
+    }
+
+    private static Integer plus(Integer value, int difference) {
+        return value == null ? null : Integer.valueOf(value + difference);
+    }
+
+    /** Fills a comparison and its value. They can show one limit only, which is the lower one if there are two. */
+    private static void putComparison(Map<String, String> values, String field, String minComparison, Integer min,
+            String maxComparison, Integer max) {
+        if (min != null) {
+            values.put(field + "Comp", minComparison);
+            values.put(field + "Value", min.toString());
+        } else if (max != null) {
+            values.put(field + "Comp", maxComparison);
+            values.put(field + "Value", max.toString());
+        }
     }
 
     private static void put(Map<String, String> values, String field, Object value) {

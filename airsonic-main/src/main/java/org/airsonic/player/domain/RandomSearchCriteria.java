@@ -107,45 +107,6 @@ public class RandomSearchCriteria {
             boolean showUnstarredSongs,
             String format
     ) {
-        this(count, genre, fromYear, toYear, musicFolders, minLastPlayedDate, maxLastPlayedDate, minAlbumRating, maxAlbumRating,
-                minPlayCount, maxPlayCount, showStarredSongs, showUnstarredSongs, format, null, null, null, null, null, null, null);
-    }
-
-    /**
-     * Creates a new instance with the filters of a smart playlist. The search index ignores those the other
-     * constructors don't have.
-     *
-     * @param minCreatedDate     Only return songs added after this date. May be <code>null</code>.
-     * @param artist             Only return songs whose artist or album artist contains this text. May be <code>null</code>.
-     * @param longerThanMinutes  Only return songs longer than this. May be <code>null</code>.
-     * @param shorterThanMinutes Only return songs shorter than this. May be <code>null</code>.
-     * @param minBitRate         Only return songs whose bitrate is more or equal to this value. May be <code>null</code>.
-     * @param maxBitRate         Only return songs whose bitrate is less or equal to this value. May be <code>null</code>.
-     * @param order              The songs to prefer, or <code>null</code> for random ones.
-     */
-    public RandomSearchCriteria(
-            int count,
-            String genre,
-            Integer fromYear,
-            Integer toYear,
-            List<MusicFolder> musicFolders,
-            Instant minLastPlayedDate,
-            Instant maxLastPlayedDate,
-            Integer minAlbumRating,
-            Integer maxAlbumRating,
-            Integer minPlayCount,
-            Integer maxPlayCount,
-            boolean showStarredSongs,
-            boolean showUnstarredSongs,
-            String format,
-            Instant minCreatedDate,
-            String artist,
-            Integer longerThanMinutes,
-            Integer shorterThanMinutes,
-            Integer minBitRate,
-            Integer maxBitRate,
-            SmartPlaylistRule.Order order
-    ) {
 
         this.count = count;
         this.genre = genre;
@@ -161,13 +122,47 @@ public class RandomSearchCriteria {
         this.showStarredSongs = showStarredSongs;
         this.showUnstarredSongs = showUnstarredSongs;
         this.format = format;
-        this.minCreatedDate = minCreatedDate;
-        this.artist = artist;
-        this.longerThanMinutes = longerThanMinutes;
-        this.shorterThanMinutes = shorterThanMinutes;
-        this.minBitRate = minBitRate;
-        this.maxBitRate = maxBitRate;
-        this.order = order;
+        this.minCreatedDate = null;
+        this.artist = null;
+        this.longerThanMinutes = null;
+        this.shorterThanMinutes = null;
+        this.minBitRate = null;
+        this.maxBitRate = null;
+        this.order = null;
+    }
+
+    /**
+     * Creates a new instance with the filters of a smart playlist. The search index ignores those the other
+     * constructors don't have.
+     *
+     * @param rule         The filters.
+     * @param musicFolders Only return songs from these music folders. May NOT be <code>null</code>.
+     * @param now          The time the periods of the rule are relative to.
+     */
+    RandomSearchCriteria(SmartPlaylistRule rule, List<MusicFolder> musicFolders, Instant now) {
+        Instant playedLimit = rule.lastPlayed() == null ? null : rule.lastPlayed().before(now);
+
+        this.count = rule.size();
+        this.genre = rule.genre();
+        this.fromYear = rule.fromYear();
+        this.toYear = rule.toYear();
+        this.musicFolders = musicFolders;
+        this.minLastPlayedDate = rule.lastPlayedWithin() ? playedLimit : null;
+        this.maxLastPlayedDate = rule.lastPlayedWithin() ? null : playedLimit;
+        this.minAlbumRating = rule.minAlbumRating();
+        this.maxAlbumRating = rule.maxAlbumRating();
+        this.minPlayCount = rule.minPlayCount();
+        this.maxPlayCount = rule.maxPlayCount();
+        this.showStarredSongs = !Boolean.FALSE.equals(rule.starred());
+        this.showUnstarredSongs = !Boolean.TRUE.equals(rule.starred());
+        this.format = rule.format();
+        this.minCreatedDate = rule.addedWithin() == null ? null : rule.addedWithin().before(now);
+        this.artist = rule.artist();
+        this.longerThanMinutes = rule.longerThanMinutes();
+        this.shorterThanMinutes = rule.shorterThanMinutes();
+        this.minBitRate = rule.minBitRate();
+        this.maxBitRate = rule.maxBitRate();
+        this.order = rule.order();
     }
 
     public int getCount() {
