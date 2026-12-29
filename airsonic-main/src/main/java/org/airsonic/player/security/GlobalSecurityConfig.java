@@ -46,7 +46,8 @@ public class GlobalSecurityConfig {
 
     private static final Logger LOG = LoggerFactory.getLogger(GlobalSecurityConfig.class);
 
-    static final String FAILURE_URL = "/login?error";
+    private static final String LOGIN_URL = "/login";
+    static final String FAILURE_URL = LOGIN_URL + "?error";
 
     @Autowired
     private CsrfSecurityRequestMatcher csrfSecurityRequestMatcher;
@@ -112,7 +113,7 @@ public class GlobalSecurityConfig {
     @SuppressWarnings({"java:S4502", "java:S5876"})
     @Bean
     @Order(1)
-    public DefaultSecurityFilterChain extSecurityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager) throws Exception {
+    public DefaultSecurityFilterChain extSecurityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager) {
 
         http = http.addFilter(new WebAsyncManagerIntegrationFilter());
         http = http.addFilterBefore(
@@ -149,7 +150,7 @@ public class GlobalSecurityConfig {
     @SuppressWarnings("java:S4502")
     @Bean
     @Order(2)
-    public DefaultSecurityFilterChain webSecurityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager) throws Exception {
+    public DefaultSecurityFilterChain webSecurityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager) {
 
         RESTRequestParameterProcessingFilter restAuthenticationFilter = new RESTRequestParameterProcessingFilter();
         restAuthenticationFilter.setAuthenticationManager(authenticationManager);
@@ -177,7 +178,7 @@ public class GlobalSecurityConfig {
             .csrf(csrf -> csrf.ignoringRequestMatchers("/ws/Sonos/**").requireCsrfProtectionMatcher(csrfSecurityRequestMatcher))
             .headers(header -> header.frameOptions(fo -> fo.sameOrigin()))
             .authorizeHttpRequests((authorize) -> authorize.requestMatchers("/recover*", "/accessDenied*", "/style/**", "/icons/**", "/flash/**", "/script/**",
-                    "/login", "/error", "/sonos/**", "/sonoslink/**", "/ws/Sonos/**",
+                    LOGIN_URL, "/error", "/sonos/**", "/sonoslink/**", "/ws/Sonos/**",
                     "/rest/getOpenSubsonicExtensions*").permitAll()
                     // "*" stops at the next slash, so "/**" is needed to cover sub-paths such as /databaseSettings/export
                     .requestMatchers("/personalSettings*/**", "/playerSettings*/**", "/shareSettings*/**",
@@ -194,7 +195,7 @@ public class GlobalSecurityConfig {
             // are sent to the login form instead (the shell leaves for it), and other requests from
             // the web UI get a plain 401. Entries added here are consulted before the defaults.
             .exceptionHandling(handling -> handling
-                    .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
+                    .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint(LOGIN_URL),
                             new RequestHeaderRequestMatcher("X-Airsonic-Shell"))
                     .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                             new OrRequestMatcher(
@@ -202,7 +203,7 @@ public class GlobalSecurityConfig {
                                     PathPatternRequestMatcher.withDefaults().matcher("/websocket/**"),
                                     GlobalSecurityConfig::isSameOriginSubresource)))
             .formLogin((login) -> login
-                    .loginPage("/login")
+                    .loginPage(LOGIN_URL)
                     .permitAll()
                     .defaultSuccessUrl("/index", true)
                     .failureUrl(FAILURE_URL)
@@ -213,7 +214,7 @@ public class GlobalSecurityConfig {
                 .deleteCookies("JSESSIONID", "XSRF-TOKEN")
                 .clearAuthentication(true)
                 .invalidateHttpSession(true)
-                .logoutSuccessUrl("/login?logout"))
+                .logoutSuccessUrl(LOGIN_URL + "?logout"))
             .rememberMe((rememberMe) -> rememberMe
                 .key(rememberMeKey)
                 .userDetailsService(securityService));

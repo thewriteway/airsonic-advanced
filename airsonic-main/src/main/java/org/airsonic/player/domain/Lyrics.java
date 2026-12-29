@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 
 @Entity
 @Table(name = "lyrics")
@@ -19,7 +20,7 @@ public class Lyrics {
     private Integer id;
 
     @Column(name = "lyrics", nullable = false)
-    private String lyrics;
+    private String text;
 
     @Column(name = "media_file_id", nullable = false)
     private Integer mediaFileId;
@@ -41,7 +42,7 @@ public class Lyrics {
      * @param lyrics The lyrics text.
      */
     public Lyrics(String lyrics, Integer mediaFileId, String source) {
-        this.lyrics = lyrics;
+        this.text = lyrics;
         this.mediaFileId = mediaFileId;
         this.source = source;
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -61,11 +62,11 @@ public class Lyrics {
     }
 
     public String getLyrics() {
-        return lyrics;
+        return text;
     }
 
     public void setLyrics(String lyrics) {
-        this.lyrics = lyrics;
+        this.text = lyrics;
     }
 
     public Integer getMediaFileId() {
@@ -102,7 +103,7 @@ public class Lyrics {
 
     @Override
     public int hashCode() {
-        return lyrics != null ? lyrics.hashCode() : 0;
+        return text != null ? text.hashCode() : 0;
     }
 
     @Override
@@ -112,7 +113,7 @@ public class Lyrics {
         if (obj == null || getClass() != obj.getClass())
             return false;
         Lyrics other = (Lyrics) obj;
-        return lyrics != null ? lyrics.equals(other.getLyrics()) : other.getLyrics() == null;
+        return Objects.equals(text, other.getLyrics());
     }
 
 }

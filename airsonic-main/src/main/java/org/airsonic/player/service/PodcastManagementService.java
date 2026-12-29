@@ -24,6 +24,7 @@ import java.util.concurrent.CompletableFuture;
 public class PodcastManagementService {
 
     private static final Logger LOG = LoggerFactory.getLogger(PodcastManagementService.class);
+    private static final String UPDATED_TOPIC = "/topic/podcasts/updated";
 
     @Autowired
     private SettingsService settingsService;
@@ -63,7 +64,7 @@ public class PodcastManagementService {
             podcastPersistenceService.cleanDownloadingEpisodes();
             List<Integer> resetedChannelIds = podcastPersistenceService.resetChannelStatus(PodcastStatus.DOWNLOADING);
             for (Integer channelId: resetedChannelIds) {
-                asyncWebSocketClient.send("/topic/podcasts/updated", channelId);
+                asyncWebSocketClient.send(UPDATED_TOPIC, channelId);
             }
             schedule();
         } catch (Exception x) {
@@ -184,7 +185,7 @@ public class PodcastManagementService {
                 } else if (x != null) {
                     LOG.error("Failed to refresh channel {}", channel.getId(), x);
                     podcastPersistenceService.setChannelError(channel, x.getMessage());
-                    asyncWebSocketClient.send("/topic/podcasts/updated", channel.getId());
+                    asyncWebSocketClient.send(UPDATED_TOPIC, channel.getId());
                 }
                 // otherwise the refresher has already marked the channel as failed
                 return;
@@ -198,7 +199,7 @@ public class PodcastManagementService {
                 CompletableFuture.allOf(episodeFutures.toArray(new CompletableFuture[0])).join();
             }
             podcastPersistenceService.setChannelCompleted(channel);
-            asyncWebSocketClient.send("/topic/podcasts/updated", channel.getId());
+            asyncWebSocketClient.send(UPDATED_TOPIC, channel.getId());
         });
     }
 

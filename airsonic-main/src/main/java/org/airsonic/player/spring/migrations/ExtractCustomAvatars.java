@@ -23,6 +23,7 @@ import java.sql.SQLException;
 
 public class ExtractCustomAvatars implements CustomSqlChange {
     private static final Logger LOG = LoggerFactory.getLogger(ExtractCustomAvatars.class);
+    private static final String UNKNOWN = "unknown";
 
     @Override
     public String getConfirmationMessage() {
@@ -63,10 +64,11 @@ public class ExtractCustomAvatars implements CustomSqlChange {
                     try {
                         processAvatarRow(result, homeConfig);
                     } catch (Exception e) {
-                        String user = "unknown";
+                        String user = UNKNOWN;
                         try {
                             user = result.getString("username");
                         } catch (Exception ignored) {
+                            // only used to name the user in the log
                         }
                         LOG.warn("Exception while trying to extract avatar for user {}. Will skip this user.", user, e);
                     }
@@ -81,11 +83,11 @@ public class ExtractCustomAvatars implements CustomSqlChange {
 
     private static String sanitizeName(String name) {
         if (name == null) {
-            return "unknown";
+            return UNKNOWN;
         }
         String n = name.replaceAll("[^A-Za-z0-9@._-]", "_");
         if (n.isEmpty()) {
-            n = "unknown";
+            n = UNKNOWN;
         }
         if (n.length() > 64) {
             n = n.substring(0, 64);

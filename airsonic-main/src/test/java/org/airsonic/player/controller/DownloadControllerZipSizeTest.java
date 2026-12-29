@@ -32,15 +32,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The predicted zip size is sent as Content-Length, so it must match what {@link ZipOutputStream} writes.
  */
-public class DownloadControllerZipSizeTest {
+class DownloadControllerZipSizeTest {
 
     @Test
-    public void zipSizeMatchesWrittenZipForAsciiNames() throws IOException {
+    void zipSizeMatchesWrittenZipForAsciiNames() throws IOException {
         assertPredictionMatches(List.<Entry<String, Long>>of(Pair.of("Plain/", 0L), Pair.of("Plain/01.mp3", 1000L)));
     }
 
     @Test
-    public void zipSizeMatchesWrittenZipForNonAsciiNames() throws IOException {
+    void zipSizeMatchesWrittenZipForNonAsciiNames() throws IOException {
         assertPredictionMatches(List.<Entry<String, Long>>of(
                 Pair.of("Café Zimmermann/", 0L),
                 Pair.of("Café Zimmermann/01 Aria.flac", 1000L),
@@ -48,7 +48,7 @@ public class DownloadControllerZipSizeTest {
     }
 
     @Test
-    public void zipSizeIsNotExactOnceZip64IsNeeded() {
+    void zipSizeIsNotExactOnceZip64IsNeeded() {
         assertThat(DownloadController.isZipSizeExact(1000L, 10)).isTrue();
         assertThat(DownloadController.isZipSizeExact(0xFFFFFFFFL, 10)).isFalse();
         assertThat(DownloadController.isZipSizeExact(1000L, 0xFFFF)).isFalse();

@@ -550,10 +550,7 @@ public class MediaFile {
         if (!Objects.equals(this.folder, other.folder)) {
             return false;
         }
-        if (!Objects.equals(this.startPosition, other.startPosition)) {
-            return false;
-        }
-        return true;
+        return Objects.equals(this.startPosition, other.startPosition);
     }
 
     @Override

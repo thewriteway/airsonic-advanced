@@ -59,7 +59,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @SpringBootTest
 @EnableConfigurationProperties({AirsonicHomeConfig.class})
-public class MediaFileServiceTestCase {
+class MediaFileServiceTestCase {
 
     @TempDir
     private static Path tempDir;
@@ -88,12 +88,12 @@ public class MediaFileServiceTestCase {
     private List<MusicFolder> testFolders = new ArrayList<>();
 
     @BeforeAll
-    public static void beforeAll() {
+    static void beforeAll() {
         System.setProperty("airsonic.home", tempDir.toString());
     }
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         jdbcTemplate.execute("DELETE FROM media_file");
         jdbcTemplate.execute("DELETE FROM album");
         jdbcTemplate.execute("DELETE FROM artist");
@@ -111,7 +111,7 @@ public class MediaFileServiceTestCase {
     }
 
     @AfterEach
-    public void cleanup() {
+    void cleanup() {
         testFolders.forEach(f -> musicFolderRepository.delete(f));
         testFolders.clear();
     }
@@ -142,7 +142,7 @@ public class MediaFileServiceTestCase {
     }
 
     @Test
-    public void getRandomSongsForParentOnRootIsBoundedAndWithoutReplacement() {
+    void getRandomSongsForParentOnRootIsBoundedAndWithoutReplacement() {
         MusicFolder folder = scanFolder(MusicFolderTestData.resolveMusicFolderPath(), "MusicShuffleTest");
         MediaFile root = getByPath(folder, "");
         Set<Integer> eligible = eligibleAudioIds(folder, "");
@@ -167,7 +167,7 @@ public class MediaFileServiceTestCase {
     }
 
     @Test
-    public void getRandomSongsForParentOnSubFolderStaysInsideTheSubtree() {
+    void getRandomSongsForParentOnSubFolderStaysInsideTheSubtree() {
         MusicFolder folder = scanFolder(MusicFolderTestData.resolveMusicFolderPath(), "MusicShuffleTest");
         MediaFile parent = getByPath(folder, "_DIR_ Ravel");
         Set<Integer> eligible = eligibleAudioIds(folder, "_DIR_ Ravel" + File.separator);
@@ -182,7 +182,7 @@ public class MediaFileServiceTestCase {
     }
 
     @Test
-    public void getRandomSongsForParentDoesNotLeakIntoSiblingSharingNamePrefix() {
+    void getRandomSongsForParentDoesNotLeakIntoSiblingSharingNamePrefix() {
         // MEDIAS/Music4 holds the sibling directories "a" and "a.b" — a naive path-prefix match
         // on "a" would also pick up "a.b"'s song; the separator guard must keep it out
         MusicFolder folder = scanFolder(MusicFolderTestData.resolveMusic4FolderPath(), "Music4ShuffleTest");
@@ -198,7 +198,7 @@ public class MediaFileServiceTestCase {
     }
 
     @Test
-    public void playRandomOnSubFolderPopulatesWebPlayerQueue() {
+    void playRandomOnSubFolderPopulatesWebPlayerQueue() {
         MusicFolder folder = scanFolder(MusicFolderTestData.resolveMusicFolderPath(), "MusicShuffleTest");
         MediaFile parent = getByPath(folder, "_DIR_ Ravel");
 

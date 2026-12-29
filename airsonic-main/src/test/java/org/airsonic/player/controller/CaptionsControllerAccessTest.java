@@ -43,8 +43,9 @@ class CaptionsControllerAccessTest {
         doReturn(List.of()).when(controller).listCaptions(same(video), anyString());
 
         // gets as far as looking for the captions, of which there are none
+        MockHttpServletRequest request = new MockHttpServletRequest();
         NotFoundException e = assertThrows(NotFoundException.class,
-                () -> controller.handleRequest(SHARED_LINK, 1, null, null, new MockHttpServletRequest()));
+                () -> controller.handleRequest(SHARED_LINK, 1, null, null, request));
 
         assertEquals("No captions found for file id: 1", e.getMessage());
         verify(securityService).checkFolderAccess(video, "nobody", SHARED_LINK);
@@ -52,8 +53,9 @@ class CaptionsControllerAccessTest {
 
     @Test
     void unknownVideosAreNotFound() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
         NotFoundException e = assertThrows(NotFoundException.class,
-                () -> controller.handleRequest(SHARED_LINK, 2, null, null, new MockHttpServletRequest()));
+                () -> controller.handleRequest(SHARED_LINK, 2, null, null, request));
 
         assertEquals("No media file found for id: 2", e.getMessage());
     }

@@ -241,8 +241,10 @@ public class VersionService {
             Strings.CS.equals(build.getProperty("version") + "." + build.getProperty("timestamp"), x.getTagName()) ||
             Strings.CS.equals(build.getProperty("version"), x.getTagName())).findAny();
 
-        LOG.debug("Got {} for beta version", betaR.map(GitHubRelease::getTagName).orElse(null));
-        LOG.debug("Got {} for final version", finalR.map(GitHubRelease::getTagName).orElse(null));
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Got {} for beta version", betaR.map(GitHubRelease::getTagName).orElse(null));
+            LOG.debug("Got {} for final version", finalR.map(GitHubRelease::getTagName).orElse(null));
+        }
 
         latestBetaVersion = betaR.map(releaseToVersionMapper).orElse(null);
         latestFinalVersion = finalR.map(releaseToVersionMapper).orElse(null);

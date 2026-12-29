@@ -75,12 +75,12 @@ public class InternetRadioServiceTest {
         InternetRadio radio1 = new InternetRadio(TEST_RADIO_NAME, TEST_PLAYLIST_URL_1, TEST_RADIO_HOMEPAGE, true,
                 Instant.now().truncatedTo(ChronoUnit.MICROS));
         radio1.setId(1);
-        HttpURLConnection mockURLConnection1 = Mockito.mock(HttpURLConnection.class);
+        HttpURLConnection mockURLConnection1 = mock(HttpURLConnection.class);
         InputStream mockURLInputStream1 = new ByteArrayInputStream(TEST_STREAM_PLAYLIST_CONTENTS_1.getBytes());
         doReturn(mockURLInputStream1).when(mockURLConnection1).getInputStream();
         doReturn(HttpURLConnection.HTTP_OK).when(mockURLConnection1).getResponseCode();
         // Prepare the mock 'connectToURL' method
-        doReturn(mockURLConnection1).when(internetRadioService).connectToURL(eq(URI.create(TEST_PLAYLIST_URL_1).toURL()));
+        doReturn(mockURLConnection1).when(internetRadioService).connectToURL(URI.create(TEST_PLAYLIST_URL_1).toURL());
 
         // when
         List<InternetRadioSource> radioSources = internetRadioService.getInternetRadioSources(radio1);
@@ -96,11 +96,11 @@ public class InternetRadioServiceTest {
         InternetRadio radio = new InternetRadio(TEST_RADIO_NAME, TEST_STREAM_URL_1, TEST_RADIO_HOMEPAGE, true,
                 Instant.now().truncatedTo(ChronoUnit.MICROS));
         radio.setId(5);
-        HttpURLConnection connection = Mockito.mock(HttpURLConnection.class);
+        HttpURLConnection connection = mock(HttpURLConnection.class);
         doReturn(new ByteArrayInputStream(new byte[] {'O', 'g', 'g', 'S'})).when(connection).getInputStream();
         doReturn(HttpURLConnection.HTTP_OK).when(connection).getResponseCode();
         doReturn("audio/ogg").when(connection).getContentType();
-        doReturn(connection).when(internetRadioService).connectToURL(eq(URI.create(TEST_STREAM_URL_1).toURL()));
+        doReturn(connection).when(internetRadioService).connectToURL(URI.create(TEST_STREAM_URL_1).toURL());
 
         List<InternetRadioSource> radioSources = internetRadioService.getInternetRadioSources(radio);
 
@@ -131,17 +131,17 @@ public class InternetRadioServiceTest {
         radioMove.setId(3);
 
         // Prepare the mocked URL connection for the redirection to simple playlist
-        HttpURLConnection mockURLConnectionMove = Mockito.mock(HttpURLConnection.class);
+        HttpURLConnection mockURLConnectionMove = mock(HttpURLConnection.class);
         doReturn(HttpURLConnection.HTTP_MOVED_PERM).when(mockURLConnectionMove).getResponseCode();
         doReturn(TEST_PLAYLIST_URL_2).when(mockURLConnectionMove).getHeaderField(eq("Location"));
-        doReturn(mockURLConnectionMove).when(internetRadioService).connectToURL(eq(URI.create(TEST_PLAYLIST_URL_MOVE).toURL()));
+        doReturn(mockURLConnectionMove).when(internetRadioService).connectToURL(URI.create(TEST_PLAYLIST_URL_MOVE).toURL());
 
         // Prepare the mocked URL connection for the second simple playlist
-        HttpURLConnection mockURLConnection2 = Mockito.mock(HttpURLConnection.class);
+        HttpURLConnection mockURLConnection2 = mock(HttpURLConnection.class);
         InputStream mockURLInputStream2 = new ByteArrayInputStream(TEST_STREAM_PLAYLIST_CONTENTS_2.getBytes());
         doReturn(mockURLInputStream2).when(mockURLConnection2).getInputStream();
         doReturn(HttpURLConnection.HTTP_OK).when(mockURLConnection2).getResponseCode();
-        doReturn(mockURLConnection2).when(internetRadioService).connectToURL(eq(URI.create(TEST_PLAYLIST_URL_2).toURL()));
+        doReturn(mockURLConnection2).when(internetRadioService).connectToURL(URI.create(TEST_PLAYLIST_URL_2).toURL());
 
         // when
         List<InternetRadioSource> radioSources = internetRadioService.getInternetRadioSources(radioMove);
@@ -160,7 +160,7 @@ public class InternetRadioServiceTest {
                 true, Instant.now().truncatedTo(ChronoUnit.MICROS));
         radioLarge.setId(4);
         // Prepare the mocked URL connection for the 'content too large' test
-        HttpURLConnection mockURLConnectionLarge = Mockito.mock(HttpURLConnection.class);
+        HttpURLConnection mockURLConnectionLarge = mock(HttpURLConnection.class);
         InputStream mockURLInputStreamLarge = new InputStream() {
             private long pos = 0;
 
@@ -171,7 +171,7 @@ public class InternetRadioServiceTest {
         };
         doReturn(mockURLInputStreamLarge).when(mockURLConnectionLarge).getInputStream();
         doReturn(HttpURLConnection.HTTP_OK).when(mockURLConnectionLarge).getResponseCode();
-        doReturn(mockURLConnectionLarge).when(internetRadioService).connectToURL(eq(URI.create(TEST_PLAYLIST_URL_LARGE).toURL()));
+        doReturn(mockURLConnectionLarge).when(internetRadioService).connectToURL(URI.create(TEST_PLAYLIST_URL_LARGE).toURL());
 
         // when
         List<InternetRadioSource> radioSources = internetRadioService.getInternetRadioSources(radioLarge);
@@ -192,7 +192,7 @@ public class InternetRadioServiceTest {
         radioLarge2.setId(5);
         // Prepare the mocked URL connection for the 'content too large' test
         // (return a single entry with 'aaaa...' running infinitely long).
-        HttpURLConnection mockURLConnectionLarge2 = Mockito.mock(HttpURLConnection.class);
+        HttpURLConnection mockURLConnectionLarge2 = mock(HttpURLConnection.class);
         InputStream mockURLInputStreamLarge2 = new InputStream() {
             @Override
             public int read() {
@@ -202,7 +202,7 @@ public class InternetRadioServiceTest {
         doReturn(mockURLInputStreamLarge2).when(mockURLConnectionLarge2).getInputStream();
         doReturn(HttpURLConnection.HTTP_OK).when(mockURLConnectionLarge2).getResponseCode();
         doReturn(mockURLConnectionLarge2).when(internetRadioService)
-                .connectToURL(eq(URI.create(TEST_PLAYLIST_URL_LARGE_2).toURL()));
+                .connectToURL(URI.create(TEST_PLAYLIST_URL_LARGE_2).toURL());
 
         // when
         List<InternetRadioSource> radioSources = internetRadioService.getInternetRadioSources(radioLarge2);
@@ -222,11 +222,11 @@ public class InternetRadioServiceTest {
         radioMoveLoop.setId(3);
 
         // Prepare the mocked URL connection for the redirection loop
-        HttpURLConnection mockURLConnectionMoveLoop = Mockito.mock(HttpURLConnection.class);
+        HttpURLConnection mockURLConnectionMoveLoop = mock(HttpURLConnection.class);
         doReturn(HttpURLConnection.HTTP_MOVED_PERM).when(mockURLConnectionMoveLoop).getResponseCode();
         doReturn(TEST_PLAYLIST_URL_MOVE_LOOP).when(mockURLConnectionMoveLoop).getHeaderField(eq("Location"));
         doReturn(mockURLConnectionMoveLoop).when(internetRadioService)
-                .connectToURL(eq(URI.create(TEST_PLAYLIST_URL_MOVE_LOOP).toURL()));
+                .connectToURL(URI.create(TEST_PLAYLIST_URL_MOVE_LOOP).toURL());
 
         // when
         List<InternetRadioSource> radioSources = internetRadioService.getInternetRadioSources(radioMoveLoop);

@@ -23,8 +23,7 @@ import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * Unit test of {@link MediaFile#equals(Object)} and its null tolerance.
@@ -34,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * collection operation that compares MediaFiles (contains, indexOf, dedup) can blow up on a
  * value hashCode happily accepts.
  */
-public class MediaFileTestCase {
+class MediaFileTestCase {
 
     private static final MusicFolder FOLDER = new MusicFolder(1, Paths.get("/music"), "Music",
             MusicFolder.Type.MEDIA, true, Instant.EPOCH);
@@ -48,77 +47,77 @@ public class MediaFileTestCase {
     }
 
     @Test
-    public void testEqualsWithNullFolderOnEitherSide() {
+    void testEqualsWithNullFolderOnEitherSide() {
         MediaFile nullFolder = mediaFile("a.mp3", null, MediaFile.NOT_INDEXED);
         MediaFile withFolder = mediaFile("a.mp3", FOLDER, MediaFile.NOT_INDEXED);
 
         assertDoesNotThrow(() -> nullFolder.equals(withFolder));
         assertDoesNotThrow(() -> withFolder.equals(nullFolder));
 
-        assertFalse(nullFolder.equals(withFolder));
-        assertFalse(withFolder.equals(nullFolder));
+        assertNotEquals(nullFolder, withFolder);
+        assertNotEquals(withFolder, nullFolder);
     }
 
     @Test
-    public void testEqualsWithNullStartPositionOnEitherSide() {
+    void testEqualsWithNullStartPositionOnEitherSide() {
         MediaFile nullStart = mediaFile("a.mp3", FOLDER, null);
         MediaFile withStart = mediaFile("a.mp3", FOLDER, MediaFile.NOT_INDEXED);
 
         assertDoesNotThrow(() -> nullStart.equals(withStart));
         assertDoesNotThrow(() -> withStart.equals(nullStart));
 
-        assertFalse(nullStart.equals(withStart));
-        assertFalse(withStart.equals(nullStart));
+        assertNotEquals(nullStart, withStart);
+        assertNotEquals(withStart, nullStart);
     }
 
     @Test
-    public void testEqualsWhenBothFoldersAreNull() {
+    void testEqualsWhenBothFoldersAreNull() {
         MediaFile a = mediaFile("a.mp3", null, MediaFile.NOT_INDEXED);
         MediaFile b = mediaFile("a.mp3", null, MediaFile.NOT_INDEXED);
 
-        assertTrue(a.equals(b));
-        assertTrue(b.equals(a));
+        assertEquals(a, b);
+        assertEquals(b, a);
         assertEquals(a.hashCode(), b.hashCode());
     }
 
     @Test
-    public void testEqualsWhenBothStartPositionsAreNull() {
+    void testEqualsWhenBothStartPositionsAreNull() {
         MediaFile a = mediaFile("a.mp3", FOLDER, null);
         MediaFile b = mediaFile("a.mp3", FOLDER, null);
 
-        assertTrue(a.equals(b));
-        assertTrue(b.equals(a));
+        assertEquals(a, b);
+        assertEquals(b, a);
         assertEquals(a.hashCode(), b.hashCode());
     }
 
     @Test
-    public void testEqualsWhenAllComparedFieldsAreNull() {
+    void testEqualsWhenAllComparedFieldsAreNull() {
         MediaFile a = mediaFile(null, null, null);
         MediaFile b = mediaFile(null, null, null);
 
         assertDoesNotThrow(() -> a.equals(b));
-        assertTrue(a.equals(b));
+        assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
     }
 
     @Test
-    public void testEqualsWithIdenticalFields() {
+    void testEqualsWithIdenticalFields() {
         MediaFile a = mediaFile("a.mp3", FOLDER, 12.5);
         MediaFile b = mediaFile("a.mp3", FOLDER, 12.5);
 
-        assertTrue(a.equals(b));
-        assertTrue(b.equals(a));
+        assertEquals(a, b);
+        assertEquals(b, a);
         assertEquals(a.hashCode(), b.hashCode());
     }
 
     @Test
-    public void testEqualsWithDifferingFields() {
+    void testEqualsWithDifferingFields() {
         MediaFile base = mediaFile("a.mp3", FOLDER, MediaFile.NOT_INDEXED);
         MusicFolder otherFolder = new MusicFolder(2, Paths.get("/other"), "Other",
                 MusicFolder.Type.MEDIA, true, Instant.EPOCH);
 
-        assertFalse(base.equals(mediaFile("b.mp3", FOLDER, MediaFile.NOT_INDEXED)));
-        assertFalse(base.equals(mediaFile("a.mp3", otherFolder, MediaFile.NOT_INDEXED)));
-        assertFalse(base.equals(mediaFile("a.mp3", FOLDER, 12.5)));
+        assertNotEquals(base, mediaFile("b.mp3", FOLDER, MediaFile.NOT_INDEXED));
+        assertNotEquals(base, mediaFile("a.mp3", otherFolder, MediaFile.NOT_INDEXED));
+        assertNotEquals(base, mediaFile("a.mp3", FOLDER, 12.5));
     }
 }

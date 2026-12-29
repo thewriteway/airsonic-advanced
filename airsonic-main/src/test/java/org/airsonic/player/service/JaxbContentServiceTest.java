@@ -101,7 +101,6 @@ class JaxbContentServiceTest {
         @Test
         void createJaxbArtist_noCoverArt() {
             ArtistID3 jaxbArtist = new ArtistID3();
-            Artist artist = mock(Artist.class);
             when(artist.getId()).thenReturn(1);
             when(artist.getName()).thenReturn("NoArt");
             when(artist.getAlbumCount()).thenReturn(0);
@@ -298,7 +297,6 @@ class JaxbContentServiceTest {
         @Test
         void createJaxbPlaylist_setsFieldsCorrectly() {
             org.subsonic.restapi.Playlist jaxbPlaylist = new org.subsonic.restapi.Playlist();
-            Playlist playlist = mock(Playlist.class);
             when(playlist.getId()).thenReturn(5);
             when(playlist.getName()).thenReturn("MyPlaylist");
             when(playlist.getComment()).thenReturn("A comment");
@@ -389,18 +387,22 @@ class JaxbContentServiceTest {
             assertEquals(4, child.getUserRating());
             assertEquals(3.5, child.getAverageRating());
             assertEquals(10L, child.getPlayCount());
-            assertEquals(200, child.getDuration());
-            assertEquals(320, child.getBitRate());
             assertEquals(1, child.getTrack());
             assertEquals(1, child.getDiscNumber());
-            assertEquals(123456L, child.getSize());
-            assertEquals("mp3", child.getSuffix());
-            assertNotNull(child.getContentType());
             assertFalse(child.isIsVideo());
             assertEquals("/music/song.mp3", child.getPath());
             assertEquals("77", child.getAlbumId());
             assertEquals("88", child.getArtistId());
             assertEquals(MediaType.MUSIC, child.getType());
+            assertAudioFormat(child);
+        }
+
+        private void assertAudioFormat(Child child) {
+            assertEquals(200, child.getDuration());
+            assertEquals(320, child.getBitRate());
+            assertEquals(123456L, child.getSize());
+            assertEquals("mp3", child.getSuffix());
+            assertNotNull(child.getContentType());
             assertEquals("ogg", child.getTranscodedSuffix());
             assertNotNull(child.getTranscodedContentType());
         }
@@ -408,7 +410,6 @@ class JaxbContentServiceTest {
         @Test
         void createJaxbChild_setsFieldsForDirectory() {
             Player player = mock(Player.class);
-            MediaFile mediaFile = mock(MediaFile.class);
             when(mediaFileService.getParentOf(mediaFile)).thenReturn(null);
             when(mediaFile.getId()).thenReturn(200);
             when(mediaFile.isDirectory()).thenReturn(true);
@@ -425,7 +426,6 @@ class JaxbContentServiceTest {
         @Test
         void createJaxbChild_noCoverArt() {
             Player player = mock(Player.class);
-            MediaFile mediaFile = mock(MediaFile.class);
             when(mediaFileService.getParentOf(mediaFile)).thenReturn(null);
             when(mediaFile.getId()).thenReturn(300);
             when(mediaFile.isDirectory()).thenReturn(true);

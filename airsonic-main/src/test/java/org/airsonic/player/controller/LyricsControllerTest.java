@@ -62,9 +62,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class LyricsControllerTest {
-    @TempDir
-    private static Path tempDir;
-
     @BeforeAll
     static void setUp(@TempDir Path tempDir) {
         System.setProperty("airsonic.home", tempDir.toString());
@@ -233,7 +230,7 @@ class LyricsControllerTest {
         when(mediaFileService.getMediaFile(1)).thenReturn(mediaFile);
         when(securityService.isFolderAccessAllowed(mediaFile, "testUser")).thenReturn(true);
         when(mediaFile.getId()).thenReturn(1);
-        doNothing().when(lyricsService).deleteLyricsForMediaFile(eq(mediaFile));
+        doNothing().when(lyricsService).deleteLyricsForMediaFile(mediaFile);
 
         mockMvc.perform(post("/lyrics")
                 .flashAttr("form", new LyricsUpdate(1, ""))
@@ -241,7 +238,7 @@ class LyricsControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(view().name("redirect:/lyrics?id=1"));
 
-        verify(lyricsService).deleteLyricsForMediaFile(eq(mediaFile));
+        verify(lyricsService).deleteLyricsForMediaFile(mediaFile);
     }
 
 }

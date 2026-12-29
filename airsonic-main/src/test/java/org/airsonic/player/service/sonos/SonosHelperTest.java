@@ -46,7 +46,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class SonosHelperTest {
+class SonosHelperTest {
 
     @Mock
     private MediaFileService mediaFileService;
@@ -69,7 +69,7 @@ public class SonosHelperTest {
     private final MockHttpServletRequest request = new MockHttpServletRequest();
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         Player player = new Player();
         player.setId(1);
         lenient().when(playerService.getPlayersForUserAndClientId(anyString(), anyString())).thenReturn(List.of(player));
@@ -80,7 +80,7 @@ public class SonosHelperTest {
     // duration is minOccurs="0" in the Sonos WSDL; a null MediaFile duration must be
     // omitted from the track metadata, not NPE the whole browse response
     @Test
-    public void forSongWithNullDurationOmitsDuration() {
+    void forSongWithNullDurationOmitsDuration() {
         MediaFile song = new MediaFile();
         song.setId(5);
         song.setTitle("song");
@@ -93,7 +93,7 @@ public class SonosHelperTest {
     }
 
     @Test
-    public void smartPlaylistsAreReadOnly() {
+    void smartPlaylistsAreReadOnly() {
         Playlist normal = new Playlist();
         normal.setId(1);
         normal.setUsername("user");
@@ -109,7 +109,7 @@ public class SonosHelperTest {
     }
 
     @Test
-    public void forSongWithDurationRoundsToSeconds() {
+    void forSongWithDurationRoundsToSeconds() {
         MediaFile song = new MediaFile();
         song.setId(5);
         song.setTitle("song");

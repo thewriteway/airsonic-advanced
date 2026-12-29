@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class TranscodingServiceTmpFileTest {
+class TranscodingServiceTmpFileTest {
 
     @TempDir
     private Path tmpDir;
@@ -23,7 +23,7 @@ public class TranscodingServiceTmpFileTest {
     private final TranscodingService transcodingService = new TranscodingService(null, null, null, null, null, null);
 
     @Test
-    public void deletesOnlyStaleTranscodeTmpFiles() throws IOException {
+    void deletesOnlyStaleTranscodeTmpFiles() throws IOException {
         Instant now = Instant.now();
         Path stale = createFile("airsonic-transcode-123456789.flac", now.minus(Duration.ofHours(7)));
         Path staleLegacy = createFile("airsonic987654321.wav", now.minus(Duration.ofHours(7)));

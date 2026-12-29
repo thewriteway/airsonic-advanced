@@ -244,10 +244,7 @@ public class StatusService {
             return false;
         }
         UserSettings userSettings = personalSettingsService.getUserSettings(username);
-        if (!userSettings.getNowPlayingAllowed()) {
-            return false;
-        }
-        return true;
+        return userSettings.getNowPlayingAllowed();
     }
 
     /**

@@ -172,11 +172,10 @@ class PlaylistImportThrottleTest {
     void shutdown_cancelsPendingAndDoesNotBlockOrThrow() throws Exception {
         Path path = Paths.get("/tmp/playlist-pending.m3u");
         AtomicInteger runs = new AtomicInteger();
-        // Kill the @BeforeEach fixture throttle so this test owns lifecycle entirely;
-        // build a fresh one with a 10s debounce so the timer is guaranteed pending when
-        // we shut it down a few lines later. tearDown() runs shutdown() on the field
-        // again — harmless, ScheduledExecutorService.shutdownNow on a terminated pool
-        // is a no-op.
+        // Kill the @BeforeEach fixture throttle so this test owns lifecycle entirely.
+        // Build a fresh one with a 10s debounce so the timer is guaranteed pending when
+        // we shut it down a few lines later. The tear down shuts the field down again,
+        // which is harmless: stopping an already terminated pool does nothing.
         this.throttle.shutdown();
         ScheduledExecutorService longScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "throttle-shutdown-test");

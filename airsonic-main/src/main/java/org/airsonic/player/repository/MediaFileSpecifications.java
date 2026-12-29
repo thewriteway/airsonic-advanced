@@ -17,6 +17,8 @@ import java.util.Locale;
 
 public class MediaFileSpecifications {
 
+    private static final String MEDIA_TYPE = "mediaType";
+
     // escape character for LIKE patterns; deliberately not backslash so it can never
     // collide with the path separator that is appended unescaped to the prefix
     private static final char LIKE_ESCAPE_CHAR = '!';
@@ -30,7 +32,7 @@ public class MediaFileSpecifications {
 
             // base conditions
             predicates.add(cb.isTrue(root.get("present")));
-            predicates.add(cb.equal(root.get("mediaType"), MediaType.MUSIC));
+            predicates.add(cb.equal(root.get(MEDIA_TYPE), MediaType.MUSIC));
             predicates.add(cb.isNull(root.get("indexPath"))); // exclude indexed files
 
             // starred conditions
@@ -61,7 +63,7 @@ public class MediaFileSpecifications {
 
                 List<Predicate> ratingPredicates = new ArrayList<>();
                 ratingPredicates.add(cb.equal(ratingRoot.get("username"), username));
-                ratingPredicates.add(cb.equal(albumRoot.get("mediaType"), MediaType.ALBUM));
+                ratingPredicates.add(cb.equal(albumRoot.get(MEDIA_TYPE), MediaType.ALBUM));
                 ratingPredicates.add(cb.equal(ratingRoot.get("mediaFileId"), albumRoot.get("id")));
 
                 if (criteria.getMinAlbumRating() != null) {
@@ -185,7 +187,7 @@ public class MediaFileSpecifications {
 
             predicates.add(cb.isTrue(root.get("present")));
             predicates.add(cb.equal(root.get("folder"), folder));
-            predicates.add(root.get("mediaType").in(MediaType.audioTypes()));
+            predicates.add(root.get(MEDIA_TYPE).in(MediaType.audioTypes()));
             if (hideVirtualTracks) {
                 // show the physical file, hide the tracks carved out of it
                 predicates.add(cb.lessThan(root.get("startPosition"), 0.0));

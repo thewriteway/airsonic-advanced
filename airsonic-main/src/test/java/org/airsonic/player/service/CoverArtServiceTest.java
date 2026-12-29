@@ -52,7 +52,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class CoverArtServiceTest {
+class CoverArtServiceTest {
 
     @Mock
     private CoverArtRepository coverArtRepository;
@@ -95,7 +95,7 @@ public class CoverArtServiceTest {
 
 
     @Test
-    public void testGetReturnsCachedCoverArt() {
+    void testGetReturnsCachedCoverArt() {
         CoverArt coverArt = new CoverArt(1, EntityType.MEDIA_FILE, "path/to/image.jpg", null, false);
         when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 1)).thenReturn(Optional.of(coverArt));
         CoverArt result = coverArtService.getMediaFileArt(1);
@@ -104,7 +104,7 @@ public class CoverArtServiceTest {
     }
 
     @Test
-    public void testGetReturnsNullForNonexistentCoverArt() {
+    void testGetReturnsNullForNonexistentCoverArt() {
         when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 1)).thenReturn(Optional.ofNullable(null));
         CoverArt result = coverArtService.getMediaFileArt(1);
         assertEquals(CoverArt.NULL_ART, result);
@@ -113,20 +113,20 @@ public class CoverArtServiceTest {
 
     @ParameterizedTest
     @MethodSource("coverArtWithNullAndNULLART")
-    public void testGetFullPathReturnsNullForNullCoverArt(CoverArt coverArt) {
+    void testGetFullPathReturnsNullForNullCoverArt(CoverArt coverArt) {
         Path result = coverArtService.getFullPath(coverArt);
         assertNull(result);
     }
 
     @Test
-    public void testGetFullPathReturnsRelativePathIfNoMusicFolderId() {
+    void testGetFullPathReturnsRelativePathIfNoMusicFolderId() {
         CoverArt coverArt = new CoverArt(1, EntityType.MEDIA_FILE, "path/to/image.jpg", null, false);
         Path result = coverArtService.getFullPath(coverArt);
         assertEquals(Paths.get("path/to/image.jpg"), result);
     }
 
     @Test
-    public void testGetFullPathReturnsFullPath() {
+    void testGetFullPathReturnsFullPath() {
         CoverArt coverArt = new CoverArt(1, EntityType.MEDIA_FILE, "path/to/image.jpg", mockedFolder, false);
         when(mockedFolder.getPath()).thenReturn(Paths.get("music"));
         Path result = coverArtService.getFullPath(coverArt);
@@ -134,7 +134,7 @@ public class CoverArtServiceTest {
     }
 
     @Test
-    public void testGetFullPathWithTypeAndId() {
+    void testGetFullPathWithTypeAndId() {
         CoverArt coverArt = new CoverArt(1, EntityType.MEDIA_FILE, "path/to/image.jpg", mockedFolder, false);
         when(mockedFolder.getPath()).thenReturn(Paths.get("music"));
         when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 1)).thenReturn(Optional.of(coverArt));
@@ -147,7 +147,7 @@ public class CoverArtServiceTest {
     }
 
     @Test
-    public void testsaveWithCoverArt() {
+    void testsaveWithCoverArt() {
         when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 1)).thenReturn(Optional.empty());
         CoverArt coverArt = new CoverArt(1, EntityType.MEDIA_FILE, "path/to/image.jpg", mockedFolder, false);
         coverArtService.upsert(coverArt);
@@ -155,7 +155,7 @@ public class CoverArtServiceTest {
     }
 
     @Test
-    public void testUpsertUpdatesExistingCoverArtWithoutSave() {
+    void testUpsertUpdatesExistingCoverArtWithoutSave() {
         CoverArt existing = new CoverArt(1, EntityType.MEDIA_FILE, "path/to/old-image.jpg", null, false);
         when(coverArtRepository.findByEntityTypeAndEntityId(EntityType.MEDIA_FILE, 1)).thenReturn(Optional.of(existing));
         CoverArt coverArt = new CoverArt(1, EntityType.MEDIA_FILE, "path/to/image.jpg", mockedFolder, true);

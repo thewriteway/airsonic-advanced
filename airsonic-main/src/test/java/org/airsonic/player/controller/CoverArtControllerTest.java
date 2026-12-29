@@ -78,7 +78,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Spring Boot 4 no longer initializes plain @Mock fields in Spring tests
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class CoverArtControllerTest {
+class CoverArtControllerTest {
 
     @Autowired
     private MockMvc mvc;
@@ -106,13 +106,13 @@ public class CoverArtControllerTest {
     private final ClassPathResource PODCAST_RESOURCE = new ClassPathResource("COVERARTS/podcast.png");
 
     @BeforeAll
-    public static void setup() {
+    static void setup() {
         System.setProperty("airsonic.home", tempDir.toString());
     }
 
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtFallbackWithNullIdTest() throws Exception {
+    void getCoverArtFallbackWithNullIdTest() throws Exception {
         // no parameter
         byte[] actual = mvc.perform(get("/coverArt"))
                 .andExpect(status().isOk())
@@ -134,7 +134,7 @@ public class CoverArtControllerTest {
 
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtFallbackWithSizeParameterTest() throws Exception {
+    void getCoverArtFallbackWithSizeParameterTest() throws Exception {
 
         // add size parameter to query
         byte[] actual = mvc.perform(get("/coverArt")
@@ -162,7 +162,7 @@ public class CoverArtControllerTest {
     /** get cover art by id of media which type is album */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtWithIntegerIdTest() throws Exception {
+    void getCoverArtWithIntegerIdTest() throws Exception {
 
         final Integer MEDIA_ID = 100;
         // set up mocked media file
@@ -197,7 +197,7 @@ public class CoverArtControllerTest {
     /** get cover art by numeric album id when no media file matches */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtWithIntegerAlbumFallbackTest() throws Exception {
+    void getCoverArtWithIntegerAlbumFallbackTest() throws Exception {
 
         final int ALBUM_ID = 100;
 
@@ -205,8 +205,8 @@ public class CoverArtControllerTest {
         mockedAlbum.setId(ALBUM_ID);
         AlbumCoverArtRequest request = new AlbumCoverArtRequest(mockedCoverArt, mockedAlbum);
 
-        doReturn(null).when(coverArtService).createMediaFileCoverArtRequest(eq(ALBUM_ID), eq(60));
-        doReturn(request).when(coverArtService).createAlbumCoverArtRequest(eq(ALBUM_ID));
+        doReturn(null).when(coverArtService).createMediaFileCoverArtRequest(ALBUM_ID, 60);
+        doReturn(request).when(coverArtService).createAlbumCoverArtRequest(ALBUM_ID);
         doReturn(IMAGE_RESOURCE.getFile().toPath()).when(mockedCoverArt).getFullPath();
 
         byte[] expected = IMAGE_RESOURCE.getInputStream().readAllBytes();
@@ -217,21 +217,21 @@ public class CoverArtControllerTest {
                 .andReturn().getResponse().getContentAsByteArray();
 
         assertArrayEquals(expected, actual);
-        verify(coverArtService).createMediaFileCoverArtRequest(eq(ALBUM_ID), eq(60));
-        verify(coverArtService).createAlbumCoverArtRequest(eq(ALBUM_ID));
-        verify(coverArtService).getImageInputStreamWithType(eq(IMAGE_RESOURCE.getFile().toPath()));
+        verify(coverArtService).createMediaFileCoverArtRequest(ALBUM_ID, 60);
+        verify(coverArtService).createAlbumCoverArtRequest(ALBUM_ID);
+        verify(coverArtService).getImageInputStreamWithType(IMAGE_RESOURCE.getFile().toPath());
         verifyNoMoreInteractions(coverArtService);
     }
 
     /** get fallback by numeric id when neither media file nor album matches */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtWithIntegerIdNoMatchFallbackTest() throws Exception {
+    void getCoverArtWithIntegerIdNoMatchFallbackTest() throws Exception {
 
         final int MISSING_ID = 100;
 
-        doReturn(null).when(coverArtService).createMediaFileCoverArtRequest(eq(MISSING_ID), eq(60));
-        doReturn(null).when(coverArtService).createAlbumCoverArtRequest(eq(MISSING_ID));
+        doReturn(null).when(coverArtService).createMediaFileCoverArtRequest(MISSING_ID, 60);
+        doReturn(null).when(coverArtService).createAlbumCoverArtRequest(MISSING_ID);
 
         byte[] actual = mvc.perform(get("/coverArt")
                 .param("id", Integer.toString(MISSING_ID)))
@@ -247,15 +247,15 @@ public class CoverArtControllerTest {
             assertArrayEquals(expected, actual);
         }
 
-        verify(coverArtService).createMediaFileCoverArtRequest(eq(MISSING_ID), eq(60));
-        verify(coverArtService).createAlbumCoverArtRequest(eq(MISSING_ID));
+        verify(coverArtService).createMediaFileCoverArtRequest(MISSING_ID, 60);
+        verify(coverArtService).createAlbumCoverArtRequest(MISSING_ID);
         verifyNoMoreInteractions(coverArtService);
     }
 
     /** get cover art by id with album prerix "al-" */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtWithAlbumIdTest() throws Exception {
+    void getCoverArtWithAlbumIdTest() throws Exception {
 
         final int ALBUM_ID = 100;
 
@@ -289,7 +289,7 @@ public class CoverArtControllerTest {
     /** get cover art by id with artist prerix "ar-" */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtWithArtistIdTest() throws Exception {
+    void getCoverArtWithArtistIdTest() throws Exception {
 
         final int ARTIST_ID = 100;
 
@@ -322,7 +322,7 @@ public class CoverArtControllerTest {
     /** get cover art by id with playlist prerix "pl-" */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtWithPlaylistIdTest() throws Exception {
+    void getCoverArtWithPlaylistIdTest() throws Exception {
 
         // set up mocked playlist
         final int PLAYLIST_ID = 100;
@@ -355,7 +355,7 @@ public class CoverArtControllerTest {
     /** get cover art by id with podcast prerix "pod-" */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtWithPodcastIdTest() throws Exception {
+    void getCoverArtWithPodcastIdTest() throws Exception {
 
         // set up mocked playlist
         final Integer PODCAST_ID = 100;
@@ -388,7 +388,7 @@ public class CoverArtControllerTest {
     /** an abusive size is silently clamped to 2048 before it can size a BufferedImage */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtClampsAbusiveSizeTest() throws Exception {
+    void getCoverArtClampsAbusiveSizeTest() throws Exception {
 
         final Integer MEDIA_ID = 100;
         MediaFile mockedMediaFile = scalableMediaFile(MEDIA_ID);
@@ -410,7 +410,7 @@ public class CoverArtControllerTest {
     /** a normal size passes through to the image creation unchanged */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtPassesNormalSizeThroughTest() throws Exception {
+    void getCoverArtPassesNormalSizeThroughTest() throws Exception {
 
         final Integer MEDIA_ID = 100;
         MediaFile mockedMediaFile = scalableMediaFile(MEDIA_ID);
@@ -432,7 +432,7 @@ public class CoverArtControllerTest {
     /** a negative size is floored to 1 instead of crashing the fallback scaling */
     @Test
     @WithMockUser(username = AIRSONIC_USER, password = AIRSONIC_PASSWORD)
-    public void getCoverArtClampsNegativeSizeTest() throws Exception {
+    void getCoverArtClampsNegativeSizeTest() throws Exception {
 
         // no id: the fallback image is scaled to the requested size
         byte[] actual = mvc.perform(get("/coverArt")

@@ -104,7 +104,7 @@ public class CoverArtController {
         // dimension. The ceiling is 2048 rather than the 500 used for counts because this is a
         // pixel dimension whose unscaled default is already 600.
         if (size != null) {
-            size = Math.max(1, Math.min(size, 2048));
+            size = Math.clamp(size, 1, 2048);
         }
 
         CoverArtRequest coverArtRequest;

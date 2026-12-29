@@ -52,7 +52,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class AlbumServiceTest {
+class AlbumServiceTest {
 
     @Mock
     private AlbumRepository albumRepository;
@@ -72,7 +72,7 @@ public class AlbumServiceTest {
         "artist,",
         ",album"
     })
-    public void testGetAlbumByMediaFileShouldReturnNull(String artist, String album) {
+    void testGetAlbumByMediaFileShouldReturnNull(String artist, String album) {
 
         // given
         MediaFile mediaFile = new MediaFile();
@@ -87,7 +87,7 @@ public class AlbumServiceTest {
     }
 
     @Test
-    public void testGetAlbumByMediaFileShouldReturnAlbum() {
+    void testGetAlbumByMediaFileShouldReturnAlbum() {
 
         // given
         MediaFile mediaFile = new MediaFile();
@@ -114,7 +114,7 @@ public class AlbumServiceTest {
         "true ,false",
         "false, true"
     })
-    public void testAlphabeticalAlbums(boolean byArtist, boolean ignoreCase) {
+    void testAlphabeticalAlbums(boolean byArtist, boolean ignoreCase) {
 
         // given
         List<MusicFolder> musicFolders = new ArrayList<MusicFolder>(List.of(mockedMusicFolder, mockedMusicFolder));
@@ -151,7 +151,7 @@ public class AlbumServiceTest {
         "2000, 1900",
         "2000 ,2000"
     })
-    public void testGetAlbumsByYear(int startYear, int endYear) {
+    void testGetAlbumsByYear(int startYear, int endYear) {
 
         Sort.Direction direction = startYear <= endYear ? Sort.Direction.ASC : Sort.Direction.DESC;
         int offset = 100;
@@ -182,7 +182,7 @@ public class AlbumServiceTest {
     }
 
     @Test
-    public void testGetStarredAlbums() {
+    void testGetStarredAlbums() {
 
         // given
         List<MusicFolder> musicFolders = new ArrayList<MusicFolder>(List.of(mockedMusicFolder, mockedMusicFolder));
@@ -212,7 +212,7 @@ public class AlbumServiceTest {
     }
 
     @Test
-    public void testGetAlbumStarredDate() {
+    void testGetAlbumStarredDate() {
 
         // given
         Instant created = Instant.parse("2026-06-27T10:57:10Z");
@@ -235,7 +235,7 @@ public class AlbumServiceTest {
         ",username",
         "1,",
     })
-    public void testGetAlbumStarredDateShouldReturnNullForInvalidParameters(Integer albumId, String username) {
+    void testGetAlbumStarredDateShouldReturnNullForInvalidParameters(Integer albumId, String username) {
 
         // when
         Instant actual = albumService.getAlbumStarredDate(albumId, username);

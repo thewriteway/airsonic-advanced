@@ -126,7 +126,7 @@ public class SecurityService implements UserDetailsService {
         return loadUserByUsername(username, true);
     }
 
-    // java:S5804: throwing UsernameNotFoundException here does not allow user enumeration;
+    // java:S5804: throwing UsernameNotFoundException here does not allow user enumeration, because
     // the authentication providers keep Spring Security's default hideUserNotFoundExceptions
     // behaviour, which converts it to the same BadCredentialsException a wrong password yields
     @SuppressWarnings("java:S5804")

@@ -116,7 +116,7 @@ public class IndexManager {
     /**
      * Returns the directory of the specified index
      */
-    private Function<IndexType, Path> getIndexDirectory = indexType -> rootIndexDirectory.resolve(indexType.toString().toLowerCase());
+    private final Function<IndexType, Path> getIndexDirectory = indexType -> rootIndexDirectory.resolve(indexType.toString().toLowerCase());
 
     private Map<IndexType, SearcherManager> searchers = new ConcurrentHashMap<>();
 

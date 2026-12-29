@@ -14,7 +14,7 @@ public class Track {
 
     private final String codec;
 
-    private final static Set<String> STREAMABLE_CODECS = Set.of("h264", "aac");
+    private static final Set<String> STREAMABLE_CODECS = Set.of("h264", "aac");
 
     public Track(int id, String type, String language, String codec) {
         this.id = id;

@@ -47,7 +47,7 @@ class MultipleCredsMatchingAuthenticationProviderTest {
     private ArgumentCaptor<UserCredential> userCredentialCaptor;
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         provider = new MultipleCredsMatchingAuthenticationProvider(userDetailsService, passwordEncoder, userCredentialRepository);
     }
 
@@ -164,8 +164,8 @@ class MultipleCredsMatchingAuthenticationProviderTest {
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken("user", "pass");
 
         // Only second credential matches
-        when(passwordEncoder.matches(eq("pass"), eq("{bcrypt}encoded1"))).thenReturn(false);
-        when(passwordEncoder.matches(eq("pass"), eq("{pbkdf2}encoded2"))).thenReturn(true);
+        when(passwordEncoder.matches("pass", "{bcrypt}encoded1")).thenReturn(false);
+        when(passwordEncoder.matches("pass", "{pbkdf2}encoded2")).thenReturn(true);
         when(passwordEncoder.upgradeEncoding(anyString())).thenReturn(false);
 
         provider.additionalAuthenticationChecks(userDetail, authentication);

@@ -241,7 +241,7 @@ public class MediaFileServiceTest {
         MediaFile staleTrack = createStoredTrack(42, 0.0);
 
         when(mediaFileRepository.findByFolderAndPath(any(), eq("piano.mp3"))).thenReturn(List.of(staleTrack));
-        when(mediaFileRepository.existsById(eq(42))).thenReturn(true);
+        when(mediaFileRepository.existsById(42)).thenReturn(true);
 
         List<MediaFile> actual = ReflectionTestUtils.invokeMethod(mediaFileService, "createIndexedTracks", createCueBase(), cueSheet);
 

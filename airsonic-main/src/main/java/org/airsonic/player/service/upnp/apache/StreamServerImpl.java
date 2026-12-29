@@ -58,7 +58,7 @@ public class StreamServerImpl implements StreamServer<StreamServerConfigurationI
      */
     private static final int FRAGMENT_SIZE_HINT = 512;
 
-    final protected StreamServerConfigurationImpl configuration;
+    protected final StreamServerConfigurationImpl configuration;
 
     protected Router router;
     protected ServerSocket serverSocket;
@@ -72,7 +72,7 @@ public class StreamServerImpl implements StreamServer<StreamServerConfigurationI
         return configuration;
     }
 
-    synchronized public void init(InetAddress bindAddress, Router router) throws InitializationException {
+    public synchronized void init(InetAddress bindAddress, Router router) throws InitializationException {
 
         try {
 
@@ -93,11 +93,11 @@ public class StreamServerImpl implements StreamServer<StreamServerConfigurationI
 
     }
 
-    synchronized public int getPort() {
+    public synchronized int getPort() {
         return this.serverSocket.getLocalPort();
     }
 
-    synchronized public void stop() {
+    public synchronized void stop() {
         stopped = true;
         try {
             serverSocket.close();

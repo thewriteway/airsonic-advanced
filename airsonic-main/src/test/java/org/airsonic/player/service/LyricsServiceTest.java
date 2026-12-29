@@ -54,7 +54,7 @@ class LyricsServiceTest {
         when(mediaFile.isDirectory()).thenReturn(false);
         when(mediaFile.isIndexedTrack()).thenReturn(true);
         when(mediaFile.getId()).thenReturn(1);
-        when(lyricsRepository.findByMediaFileId(eq(1))).thenReturn(Optional.empty());
+        when(lyricsRepository.findByMediaFileId(1)).thenReturn(Optional.empty());
 
         Lyrics result = lyricsService.getLyricsFromMediaFile(mediaFile);
 
@@ -64,11 +64,10 @@ class LyricsServiceTest {
 
     @Test
     void getLyricsFromMediaFile_shouldReturnExistingLyrics() {
-        MediaFile mediaFile = mock(MediaFile.class);
         when(mediaFile.isDirectory()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(2);
         Lyrics lyrics = new Lyrics("existing lyrics", 2, "file");
-        when(lyricsRepository.findByMediaFileId(eq(2))).thenReturn(Optional.of(lyrics));
+        when(lyricsRepository.findByMediaFileId(2)).thenReturn(Optional.of(lyrics));
 
         Lyrics result = lyricsService.getLyricsFromMediaFile(mediaFile);
         verifyNoMoreInteractions(lyricsRepository);
@@ -84,7 +83,7 @@ class LyricsServiceTest {
         Path path = Path.of("lyrics.mp3");
 
         when(mediaFile.getFullPath()).thenReturn(path);
-        when(lyricsRepository.findByMediaFileId(eq(3))).thenReturn(Optional.empty());
+        when(lyricsRepository.findByMediaFileId(3)).thenReturn(Optional.empty());
 
         // Simulate Files.exists() by using a spy
         Lyrics result = lyricsService.getLyricsFromMediaFile(mediaFile);
@@ -100,7 +99,7 @@ class LyricsServiceTest {
         when(mediaFile.isIndexedTrack()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(3);
         when(mediaFile.getFullPath()).thenReturn(path);
-        when(lyricsRepository.findByMediaFileId(eq(3))).thenReturn(Optional.empty());
+        when(lyricsRepository.findByMediaFileId(3)).thenReturn(Optional.empty());
         when(lyricsRepository.save(any(Lyrics.class))).thenAnswer(invocation -> {
             Lyrics savedLyrics = invocation.getArgument(0);
             savedLyrics.setId(1); // Simulate ID assignment
@@ -145,7 +144,6 @@ class LyricsServiceTest {
     @ParameterizedTest
     @ValueSource(strings = { "file", "user" })
     void saveLyricsForMediaFile_shouldReturnFalseForDirectory(String source) {
-        MediaFile mediaFile = mock(MediaFile.class);
         when(mediaFile.isDirectory()).thenReturn(true);
 
         boolean result = lyricsService.saveLyricsForMediaFile(mediaFile, "lyrics", source);
@@ -158,7 +156,7 @@ class LyricsServiceTest {
     void saveLyricsForMediaFile_shouldSaveNewLyrics() {
         when(mediaFile.isDirectory()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(10);
-        when(lyricsRepository.findByMediaFileId(eq(10))).thenReturn(Optional.empty());
+        when(lyricsRepository.findByMediaFileId(10)).thenReturn(Optional.empty());
 
         boolean result = lyricsService.saveLyricsForMediaFile(mediaFile, "new lyrics", "user");
 
@@ -172,7 +170,6 @@ class LyricsServiceTest {
 
     @Test
     void saveLyricsForMediaFile_shouldUpdateExistingLyrics() {
-        MediaFile mediaFile = mock(MediaFile.class);
         when(mediaFile.isDirectory()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(11);
         Lyrics lyrics = new Lyrics("old lyrics", 11, "file");
@@ -200,7 +197,7 @@ class LyricsServiceTest {
         when(mediaFile.isIndexedTrack()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(20);
         when(mediaFile.getFullPath()).thenReturn(path);
-        when(lyricsRepository.findByMediaFileId(eq(20))).thenReturn(Optional.empty());
+        when(lyricsRepository.findByMediaFileId(20)).thenReturn(Optional.empty());
         when(embeddedLyricsParser.getLyrics(path)).thenReturn("embedded lyrics");
         when(lyricsRepository.save(any(Lyrics.class))).thenAnswer(invocation -> {
             Lyrics saved = invocation.getArgument(0);
@@ -226,7 +223,7 @@ class LyricsServiceTest {
         when(mediaFile.isIndexedTrack()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(21);
         when(mediaFile.getFullPath()).thenReturn(path);
-        when(lyricsRepository.findByMediaFileId(eq(21))).thenReturn(Optional.empty());
+        when(lyricsRepository.findByMediaFileId(21)).thenReturn(Optional.empty());
         when(lyricsRepository.save(any(Lyrics.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Lyrics result = lyricsService.getLyricsFromMediaFile(mediaFile);
@@ -242,7 +239,7 @@ class LyricsServiceTest {
         when(mediaFile.isDirectory()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(22);
         Lyrics cached = new Lyrics("cached lyrics", 22, "tag");
-        when(lyricsRepository.findByMediaFileId(eq(22))).thenReturn(Optional.of(cached));
+        when(lyricsRepository.findByMediaFileId(22)).thenReturn(Optional.of(cached));
 
         Lyrics result = lyricsService.getLyricsFromMediaFile(mediaFile);
 
@@ -258,7 +255,7 @@ class LyricsServiceTest {
         when(mediaFile.isIndexedTrack()).thenReturn(false);
         when(mediaFile.getId()).thenReturn(23);
         when(mediaFile.getFullPath()).thenReturn(path);
-        when(lyricsRepository.findByMediaFileId(eq(23))).thenReturn(Optional.empty());
+        when(lyricsRepository.findByMediaFileId(23)).thenReturn(Optional.empty());
         when(embeddedLyricsParser.getLyrics(path)).thenReturn(null);
 
         Lyrics result = lyricsService.getLyricsFromMediaFile(mediaFile);

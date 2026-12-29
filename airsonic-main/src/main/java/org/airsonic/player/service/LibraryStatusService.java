@@ -58,7 +58,7 @@ public class LibraryStatusService {
      * Note: This class intentionally does not implement org.springframework.web.servlet.mvc.LastModified
      * as we don't need browser-side caching of left.html.  This method is only used by RESTController.
      */
-    public long getLastModified(String username, Integer musicFolderId) throws Exception {
+    public long getLastModified(String username, Integer musicFolderId) {
         if (musicFolderId != null) {
             // Note: UserSettings.setChanged() is intentionally not called. This would break browser caching
             // of the left frame.

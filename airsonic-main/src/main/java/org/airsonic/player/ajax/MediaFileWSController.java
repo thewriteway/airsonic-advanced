@@ -27,6 +27,8 @@ import java.util.stream.Stream;
 @Controller
 @MessageMapping("/mediafile")
 public class MediaFileWSController {
+
+    private static final String CONTENT_TYPE = "contentType";
     @Autowired
     private MediaFileService mediaFileService;
     @Autowired
@@ -42,7 +44,7 @@ public class MediaFileWSController {
         List<MediaFile> mediaFiles = getMediaFiles(req.getIds(), req.getPaths());
 
         if (mediaFiles.isEmpty()) {
-            return Map.of("contentType", "notFound");
+            return Map.of(CONTENT_TYPE, "notFound");
         }
 
         MediaFile dir = mediaFiles.get(0);
@@ -52,11 +54,11 @@ public class MediaFileWSController {
 
         // Redirect if root directory.
         if (mediaFileService.isRoot(dir)) {
-            return Map.of("contentType", "home");
+            return Map.of(CONTENT_TYPE, "home");
         }
 
         if (!securityService.isFolderAccessAllowed(dir, user.getName())) {
-            return Map.of("contentType", "accessDenied");
+            return Map.of(CONTENT_TYPE, "accessDenied");
         }
 
         List<MediaFile> children = getChildren(mediaFiles);

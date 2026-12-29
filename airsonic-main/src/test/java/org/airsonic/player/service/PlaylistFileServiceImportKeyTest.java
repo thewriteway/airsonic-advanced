@@ -27,19 +27,19 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Auto-imported playlists are identified by their path in the playlist folder, so same-named files in different
  * subfolders become different playlists.
  */
-public class PlaylistFileServiceImportKeyTest {
+class PlaylistFileServiceImportKeyTest {
 
     @TempDir
     Path playlistFolder;
 
     @Test
-    public void topLevelFilesAreKeyedByTheirName() {
+    void topLevelFilesAreKeyedByTheirName() {
         assertThat(PlaylistFileService.getImportKey(playlistFolder, playlistFolder.resolve("favorites.m3u")))
                 .isEqualTo("favorites.m3u");
     }
 
     @Test
-    public void filesInSubfoldersAreKeyedByTheirRelativePath() {
+    void filesInSubfoldersAreKeyedByTheirRelativePath() {
         String rock = PlaylistFileService.getImportKey(playlistFolder, playlistFolder.resolve("rock").resolve("favorites.m3u"));
         String jazz = PlaylistFileService.getImportKey(playlistFolder, playlistFolder.resolve("jazz").resolve("favorites.m3u"));
 
@@ -48,7 +48,7 @@ public class PlaylistFileServiceImportKeyTest {
     }
 
     @Test
-    public void filesOutsideThePlaylistFolderAreKeyedByTheirName() {
+    void filesOutsideThePlaylistFolderAreKeyedByTheirName() {
         assertThat(PlaylistFileService.getImportKey(playlistFolder.resolve("sub"), playlistFolder.resolve("other.m3u")))
                 .isEqualTo("other.m3u");
     }

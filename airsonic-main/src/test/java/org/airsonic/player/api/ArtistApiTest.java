@@ -89,7 +89,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-public class ArtistApiTest {
+class ArtistApiTest {
 
     private static final String AIRSONIC_USER = "admin";
     private static final String AIRSONIC_PASSWORD = "admin";
@@ -156,7 +156,7 @@ public class ArtistApiTest {
     );
 
     @BeforeAll
-    public static void beforeAll() {
+    static void beforeAll() {
         System.setProperty("airsonic.home", tempAirsonicHome.toString());
     }
 
@@ -165,7 +165,7 @@ public class ArtistApiTest {
      * so give it the well-known test password these tests authenticate with.
      */
     @BeforeEach
-    public void ensureTestAdminCredential() {
+    void ensureTestAdminCredential() {
         if (!securityService.checkDefaultAdminCredsPresent()) {
             securityService.recoverCredential(AIRSONIC_USER, AIRSONIC_PASSWORD, "Test admin credential");
         }
@@ -177,7 +177,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtist", "/rest/getArtist.view" })
-    public void getArtist_shouldReturnArtistDetails(String endpoint) throws Exception {
+    void getArtist_shouldReturnArtistDetails(String endpoint) throws Exception {
 
         String clientName = "getArtistClient";
 
@@ -188,14 +188,14 @@ public class ArtistApiTest {
         // mocking
         Artist artist = new Artist(1, "Test Artist", 1, Instant.now(), true, testFolder);
 
-        when(artistService.getArtist(eq(1))).thenReturn(artist);
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER)))
+        when(artistService.getArtist(1)).thenReturn(artist);
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER))
                 .thenReturn(List.of(testFolder));
-        when(albumService.getAlbumsByArtist(eq("Test Artist"), eq(List.of(testFolder))))
+        when(albumService.getAlbumsByArtist("Test Artist", List.of(testFolder)))
                 .thenReturn(List.of(testAlbum));
         when(jaxbContentService.createJaxbArtist(any(ArtistID3.class), eq(artist), eq(AIRSONIC_USER)))
                 .thenReturn(TestApiUtil.createTestArtistWithAlbumsID3Full(artist.getName()));
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(testAlbum)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(testAlbum), AIRSONIC_USER))
                 .thenReturn(List.of(TestApiUtil.createTestAlbumID3()));
 
         String responseBody = mvc.perform(get(endpoint)
@@ -234,7 +234,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtist", "/rest/getArtist.view" })
-    public void getArtistWithoutAlbums_shouldReturnArtistDetail(String endpoint) throws Exception {
+    void getArtistWithoutAlbums_shouldReturnArtistDetail(String endpoint) throws Exception {
 
         String clientName = "getArtistWithoutAlbumsClient";
         // check player is not created
@@ -244,12 +244,12 @@ public class ArtistApiTest {
         // mocking
         Artist artist = new Artist(1, "Test Artist", 0, Instant.now(), true, testFolder);
 
-        when(artistService.getArtist(eq(1))).thenReturn(artist);
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER)))
+        when(artistService.getArtist(1)).thenReturn(artist);
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER))
                 .thenReturn(List.of(testFolder));
         when(jaxbContentService.createJaxbArtist(any(ArtistID3.class), eq(artist), eq(AIRSONIC_USER)))
                 .thenReturn(TestApiUtil.createTestArtistWithAlbumsID3Minimum(artist.getName()));
-        when(albumService.getAlbumsByArtist(eq("Test Artist"), eq(List.of(testFolder))))
+        when(albumService.getAlbumsByArtist("Test Artist", List.of(testFolder)))
                 .thenReturn(List.of());
 
         String responseBody = mvc.perform(get(endpoint)
@@ -287,14 +287,14 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtist", "/rest/getArtist.view" })
-    public void getArtist_shouldReturnNotFoundForInvalidId(String endpoint) throws Exception {
+    void getArtist_shouldReturnNotFoundForInvalidId(String endpoint) throws Exception {
         String clientName = "getArtistClientError";
 
         // check player is not created
         List<Player> initialPlayers = playerService.getPlayersForUserAndClientId(AIRSONIC_USER, clientName);
         assertTrue(initialPlayers.isEmpty());
 
-        when(artistService.getArtist(eq(999))).thenReturn(null);
+        when(artistService.getArtist(999)).thenReturn(null);
 
         mvc.perform(get(endpoint)
                 .param("v", AIRSONIC_API_VERSION)
@@ -322,7 +322,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtist", "/rest/getArtist.view" })
-    public void getArtistWithoutId_shouldReturnFailed(String endpoint) throws Exception {
+    void getArtistWithoutId_shouldReturnFailed(String endpoint) throws Exception {
         String clientName = "getArtistWithoutIdClient";
 
         // check player is not created
@@ -414,7 +414,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtists", "/rest/getArtists.view" })
-    public void getArtists_shouldReturnArtistsList(String endpoint) throws Exception {
+    void getArtists_shouldReturnArtistsList(String endpoint) throws Exception {
         String clientName = "getArtistsClient";
 
         // check player is not created
@@ -437,7 +437,7 @@ public class ArtistApiTest {
 
         when(artistService.getAlphabeticalArtists(List.of(testFolder)))
                 .thenReturn(artists);
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), eq(null)))
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER, null))
                 .thenReturn(List.of(testFolder));
         when(musicIndexService.getIndexedArtists(artists))
                 .thenReturn(indexedArtists);
@@ -491,7 +491,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtists", "/rest/getArtists.view" })
-    public void getArtistsWithMusicFolderId_shouldReturnArtistsList(String endpoint) throws Exception {
+    void getArtistsWithMusicFolderId_shouldReturnArtistsList(String endpoint) throws Exception {
         String clientName = "getArtistsWithMusicFolderIdClient";
 
         // check player is not created
@@ -512,7 +512,7 @@ public class ArtistApiTest {
 
         when(artistService.getAlphabeticalArtists(List.of(testFolder)))
                 .thenReturn(artists);
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), eq(1)))
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER, 1))
                 .thenReturn(List.of(testFolder));
         when(musicIndexService.getIndexedArtists(artists))
                 .thenReturn(indexedArtists);
@@ -567,7 +567,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtists", "/rest/getArtists.view" })
-    public void getArtists_shouldReturnEmptyListWhenNoArtists(String endpoint) throws Exception {
+    void getArtists_shouldReturnEmptyListWhenNoArtists(String endpoint) throws Exception {
         String clientName = "getArtistsEmptyClient";
 
         // check player is not created
@@ -575,7 +575,7 @@ public class ArtistApiTest {
         assertTrue(initialPlayers.isEmpty(), "No players should exist before the request");
 
         // mocking
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), eq(null)))
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER, null))
                 .thenReturn(List.of(testFolder));
         when(artistService.getAlphabeticalArtists(List.of(testFolder)))
                 .thenReturn(List.of());
@@ -622,7 +622,7 @@ public class ArtistApiTest {
         "/rest/getArtistInfo.view,false,20,1",
         "/rest/getArtistInfo,true,10,1"
     })
-    public void getArtistInfo_shouldReturnArtistInfo_withVariousParams(
+    void getArtistInfo_shouldReturnArtistInfo_withVariousParams(
             String endpoint,
             boolean includeNotPresent,
             int count,
@@ -654,7 +654,7 @@ public class ArtistApiTest {
         similarFile.setTitle("Similar Artist A");
         similarFile.setFolder(testFolder);
 
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER)))
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER))
                 .thenReturn(List.of(testFolder));
         when(artistService.getArtistImageUrlByMediaFile(
                 org.mockito.ArgumentMatchers.anyString(),
@@ -676,7 +676,7 @@ public class ArtistApiTest {
                 .thenReturn("http://localhost/img/large.jpg");
 
         // Mock MediaFileService
-        when(mediaFileService.getMediaFile(eq(mediaFileId))).thenReturn(mediaFile);
+        when(mediaFileService.getMediaFile(mediaFileId)).thenReturn(mediaFile);
 
         // Mock LastFmService
         ArtistBio artistBio = new ArtistBio(
@@ -691,10 +691,10 @@ public class ArtistApiTest {
                 .thenReturn(artistBio);
 
         // Similar artists mock
-        when(lastFmService.getSimilarArtistsByMediaFile(eq(mediaFile), eq(count), eq(includeNotPresent),
-                eq(List.of(testFolder))))
+        when(lastFmService.getSimilarArtistsByMediaFile(mediaFile, count, includeNotPresent,
+                List.of(testFolder)))
                 .thenReturn(List.of(similarFile));
-        when(jaxbContentService.createJaxbArtists(eq(List.of(similarFile)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbArtists(List.of(similarFile), AIRSONIC_USER))
                 .thenReturn(List.of(TestApiUtil.createTestArtist("Similar Artist A")));
 
         // Build request
@@ -746,11 +746,11 @@ public class ArtistApiTest {
     }
 
     @Test
-    public void getArtistInfo_shouldReturnNotFoundForInvalidId() throws Exception {
+    void getArtistInfo_shouldReturnNotFoundForInvalidId() throws Exception {
         String clientName = "getArtistInfoClientError";
         int invalidId = 9999;
 
-        when(mediaFileService.getMediaFile(eq(invalidId))).thenReturn(null);
+        when(mediaFileService.getMediaFile(invalidId)).thenReturn(null);
 
         mvc.perform(get("/rest/getArtistInfo")
                 .param("v", AIRSONIC_API_VERSION)
@@ -768,7 +768,7 @@ public class ArtistApiTest {
     }
 
     @Test
-    public void getArtistInfoWithoutId_shouldReturnBadRequest() throws Exception {
+    void getArtistInfoWithoutId_shouldReturnBadRequest() throws Exception {
         String clientName = "getArtistInfoWithoutIdClient";
 
         mvc.perform(get("/rest/getArtistInfo")
@@ -796,7 +796,7 @@ public class ArtistApiTest {
         "/rest/getArtistInfo2.view,false,20,1",
         "/rest/getArtistInfo2,true,10,1"
     })
-    public void getArtistInfo2_shouldReturnArtistInfo2_withVariousParams(
+    void getArtistInfo2_shouldReturnArtistInfo2_withVariousParams(
             String endpoint,
             boolean includeNotPresent,
             int count,
@@ -816,10 +816,10 @@ public class ArtistApiTest {
         Artist artist = new Artist(artistId, artistName, 1, Instant.now(), true, testFolder);
         Artist similarArtist = new Artist(6, "Similar Artist JAXB", 2, Instant.now(), true, testFolder);
 
-        when(artistService.getArtist(eq(artistId))).thenReturn(artist);
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER)))
+        when(artistService.getArtist(artistId)).thenReturn(artist);
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER))
                 .thenReturn(List.of(testFolder));
-        when(lastFmService.getSimilarArtists(eq(artist), eq(count), eq(includeNotPresent), eq(List.of(testFolder))))
+        when(lastFmService.getSimilarArtists(artist, count, includeNotPresent, List.of(testFolder)))
                 .thenReturn(List.of(similarArtist));
         when(lastFmService.getArtistBio(eq(artist), any()))
                 .thenReturn(new ArtistBio(
@@ -837,7 +837,7 @@ public class ArtistApiTest {
                 .thenReturn("http://localhost/img/large-jaxb.jpg");
 
         // jaxbContentService mock for similar artist
-        when(jaxbContentService.createJaxbArtistsID3(eq(List.of(similarArtist)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbArtistsID3(List.of(similarArtist), AIRSONIC_USER))
                 .thenReturn(List.of(TestApiUtil.createTestArtistID3Full("Similar Artist JAXB")));
 
         var requestBuilder = get(endpoint)
@@ -889,7 +889,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtistInfo2", "/rest/getArtistInfo2.view" })
-    public void getArtistInfo2_shouldReturnArtistInfo2ForValidId(String endpoint) throws Exception {
+    void getArtistInfo2_shouldReturnArtistInfo2ForValidId(String endpoint) throws Exception {
         String clientName = "getArtistInfo2ClientError";
         int invalidId = 9999;
 
@@ -897,7 +897,7 @@ public class ArtistApiTest {
         List<Player> initialPlayers = playerService.getPlayersForUserAndClientId(AIRSONIC_USER, clientName);
         assertTrue(initialPlayers.isEmpty());
 
-        when(artistService.getArtist(eq(invalidId))).thenReturn(null);
+        when(artistService.getArtist(invalidId)).thenReturn(null);
 
         mvc.perform(get(endpoint)
                 .param("v", AIRSONIC_API_VERSION)
@@ -924,7 +924,7 @@ public class ArtistApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getArtistInfo2", "/rest/getArtistInfo2.view" })
-    public void getArtistInfo2WithoutId_shouldReturnBadRequest(String endpoint) throws Exception {
+    void getArtistInfo2WithoutId_shouldReturnBadRequest(String endpoint) throws Exception {
         String clientName = "getArtistInfo2NoSimilar";
 
         // check player is not created
@@ -936,10 +936,10 @@ public class ArtistApiTest {
         String artistName = "Lonely Artist";
         Artist artist = new Artist(artistId, artistName, 0, Instant.now(), true, testFolder);
 
-        when(artistService.getArtist(eq(artistId))).thenReturn(artist);
-        when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER)))
+        when(artistService.getArtist(artistId)).thenReturn(artist);
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER))
                 .thenReturn(List.of(testFolder));
-        when(lastFmService.getSimilarArtists(eq(artist), eq(20), eq(false), eq(List.of(testFolder))))
+        when(lastFmService.getSimilarArtists(artist, 20, false, List.of(testFolder)))
                 .thenReturn(List.of());
         when(artistService.getArtistImageURL(any(), eq(artistName), eq(34), eq(AIRSONIC_USER)))
                 .thenReturn("http://localhost/img/small3.jpg");
@@ -982,7 +982,7 @@ public class ArtistApiTest {
         assertArtistInfo2(expectedArtistInfo2, artistInfo2);
 
         // no similar artists, so the bulk conversion gets an empty list and builds nothing
-        verify(jaxbContentService).createJaxbArtistsID3(eq(List.of()), eq(AIRSONIC_USER));
+        verify(jaxbContentService).createJaxbArtistsID3(List.of(), AIRSONIC_USER);
         verifyNoMoreInteractions(jaxbContentService);
 
         // Verify that the player is created with the expected properties

@@ -561,8 +561,7 @@ public class PlaylistService {
         List<MusicFolder> musicFolders = mediaFolderService.getMusicFoldersForUser(username);
         List<MediaFile> musicFiles = mediaFileService.getStarredSongs(0, Integer.MAX_VALUE, username, musicFolders);
         setFilesInPlaylist(playlist, musicFiles);
-        Integer playlistId = playlist.getId();
-        return playlistId;
+        return playlist.getId();
     }
 
     public static class BroadcastedPlaylist extends Playlist {

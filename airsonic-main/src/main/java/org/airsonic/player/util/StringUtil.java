@@ -49,7 +49,7 @@ public final class StringUtil {
 
     private static final Pattern SPLIT_PATTERN = Pattern.compile("\"([^\"]*)\"|(\\S+)");
     private static final Pattern LOG_UNSAFE_PATTERN = Pattern.compile("[\\p{Cntrl}\\u2028\\u2029]");
-    private static final Pattern MARKUP_PATTERN = Pattern.compile("<.*?>");
+    private static final Pattern MARKUP_PATTERN = Pattern.compile("<[^>\\r\\n]*+>");
     // re2j matches in linear time, which matters for long user-supplied runs of dots
     private static final com.google.re2j.Pattern DOT_SLASH_PATTERN = com.google.re2j.Pattern.compile("\\.+/");
     private static final CharSequenceTranslator HTML_ESCAPER =

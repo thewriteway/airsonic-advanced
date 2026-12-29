@@ -79,9 +79,9 @@ public class StreamClientImpl extends AbstractStreamClient<StreamClientConfigura
      */
     static final int MAX_RESPONSE_BODY_SIZE = 2 * 1024 * 1024;
 
-    final protected StreamClientConfigurationImpl configuration;
-    final protected PoolingHttpClientConnectionManager clientConnectionManager;
-    final protected CloseableHttpClient httpClient;
+    protected final StreamClientConfigurationImpl configuration;
+    protected final PoolingHttpClientConnectionManager clientConnectionManager;
+    protected final CloseableHttpClient httpClient;
 
     public StreamClientImpl(StreamClientConfigurationImpl configuration) throws InitializationException {
         this.configuration = configuration;
@@ -278,17 +278,13 @@ public class StreamClientImpl extends AbstractStreamClient<StreamClientConfigura
                     return responseMessage;
                 }
 
-                byte data[] = HeaderUtil.readBody(entity, MAX_RESPONSE_BODY_SIZE);
-                if (data != null) {
-                    if (responseMessage.isContentTypeMissingOrText()) {
-                        LOG.debug("HTTP response message contains text entity");
-                        responseMessage.setBodyCharacters(data);
-                    } else {
-                        LOG.debug("HTTP response message contains binary entity");
-                        responseMessage.setBody(UpnpMessage.BodyType.BYTES, data);
-                    }
+                byte[] data = HeaderUtil.readBody(entity, MAX_RESPONSE_BODY_SIZE);
+                if (responseMessage.isContentTypeMissingOrText()) {
+                    LOG.debug("HTTP response message contains text entity");
+                    responseMessage.setBodyCharacters(data);
                 } else {
-                    LOG.debug("HTTP response message has no entity");
+                    LOG.debug("HTTP response message contains binary entity");
+                    responseMessage.setBody(UpnpMessage.BodyType.BYTES, data);
                 }
 
                 return responseMessage;

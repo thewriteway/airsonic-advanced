@@ -63,8 +63,8 @@ public class JAXBWriter {
 
     private final jakarta.xml.bind.JAXBContext jaxbContext;
     private final DatatypeFactory datatypeFactory;
-    private static final String restProtocolVersion = parseRESTProtocolVersion();
-    private static final String serverVersion = parseServerVersion();
+    private static final String REST_PROTOCOL_VERSION = parseRESTProtocolVersion();
+    private static final String SERVER_VERSION = parseServerVersion();
 
     private final String SERVER_TYPE = "Airsonic-Advanced";
 
@@ -122,7 +122,7 @@ public class JAXBWriter {
     }
 
     public static String getRestProtocolVersion() {
-        return restProtocolVersion;
+        return REST_PROTOCOL_VERSION;
     }
 
     private static String parseServerVersion() {
@@ -140,10 +140,10 @@ public class JAXBWriter {
     public Response createResponse(boolean ok) {
         Response response = new ObjectFactory().createResponse();
         response.setStatus(ok ? ResponseStatus.OK : ResponseStatus.FAILED);
-        response.setVersion(restProtocolVersion);
+        response.setVersion(REST_PROTOCOL_VERSION);
         response.setType(SERVER_TYPE);
         response.setOpenSubsonic(true);
-        response.setServerVersion(serverVersion);
+        response.setServerVersion(SERVER_VERSION);
         return response;
     }
 

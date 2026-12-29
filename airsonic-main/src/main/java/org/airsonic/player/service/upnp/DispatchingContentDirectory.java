@@ -20,6 +20,7 @@
 */
 package org.airsonic.player.service.upnp;
 
+import com.google.re2j.Pattern;
 import org.jupnp.support.contentdirectory.ContentDirectoryErrorCode;
 import org.jupnp.support.contentdirectory.ContentDirectoryException;
 import org.jupnp.support.model.*;
@@ -27,8 +28,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.regex.Pattern;
 
 /**
  * @author Allen Petersen
@@ -42,8 +41,11 @@ public class DispatchingContentDirectory extends CustomContentDirectory {
 
     protected static final String SEPARATOR = "-";
 
-    private static final Pattern UPNP_CLASS_CRITERION = Pattern.compile("^.*upnp:class\\s+[\\S]+\\s+\"([\\S]*)\".*$");
-    private static final Pattern TITLE_CRITERION = Pattern.compile("^.*dc:title\\s+[\\S]+\\s+\"([\\S]*)\".*$");
+    // re2j matches in linear time, which matters because the criteria come from other devices on the network
+    private static final Pattern UPNP_CLASS_CRITERION = Pattern.compile("^.*upnp:class\\s+\\S+\\s+\"(\\S*)\".*\\n?$");
+    // the title may hold spaces, and quotes and backslashes escaped with a backslash
+    private static final Pattern TITLE_CRITERION = Pattern.compile("^.*dc:title\\s+\\S+\\s+\"((?:[^\"\\\\]|\\\\.)*)\".*\\n?$");
+    private static final Pattern ESCAPED_CHARACTER = Pattern.compile("\\\\([\"\\\\])");
 
     @Autowired
     private UpnpProcessorRouter router;
@@ -101,7 +103,7 @@ public class DispatchingContentDirectory extends CustomContentDirectory {
         // i don't see a parser for upnp search criteria anywhere, so this will
         // have to do
         String upnpClass = UPNP_CLASS_CRITERION.matcher(searchCriteria).replaceAll("$1");
-        String titleSearch = TITLE_CRITERION.matcher(searchCriteria).replaceAll("$1");
+        String titleSearch = ESCAPED_CHARACTER.matcher(TITLE_CRITERION.matcher(searchCriteria).replaceAll("$1")).replaceAll("$1");
         BrowseResult returnValue = null;
         if ("object.container.person.musicArtist".equalsIgnoreCase(upnpClass)) {
             returnValue = router.getArtistProcessor().searchByName(titleSearch, firstResult, maxResults, orderBy);

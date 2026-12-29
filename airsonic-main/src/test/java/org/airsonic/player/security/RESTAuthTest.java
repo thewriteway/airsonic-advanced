@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @SpringBootTest
 @EnableConfigurationProperties({AirsonicHomeConfig.class})
-public class RESTAuthTest {
+class RESTAuthTest {
 
     private static final String USERNAME = "admin";
     private static final String PASSWORD = "admin";
@@ -43,7 +43,7 @@ public class RESTAuthTest {
     private SecurityService securityService;
 
     @BeforeAll
-    public static void beforeAll() {
+    static void beforeAll() {
         System.setProperty("airsonic.home", tempDir.toString());
     }
 
@@ -52,14 +52,14 @@ public class RESTAuthTest {
      * so give it the well-known test password these tests authenticate with.
      */
     @BeforeEach
-    public void ensureTestAdminCredential() {
+    void ensureTestAdminCredential() {
         if (!securityService.checkDefaultAdminCredsPresent()) {
             securityService.recoverCredential(USERNAME, PASSWORD, "Test admin credential");
         }
     }
 
     @Test
-    public void testRequestParamAuthSuccess() throws Exception {
+    void testRequestParamAuthSuccess() throws Exception {
         mvc.perform(get("/rest/getArtists")
                 .param("v", API_VERSION)
                 .param("f", "json")
@@ -73,7 +73,7 @@ public class RESTAuthTest {
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    public void testFailedCallIsLoggedWithAuthenticatedUser(CapturedOutput output) throws Exception {
+    void testFailedCallIsLoggedWithAuthenticatedUser(CapturedOutput output) throws Exception {
         // authenticated, but the required id is missing: a Subsonic error the logging filter reports
         mvc.perform(get("/rest/getAlbum")
                 .param("v", "1.15.0")
@@ -91,7 +91,7 @@ public class RESTAuthTest {
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    public void testFailedLoginIsNotLogged(CapturedOutput output) throws Exception {
+    void testFailedLoginIsNotLogged(CapturedOutput output) throws Exception {
         mvc.perform(get("/rest/ping")
                 .param("v", "1.15.0")
                 .param("f", "json")
@@ -105,7 +105,7 @@ public class RESTAuthTest {
     }
 
     @Test
-    public void testNewerMinorClientVersionIsAccepted() throws Exception {
+    void testNewerMinorClientVersionIsAccepted() throws Exception {
         mvc.perform(get("/rest/ping")
                 .param("v", "1.16.1")
                 .param("f", "json")
@@ -117,7 +117,7 @@ public class RESTAuthTest {
     }
 
     @Test
-    public void testNewerMajorClientVersionIsRejected() throws Exception {
+    void testNewerMajorClientVersionIsRejected() throws Exception {
         mvc.perform(get("/rest/ping")
                 .param("v", "2.0.0")
                 .param("f", "json")
@@ -129,7 +129,7 @@ public class RESTAuthTest {
     }
 
     @Test
-    public void testOlderMajorClientVersionIsRejected() throws Exception {
+    void testOlderMajorClientVersionIsRejected() throws Exception {
         mvc.perform(get("/rest/ping")
                 .param("v", "0.9.0")
                 .param("f", "json")
@@ -141,7 +141,7 @@ public class RESTAuthTest {
     }
 
     @Test
-    public void testRequestParamAuthFailure() throws Exception {
+    void testRequestParamAuthFailure() throws Exception {
         mvc.perform(get("/rest/getArtists")
                 .param("v", API_VERSION)
                 .param("c", "test")
@@ -153,7 +153,7 @@ public class RESTAuthTest {
     }
 
     @Test
-    public void testBasicAuthSuccess() throws Exception {
+    void testBasicAuthSuccess() throws Exception {
         mvc.perform(get("/rest/getArtists")
                 .param("v", API_VERSION)
                 .param("c", "test")
@@ -165,7 +165,7 @@ public class RESTAuthTest {
     }
 
     @Test
-    public void testBasicAuthFailure() throws Exception {
+    void testBasicAuthFailure() throws Exception {
         mvc.perform(get("/rest/getArtists")
                 .param("v", API_VERSION)
                 .param("c", "test")

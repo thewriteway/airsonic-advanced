@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GitHubReleaseTest {
 
     @Test
-    public void testObjectMapper() {
+    void testObjectMapper() {
         // same configuration as VersionService
         ObjectMapper objectMapper = JsonMapper.builder().build();
         String json = """

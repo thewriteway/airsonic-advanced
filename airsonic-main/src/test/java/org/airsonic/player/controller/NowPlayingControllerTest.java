@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Spring Boot 4 no longer initializes plain @Mock fields in Spring tests
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class NowPlayingControllerTest {
+class NowPlayingControllerTest {
 
     @Autowired
     private MockMvc mvc;
@@ -69,13 +69,13 @@ public class NowPlayingControllerTest {
     private static Path tempDir;
 
     @BeforeAll
-    public static void setup() {
+    static void setup() {
         System.setProperty("airsonic.home", tempDir.toString());
     }
 
     @Test
     @WithMockUser(username = TEST_USER, password = TEST_PASSWORD)
-    public void testNowPlayingStatusShouldReturnCorrectView() throws Exception {
+    void testNowPlayingStatusShouldReturnCorrectView() throws Exception {
         UUID id = UUID.randomUUID();
         Player player = new Player();
         player.setId(10);
@@ -127,7 +127,7 @@ public class NowPlayingControllerTest {
 
     @Test
     @WithAnonymousUser
-    public void testNowPlayingStatusShouldReturnUnauthorizedForAnonymousUser() throws Exception {
+    void testNowPlayingStatusShouldReturnUnauthorizedForAnonymousUser() throws Exception {
         UUID id = UUID.randomUUID();
         mvc.perform(get("/nowPlaying/status").param("id", id.toString()))
                 .andExpect(status().isUnauthorized());
@@ -135,14 +135,14 @@ public class NowPlayingControllerTest {
 
     @Test
     @WithMockUser(username = TEST_USER, password = TEST_PASSWORD)
-    public void testNowPlayingStatusWithoutIdShouldReturnBadRequest() throws Exception {
+    void testNowPlayingStatusWithoutIdShouldReturnBadRequest() throws Exception {
         mvc.perform(get("/nowPlaying/status"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     @WithMockUser(username = TEST_USER, password = TEST_PASSWORD)
-    public void testNowPlayingStatusWithNonUUIDIdShouldReturnBadRequest() throws Exception {
+    void testNowPlayingStatusWithNonUUIDIdShouldReturnBadRequest() throws Exception {
         mvc.perform(get("/nowPlaying/status").param("id", "invalid-uuid"))
                 .andExpect(status().isBadRequest());
     }

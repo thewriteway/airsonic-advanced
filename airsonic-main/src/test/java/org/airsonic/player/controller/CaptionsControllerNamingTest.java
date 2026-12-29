@@ -25,17 +25,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * A folder of several videos holds the subtitles of each; a video only gets those named after it.
  */
-public class CaptionsControllerNamingTest {
+class CaptionsControllerNamingTest {
 
     @Test
-    public void subtitlesNamedAfterTheVideoBelongToIt() {
+    void subtitlesNamedAfterTheVideoBelongToIt() {
         assertThat(CaptionsController.isNamedAfter(Paths.get("movies", "Movie A.srt"), "Movie A")).isTrue();
         assertThat(CaptionsController.isNamedAfter(Paths.get("movies", "Movie A.en.srt"), "Movie A")).isTrue();
         assertThat(CaptionsController.isNamedAfter(Paths.get("movies", "Subs", "movie a.fr.forced.vtt"), "Movie A")).isTrue();
     }
 
     @Test
-    public void otherSubtitlesDoNotBelongToIt() {
+    void otherSubtitlesDoNotBelongToIt() {
         assertThat(CaptionsController.isNamedAfter(Paths.get("movies", "Movie B.srt"), "Movie A")).isFalse();
         // a longer title that starts with the same words is another video
         assertThat(CaptionsController.isNamedAfter(Paths.get("movies", "Movie A 2.srt"), "Movie A")).isFalse();

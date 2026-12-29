@@ -69,7 +69,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-public class AlbumApiTest {
+class AlbumApiTest {
 
     private static final String AIRSONIC_USER = "admin";
     private static final String AIRSONIC_PASSWORD = "admin";
@@ -107,7 +107,7 @@ public class AlbumApiTest {
     private SecurityService securityService;
 
     @BeforeAll
-    public static void beforeAll() {
+    static void beforeAll() {
         System.setProperty("airsonic.home", tempAirsonicHome.toString());
     }
 
@@ -116,7 +116,7 @@ public class AlbumApiTest {
      * so give it the well-known test password these tests authenticate with.
      */
     @BeforeEach
-    public void ensureTestAdminCredential() {
+    void ensureTestAdminCredential() {
         if (!securityService.checkDefaultAdminCredsPresent()) {
             securityService.recoverCredential(AIRSONIC_USER, AIRSONIC_PASSWORD, "Test admin credential");
         }
@@ -157,10 +157,10 @@ public class AlbumApiTest {
         // Arrange: Insert a test album and song into the database or mock the services if possible.
         int testAlbumId = 1; // Replace with actual test data setup if needed
 
-        when(albumService.getAlbum(eq(testAlbumId)))
+        when(albumService.getAlbum(testAlbumId))
             .thenReturn(testAlbum);
 
-        when(mediaFileService.getSongsForAlbum(eq("Test Artist"), eq("Test Album")))
+        when(mediaFileService.getSongsForAlbum("Test Artist", "Test Album"))
             .thenReturn(List.of(testSong));
 
         AlbumWithSongsID3 testAlbumWithSongs = TestApiUtil.createTestAlbumWithSongsID3Full(testAlbumId);
@@ -211,10 +211,10 @@ public class AlbumApiTest {
     void getAlbum_validIdWithNoSongs_returnsAlbumWithoutSongs(String endpoint) throws Exception {
         int testAlbumId = 2; // Replace with actual test data setup if needed
 
-        when(albumService.getAlbum(eq(testAlbumId)))
+        when(albumService.getAlbum(testAlbumId))
             .thenReturn(testAlbum);
 
-        when(mediaFileService.getSongsForAlbum(eq("Test Artist"), eq("Test Album")))
+        when(mediaFileService.getSongsForAlbum("Test Artist", "Test Album"))
             .thenReturn(List.of()); // No songs for this album
 
         AlbumWithSongsID3 testAlbumWithSongs = TestApiUtil.createTestAlbumWithSongsID3Minimum(testAlbumId);
@@ -250,7 +250,7 @@ public class AlbumApiTest {
     void getAlbum_invalidId_returnsNotFound(String endpoint) throws Exception {
         int invalidAlbumId = 999999;
 
-        when(albumService.getAlbum(eq(invalidAlbumId)))
+        when(albumService.getAlbum(invalidAlbumId))
             .thenReturn(null);
 
         mvc.perform(get(endpoint)
@@ -335,7 +335,7 @@ public class AlbumApiTest {
         album.setId(1);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(ratingService.getHighestRatedAlbums(eq(0), eq(10), eq(List.of(testFolder))))
+        when(ratingService.getHighestRatedAlbums(0, 10, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -369,7 +369,7 @@ public class AlbumApiTest {
     void getAlbumList_recentType_returnsAlbumList(String endpoint) throws Exception {
         MediaFile album = new MediaFile();
         album.setId(2);
-        when(mediaFileService.getMostRecentlyPlayedAlbums(eq(0), eq(10), eq(List.of(testFolder))))
+        when(mediaFileService.getMostRecentlyPlayedAlbums(0, 10, List.of(testFolder)))
             .thenReturn(List.of(album));
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
@@ -405,7 +405,7 @@ public class AlbumApiTest {
     void getAlbumList_frequentType_returnsAlbumList(String endpoint) throws Exception {
         MediaFile album = new MediaFile();
         album.setId(3);
-        when(mediaFileService.getMostFrequentlyPlayedAlbums(eq(0), eq(10), eq(List.of(testFolder))))
+        when(mediaFileService.getMostFrequentlyPlayedAlbums(0, 10, List.of(testFolder)))
             .thenReturn(List.of(album));
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
@@ -442,7 +442,7 @@ public class AlbumApiTest {
         album.setId(4);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(mediaFileService.getNewestAlbums(eq(0), eq(10), eq(List.of(testFolder))))
+        when(mediaFileService.getNewestAlbums(0, 10, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -477,7 +477,7 @@ public class AlbumApiTest {
         album.setId(5);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(mediaFileService.getStarredAlbums(eq(0), eq(10), eq(AIRSONIC_USER), eq(List.of(testFolder))))
+        when(mediaFileService.getStarredAlbums(0, 10, AIRSONIC_USER, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -512,7 +512,7 @@ public class AlbumApiTest {
         album.setId(6);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(mediaFileService.getAlphabeticalAlbums(eq(0), eq(10), eq(true), eq(List.of(testFolder))))
+        when(mediaFileService.getAlphabeticalAlbums(0, 10, true, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -547,7 +547,7 @@ public class AlbumApiTest {
         album.setId(7);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(mediaFileService.getAlphabeticalAlbums(eq(0), eq(10), eq(false), eq(List.of(testFolder))))
+        when(mediaFileService.getAlphabeticalAlbums(0, 10, false, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -583,7 +583,7 @@ public class AlbumApiTest {
         String genre = "Rock";
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(mediaFileService.getAlbumsByGenre(eq(0), eq(10), eq(genre), eq(List.of(testFolder))))
+        when(mediaFileService.getAlbumsByGenre(0, 10, genre, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -621,7 +621,7 @@ public class AlbumApiTest {
         int toYear = 2010;
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(mediaFileService.getAlbumsByYear(eq(0), eq(10), eq(fromYear), eq(toYear), eq(List.of(testFolder))))
+        when(mediaFileService.getAlbumsByYear(0, 10, fromYear, toYear, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -658,7 +658,7 @@ public class AlbumApiTest {
         album.setId(10);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(searchService.getRandomAlbums(eq(10), eq(List.of(testFolder))))
+        when(searchService.getRandomAlbums(10, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -728,7 +728,7 @@ public class AlbumApiTest {
         album.setId(11);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(mediaFileService.getMostFrequentlyPlayedAlbums(eq(0), eq(500), eq(List.of(testFolder))))
+        when(mediaFileService.getMostFrequentlyPlayedAlbums(0, 500, List.of(testFolder)))
             .thenReturn(List.of(album));
         Child albumChild = TestApiUtil.createTestDirectoryChild();
         when(jaxbContentService.createJaxbChildren(any(), eq(List.of(album)), eq(AIRSONIC_USER)))
@@ -769,10 +769,10 @@ public class AlbumApiTest {
         album.setId(2);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getMostFrequentlyPlayedAlbums(eq(0), eq(10), eq(List.of(testFolder))))
+        when(albumService.getMostFrequentlyPlayedAlbums(0, 10, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -804,10 +804,10 @@ public class AlbumApiTest {
         album.setId(3);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getMostResentlyPlayedAlbums(eq(0), eq(10), eq(List.of(testFolder))))
+        when(albumService.getMostResentlyPlayedAlbums(0, 10, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -839,10 +839,10 @@ public class AlbumApiTest {
         album.setId(4);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getRecentlyAddedAlbums(eq(0), eq(10), eq(List.of(testFolder))))
+        when(albumService.getRecentlyAddedAlbums(0, 10, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -874,10 +874,10 @@ public class AlbumApiTest {
         album.setId(5);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getAlphabeticalAlbums(eq(0), eq(10), eq(true), eq(false), eq(List.of(testFolder))))
+        when(albumService.getAlphabeticalAlbums(0, 10, true, false, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -909,10 +909,10 @@ public class AlbumApiTest {
         album.setId(6);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getAlphabeticalAlbums(eq(0), eq(10), eq(false), eq(false), eq(List.of(testFolder))))
+        when(albumService.getAlphabeticalAlbums(0, 10, false, false, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -945,10 +945,10 @@ public class AlbumApiTest {
         String genre = "Jazz";
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getAlbumsByGenre(eq(0), eq(10), eq(genre), eq(List.of(testFolder))))
+        when(albumService.getAlbumsByGenre(0, 10, genre, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -983,10 +983,10 @@ public class AlbumApiTest {
         int toYear = 2000;
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getAlbumsByYear(eq(0), eq(10), eq(fromYear), eq(toYear), eq(List.of(testFolder))))
+        when(albumService.getAlbumsByYear(0, 10, fromYear, toYear, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -1020,10 +1020,10 @@ public class AlbumApiTest {
         album.setId(9);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getStarredAlbums(eq(0), eq(10), eq(AIRSONIC_USER), eq(List.of(testFolder))))
+        when(albumService.getStarredAlbums(0, 10, AIRSONIC_USER, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -1055,10 +1055,10 @@ public class AlbumApiTest {
         album.setId(10);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(searchService.getRandomAlbumsId3(eq(10), eq(List.of(testFolder))))
+        when(searchService.getRandomAlbumsId3(10, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)
@@ -1125,10 +1125,10 @@ public class AlbumApiTest {
         album.setId(11);
         when(musicFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER), any()))
             .thenReturn(List.of(testFolder));
-        when(albumService.getMostFrequentlyPlayedAlbums(eq(0), eq(500), eq(List.of(testFolder))))
+        when(albumService.getMostFrequentlyPlayedAlbums(0, 500, List.of(testFolder)))
             .thenReturn(List.of(album));
         AlbumID3 testJaxbAlbum = TestApiUtil.createTestAlbumID3();
-        when(jaxbContentService.createJaxbAlbums(eq(List.of(album)), eq(AIRSONIC_USER)))
+        when(jaxbContentService.createJaxbAlbums(List.of(album), AIRSONIC_USER))
             .thenReturn(List.of(testJaxbAlbum));
 
         String response = mvc.perform(get(endpoint)

@@ -17,6 +17,7 @@ import org.springframework.security.crypto.keygen.KeyGenerators;
 import org.springframework.security.crypto.password.*;
 import org.springframework.security.crypto.scrypt.SCryptPasswordEncoder;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -32,21 +33,26 @@ public class PasswordEncoderConfig {
     @Autowired
     private SettingsService settingsService;
 
-    public static final Map<String, PasswordEncoder> ENCODERS = new HashMap<>(Map.of(
+    private static final String AES_GCM_ENCODER = "encrypted-AES-GCM";
+
+    private static final Map<String, PasswordEncoder> CONFIGURED_ENCODERS = new HashMap<>(Map.of(
             "bcrypt", new BCryptPasswordEncoder(),
             "pbkdf2", Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8(),
             "scrypt", SCryptPasswordEncoder.defaultsForSpringSecurity_v5_8(),
             "argon2", Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8(),
 
             // AES-GCM encrypted encoder (secure two-way encryption when needed)
-            "encrypted-AES-GCM", new AesGcmPasswordEncoder(), // placeholder (real instance created below)
-            "encrypted-AES-GCM" + SALT_TOKEN_MECHANISM_SPECIALIZATION,
+            AES_GCM_ENCODER, new AesGcmPasswordEncoder(), // placeholder (real instance created below)
+            AES_GCM_ENCODER + SALT_TOKEN_MECHANISM_SPECIALIZATION,
                     new SaltedTokenPasswordEncoder(new AesGcmPasswordEncoder()))); // placeholder (real instance created below)
+
+    /** Read-only view of the encoders by their id. */
+    public static final Map<String, PasswordEncoder> ENCODERS = Collections.unmodifiableMap(CONFIGURED_ENCODERS);
 
     public static final Set<String> NONLEGACY_ENCODERS = ENCODERS.keySet().stream()
             .filter(e -> !Strings.CS.containsAny(e, "legacy", SALT_TOKEN_MECHANISM_SPECIALIZATION))
             .collect(Collectors.toSet());
-    public static final Set<String> DECODABLE_ENCODERS = Set.of("encrypted-AES-GCM");
+    public static final Set<String> DECODABLE_ENCODERS = Set.of(AES_GCM_ENCODER);
     public static final Set<String> NONLEGACY_DECODABLE_ENCODERS = SetUtils.intersection(DECODABLE_ENCODERS,
             NONLEGACY_ENCODERS);
     public static final Set<String> NONLEGACY_NONDECODABLE_ENCODERS = SetUtils.difference(NONLEGACY_ENCODERS,
@@ -80,8 +86,8 @@ public class PasswordEncoderConfig {
         }
 
         AesGcmPasswordEncoder encoder = new AesGcmPasswordEncoder(encryptionKeyPass, encryptionKeySalt);
-        ENCODERS.put("encrypted-AES-GCM", encoder);
-        ENCODERS.put("encrypted-AES-GCM" + SALT_TOKEN_MECHANISM_SPECIALIZATION,
+        CONFIGURED_ENCODERS.put(AES_GCM_ENCODER, encoder);
+        CONFIGURED_ENCODERS.put(AES_GCM_ENCODER + SALT_TOKEN_MECHANISM_SPECIALIZATION,
                 new SaltedTokenPasswordEncoder(encoder));
 
         // Force the use of argon2 as the default encoder

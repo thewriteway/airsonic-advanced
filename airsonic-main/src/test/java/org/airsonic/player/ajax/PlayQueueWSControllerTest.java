@@ -48,7 +48,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class PlayQueueWSControllerTest {
+class PlayQueueWSControllerTest {
 
     @Mock
     private PlayerService playerService;
@@ -80,7 +80,7 @@ public class PlayQueueWSControllerTest {
     // The player must be resolved under the STOMP session's principal, not a
     // SecurityContext lookup that is structurally null on STOMP threads
     @Test
-    public void handlerResolvesPlayerUnderPrincipalName() throws Exception {
+    void handlerResolvesPlayerUnderPrincipalName() throws Exception {
         Player player = new Player();
         player.setId(5);
         when(playerService.getPlayer(any(), isNull(), eq(5), any(), any(), eq(true), eq(false), eq(true)))
@@ -96,7 +96,7 @@ public class PlayQueueWSControllerTest {
     }
 
     @Test
-    public void handlerWithoutPrincipalMintsNoPlayerAndNoOps() throws Exception {
+    void handlerWithoutPrincipalMintsNoPlayerAndNoOps() throws Exception {
         assertNull(controller.getPlayQueue(5, headers(null)));
         controller.start(5, headers(null));
 

@@ -10,6 +10,14 @@
             function updateTableVisibility(table) {
                 $('#right' + table).toggle($('#right' + table + 'Table').find('tr').length > 0);
             }
+            function removeStatus(status, table) {
+                const tableRoot = document.getElementById('right' + table + 'Table');
+                if (!tableRoot) {
+                    return;
+                }
+                tableRoot.querySelectorAll('.playstatus-' + status.transferId + '.mediafile-' + status.mediaFileId).forEach(el => el.remove());
+                updateTableVisibility(table);
+            }
 
             Page.define("right", function (page) {
                 var nowPlayingStatusUrl = /*[[@{/nowPlaying/status}]]*/ "/nowPlaying/status";
@@ -46,15 +54,6 @@
 
                     tableRoot.querySelectorAll('.playstatus-' + status.transferId).forEach(el => el.remove());
                     tableRoot.append(tpl.content);
-                    updateTableVisibility(table);
-                }
-
-                function removeStatus(status, table) {
-                    const tableRoot = document.getElementById('right' + table + 'Table');
-                    if (!tableRoot) {
-                        return;
-                    }
-                    tableRoot.querySelectorAll('.playstatus-' + status.transferId + '.mediafile-' + status.mediaFileId).forEach(el => el.remove());
                     updateTableVisibility(table);
                 }
 

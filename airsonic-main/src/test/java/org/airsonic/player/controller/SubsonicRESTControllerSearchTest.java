@@ -62,7 +62,7 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class SubsonicRESTControllerSearchTest {
+class SubsonicRESTControllerSearchTest {
 
     @Mock
     private SearchService searchService;
@@ -95,7 +95,7 @@ public class SubsonicRESTControllerSearchTest {
     private final List<int[]> songArgs = new ArrayList<>();
 
     @BeforeEach
-    public void setUp() throws Exception {
+    void setUp() throws Exception {
         when(securityService.getCurrentUsername(any())).thenReturn("alice");
         when(playerService.getPlayersForUserAndClientId(any(), any())).thenReturn(List.of(new Player()));
         when(playerService.getPlayer(any(), any(), anyString())).thenReturn(new Player());
@@ -129,7 +129,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void searchClampsAbusiveCountAndOffset() throws Exception {
+    void searchClampsAbusiveCountAndOffset() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("count", String.valueOf(Integer.MAX_VALUE));
         request.setParameter("offset", String.valueOf(Integer.MAX_VALUE));
@@ -141,7 +141,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void search2ClampsAllThreeCountParams() throws Exception {
+    void search2ClampsAllThreeCountParams() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("artistCount", String.valueOf(Integer.MAX_VALUE));
         request.setParameter("albumCount", String.valueOf(Integer.MAX_VALUE));
@@ -150,12 +150,12 @@ public class SubsonicRESTControllerSearchTest {
         controller.search2(request, new MockHttpServletResponse());
 
         // artist, album, song: each clamped to 500
-        assertThat(searchArgs).hasSize(3);
-        assertThat(searchArgs).allSatisfy(a -> assertThat(a[0]).isEqualTo(500));
+        assertThat(searchArgs).hasSize(3)
+                .allSatisfy(a -> assertThat(a[0]).isEqualTo(500));
     }
 
     @Test
-    public void search3ClampsAllThreeCountParams() throws Exception {
+    void search3ClampsAllThreeCountParams() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("artistCount", String.valueOf(Integer.MAX_VALUE));
         request.setParameter("albumCount", String.valueOf(Integer.MAX_VALUE));
@@ -163,12 +163,12 @@ public class SubsonicRESTControllerSearchTest {
 
         controller.search3(request, new MockHttpServletResponse());
 
-        assertThat(searchArgs).hasSize(3);
-        assertThat(searchArgs).allSatisfy(a -> assertThat(a[0]).isEqualTo(500));
+        assertThat(searchArgs).hasSize(3)
+                .allSatisfy(a -> assertThat(a[0]).isEqualTo(500));
     }
 
     @Test
-    public void searchClampsAbusiveOffsetEvenWithSmallCount() throws Exception {
+    void searchClampsAbusiveOffsetEvenWithSmallCount() throws Exception {
         // the offset is added to count at the allocation point, so an abusive offset alone (which
         // would overflow offset + count to a negative) is clamped independently
         MockHttpServletRequest request = req();
@@ -181,7 +181,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void searchClampsNegativeCountAndOffsetToZero() throws Exception {
+    void searchClampsNegativeCountAndOffsetToZero() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("count", "-5");
         request.setParameter("offset", "-100");
@@ -192,7 +192,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void searchPassesLegitimateCountThroughUnchanged() throws Exception {
+    void searchPassesLegitimateCountThroughUnchanged() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("count", "100");
         request.setParameter("offset", "40");
@@ -203,18 +203,18 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void clampSearchCountBoundsToZeroAndMax() {
+    void clampSearchCountBoundsToZeroAndMax() {
         assertThat(SubsonicRESTController.clampSearchCount(Integer.MAX_VALUE)).isEqualTo(500);
         assertThat(SubsonicRESTController.clampSearchCount(501)).isEqualTo(500);
         assertThat(SubsonicRESTController.clampSearchCount(500)).isEqualTo(500);
         assertThat(SubsonicRESTController.clampSearchCount(100)).isEqualTo(100);
-        assertThat(SubsonicRESTController.clampSearchCount(0)).isEqualTo(0);
-        assertThat(SubsonicRESTController.clampSearchCount(-1)).isEqualTo(0);
-        assertThat(SubsonicRESTController.clampSearchCount(Integer.MIN_VALUE)).isEqualTo(0);
+        assertThat(SubsonicRESTController.clampSearchCount(0)).isZero();
+        assertThat(SubsonicRESTController.clampSearchCount(-1)).isZero();
+        assertThat(SubsonicRESTController.clampSearchCount(Integer.MIN_VALUE)).isZero();
     }
 
     @Test
-    public void search3EmptyQueryPassesDeepOffsetsToDatabaseEnumeration() throws Exception {
+    void search3EmptyQueryPassesDeepOffsetsToDatabaseEnumeration() throws Exception {
         // the empty-query branch enumerates the database (SQL OFFSET), where a deep offset is
         // legitimate pagination, not a Lucene allocation
         MockHttpServletRequest request = req();
@@ -230,7 +230,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void search3EmptyQueryAcceptsMaximumOffset() throws Exception {
+    void search3EmptyQueryAcceptsMaximumOffset() throws Exception {
         // OffsetBasedPageRequest stores the offset as a long and does no int arithmetic on it
         MockHttpServletRequest request = req();
         request.setParameter("query", "\"\"");
@@ -244,7 +244,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void search3EmptyQueryFloorsNegativeOffsetToZero() throws Exception {
+    void search3EmptyQueryFloorsNegativeOffsetToZero() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("query", "\"\"");
         setAllCountsAndOffsets(request, "500", "-100");
@@ -257,7 +257,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void search3WithQueryStillClampsOffset() throws Exception {
+    void search3WithQueryStillClampsOffset() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("artistCount", "500");
         request.setParameter("artistOffset", "2000");
@@ -272,7 +272,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void search3EmptyQueryStopsAtApiListLimits() throws Exception {
+    void search3EmptyQueryStopsAtApiListLimits() throws Exception {
         when(settingsService.getRestArtistLimit()).thenReturn(1000);
         when(settingsService.getRestAlbumLimit()).thenReturn(1200);
         MockHttpServletRequest request = req();
@@ -296,7 +296,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void search3WithQueryIgnoresApiListLimits() throws Exception {
+    void search3WithQueryIgnoresApiListLimits() throws Exception {
         when(settingsService.getRestArtistLimit()).thenReturn(10);
         when(settingsService.getRestAlbumLimit()).thenReturn(10);
         MockHttpServletRequest request = req();
@@ -308,7 +308,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void getAlbumList2StopsAtAlbumLimit() throws Exception {
+    void getAlbumList2StopsAtAlbumLimit() throws Exception {
         when(settingsService.getRestAlbumLimit()).thenReturn(1200);
         MockHttpServletRequest request = req();
         request.setParameter("type", "alphabeticalByName");
@@ -326,7 +326,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void getAlbumListStopsAtAlbumLimit() throws Exception {
+    void getAlbumListStopsAtAlbumLimit() throws Exception {
         when(settingsService.getRestAlbumLimit()).thenReturn(1200);
         MockHttpServletRequest request = req();
         request.setParameter("type", "newest");
@@ -342,7 +342,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void limitIndexKeepsFirstArtistsAndDropsEmptyLetters() {
+    void limitIndexKeepsFirstArtistsAndDropsEmptyLetters() {
         TreeMap<String, List<String>> index = new TreeMap<>(Map.of(
                 "A", List.of("a1", "a2"), "B", List.of("b1", "b2"), "C", List.of("c1")));
 
@@ -354,7 +354,7 @@ public class SubsonicRESTControllerSearchTest {
     }
 
     @Test
-    public void limitPageSizeEndsPagesAtTheLimit() {
+    void limitPageSizeEndsPagesAtTheLimit() {
         assertThat(SubsonicRESTController.limitPageSize(0, 500, 0)).isEqualTo(500);
         assertThat(SubsonicRESTController.limitPageSize(4800, 500, 5000)).isEqualTo(200);
         assertThat(SubsonicRESTController.limitPageSize(5000, 500, 5000)).isZero();

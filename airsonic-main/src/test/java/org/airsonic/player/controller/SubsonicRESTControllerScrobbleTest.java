@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class SubsonicRESTControllerScrobbleTest {
+class SubsonicRESTControllerScrobbleTest {
 
     @Mock
     private SecurityService securityService;
@@ -70,7 +70,7 @@ public class SubsonicRESTControllerScrobbleTest {
     private final MediaFile file = new MediaFile();
 
     @BeforeEach
-    public void setUp() throws Exception {
+    void setUp() throws Exception {
         player.setUsername("alice");
         when(securityService.getCurrentUsername(any())).thenReturn("alice");
         when(playerService.getPlayer(any(), any(), anyString())).thenReturn(player);
@@ -86,7 +86,7 @@ public class SubsonicRESTControllerScrobbleTest {
     }
 
     @Test
-    public void nowPlayingNotificationIsNotAPlay() throws Exception {
+    void nowPlayingNotificationIsNotAPlay() throws Exception {
         MockHttpServletRequest request = req();
         request.setParameter("submission", "false");
 
@@ -97,7 +97,7 @@ public class SubsonicRESTControllerScrobbleTest {
     }
 
     @Test
-    public void submissionIsAPlay() throws Exception {
+    void submissionIsAPlay() throws Exception {
         controller.scrobble(req(), new MockHttpServletResponse());
 
         verify(mediaFileService).incrementPlayCount(player, file);
@@ -105,7 +105,7 @@ public class SubsonicRESTControllerScrobbleTest {
     }
 
     @Test
-    public void createBookmarkSavesTheExactPosition() throws Exception {
+    void createBookmarkSavesTheExactPosition() throws Exception {
         when(securityService.isFolderAccessAllowed(file, "alice")).thenReturn(true);
         when(bookmarkService.createBookmark(anyString(), anyInt(), anyLong(), any())).thenReturn(true);
         MockHttpServletRequest request = req();
@@ -118,7 +118,7 @@ public class SubsonicRESTControllerScrobbleTest {
     }
 
     @Test
-    public void createBookmarkRefusesInaccessibleFiles() throws Exception {
+    void createBookmarkRefusesInaccessibleFiles() throws Exception {
         when(securityService.isFolderAccessAllowed(file, "alice")).thenReturn(false);
         MockHttpServletRequest request = req();
         request.setParameter("position", "60000");

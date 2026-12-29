@@ -64,6 +64,9 @@ import static java.util.stream.Collectors.toList;
 public class MusicFolderSettingsController {
 
     private static final Logger LOG = LoggerFactory.getLogger(MusicFolderSettingsController.class);
+    private static final String REDIRECT_TO_SETTINGS = "redirect:musicFolderSettings.view";
+    private static final String SETTINGS_TOAST = "settings_toast";
+    private static final String SETTINGS_RELOAD = "settings_reload";
 
     @Autowired
     private SettingsService settingsService;
@@ -133,7 +136,7 @@ public class MusicFolderSettingsController {
         } else {
             coverArtService.startMissingImageCheck();
         }
-        return "redirect:musicFolderSettings.view";
+        return REDIRECT_TO_SETTINGS;
     }
 
     @PostMapping(params = "migrate")
@@ -142,16 +145,17 @@ public class MusicFolderSettingsController {
                              RedirectAttributes redirectAttributes) {
         if (mediaScannerService.isScanning()) {
             LOG.warn("Not migrating music folder roots: a media library scan is in progress. Wait for it to finish and try again.");
-            redirectAttributes.addFlashAttribute("settings_toast", false);
-            redirectAttributes.addFlashAttribute("settings_reload", false);
-            return "redirect:musicFolderSettings.view";
+            redirectAttributes.addFlashAttribute(SETTINGS_TOAST, false);
+            redirectAttributes.addFlashAttribute(SETTINGS_RELOAD, false);
+            return REDIRECT_TO_SETTINGS;
         }
         boolean success;
         try {
             int migrated = mediaFolderService.migrateRootPath(migrateOld, migrateNew);
             success = migrated > 0;
             if (migrated == 0) {
-                LOG.warn("No music folders matched root {} for migration", StringUtil.sanitizeForLog(migrateOld));
+                String safeMigrateOld = StringUtil.sanitizeForLog(migrateOld);
+                LOG.warn("No music folders matched root {} for migration", safeMigrateOld);
             } else {
                 LOG.info("Music folder migration finished, starting media library scan");
                 mediaFolderService.clearMusicFolderCache();
@@ -161,9 +165,9 @@ public class MusicFolderSettingsController {
             LOG.warn("Could not migrate music folder roots {} -> {}", StringUtil.sanitizeForLog(migrateOld), StringUtil.sanitizeForLog(migrateNew), e);
             success = false;
         }
-        redirectAttributes.addFlashAttribute("settings_toast", success);
-        redirectAttributes.addFlashAttribute("settings_reload", success);
-        return "redirect:musicFolderSettings.view";
+        redirectAttributes.addFlashAttribute(SETTINGS_TOAST, success);
+        redirectAttributes.addFlashAttribute(SETTINGS_RELOAD, success);
+        return REDIRECT_TO_SETTINGS;
     }
 
     private void expunge() {
@@ -260,11 +264,11 @@ public class MusicFolderSettingsController {
         settingsService.setClearFullScanSettingAfterScan(!command.getFullScan() ? command.getFullScan() : command.getClearFullScanSettingAfterScan());
         settingsService.save();
 
-        redirectAttributes.addFlashAttribute("settings_toast", success);
-        redirectAttributes.addFlashAttribute("settings_reload", success);
+        redirectAttributes.addFlashAttribute(SETTINGS_TOAST, success);
+        redirectAttributes.addFlashAttribute(SETTINGS_RELOAD, success);
 
         mediaScannerService.schedule();
-        return "redirect:musicFolderSettings.view";
+        return REDIRECT_TO_SETTINGS;
     }
 
 }

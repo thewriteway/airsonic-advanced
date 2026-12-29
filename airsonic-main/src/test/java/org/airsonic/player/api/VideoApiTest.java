@@ -62,7 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-public class VideoApiTest {
+class VideoApiTest {
 
     private static final String AIRSONIC_USER = "admin";
     private static final String AIRSONIC_PASSWORD = "admin";
@@ -87,12 +87,12 @@ public class VideoApiTest {
     private final MediaFile video = new MediaFile();
 
     @BeforeAll
-    public static void beforeAll() {
+    static void beforeAll() {
         System.setProperty("airsonic.home", tempAirsonicHome.toString());
     }
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         if (!securityService.checkDefaultAdminCredsPresent()) {
             securityService.recoverCredential(AIRSONIC_USER, AIRSONIC_PASSWORD, "Test admin credential");
         }
@@ -113,7 +113,7 @@ public class VideoApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getVideoInfo", "/rest/getVideoInfo.view" })
-    public void testGetVideoInfoListsCaptionsAndAudioTracks(String endpoint) throws Exception {
+    void testGetVideoInfoListsCaptionsAndAudioTracks(String endpoint) throws Exception {
         when(captionsController.listCaptions(eq(video), anyString())).thenReturn(List.of(
                 new CaptionInfo("2", CaptionInfo.Location.internal, "srt", "eng", "url1"),
                 new CaptionInfo("/videos/movie.fr.vtt", CaptionInfo.Location.external, "vtt", "movie.fr.vtt", "url2")));
@@ -138,7 +138,7 @@ public class VideoApiTest {
     }
 
     @Test
-    public void testGetVideoInfoRejectsNonVideo() throws Exception {
+    void testGetVideoInfoRejectsNonVideo() throws Exception {
         video.setMediaType(MediaFile.MediaType.MUSIC);
 
         mvc.perform(restRequest("/rest/getVideoInfo").param("id", String.valueOf(VIDEO_ID)))
@@ -148,7 +148,7 @@ public class VideoApiTest {
     }
 
     @Test
-    public void testGetVideoInfoRequiresFolderAccess() throws Exception {
+    void testGetVideoInfoRequiresFolderAccess() throws Exception {
         doReturn(false).when(securityService).isFolderAccessAllowed(eq(video), anyString());
 
         mvc.perform(restRequest("/rest/getVideoInfo").param("id", String.valueOf(VIDEO_ID)))
@@ -160,7 +160,7 @@ public class VideoApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "/rest/getCaptions", "/rest/getCaptions.view" })
-    public void testGetCaptionsReturnsCaptionFile(String endpoint) throws Exception {
+    void testGetCaptionsReturnsCaptionFile(String endpoint) throws Exception {
         byte[] vtt = "WEBVTT\n\n00:00.000 --> 00:01.000\nHello".getBytes(StandardCharsets.UTF_8);
         when(captionsController.handleRequest(any(), eq(VIDEO_ID), isNull(), eq("vtt"), any()))
                 .thenReturn(ResponseEntity.ok(new ByteArrayResource(vtt)));
@@ -171,7 +171,7 @@ public class VideoApiTest {
     }
 
     @Test
-    public void testGetCaptionsReportsMissingCaptions() throws Exception {
+    void testGetCaptionsReportsMissingCaptions() throws Exception {
         when(captionsController.handleRequest(any(), eq(VIDEO_ID), isNull(), isNull(), any()))
                 .thenThrow(new NotFoundException("No captions found for file id: " + VIDEO_ID));
 

@@ -94,7 +94,8 @@ public class SecurityServiceTestCase {
         when(mediaFolderService.getMusicFoldersForUser("user")).thenReturn(List.of(musicFolder(2)));
 
         assertThrows(AccessDeniedException.class, () -> securityService.checkFolderAccess(file, "user"));
-        assertThrows(AccessDeniedException.class, () -> securityService.checkFolderAccess(file, "user", new UsernamePasswordAuthenticationToken("user", null)));
+        UsernamePasswordAuthenticationToken passwordLogin = new UsernamePasswordAuthenticationToken("user", null);
+        assertThrows(AccessDeniedException.class, () -> securityService.checkFolderAccess(file, "user", passwordLogin));
     }
 
     @Test

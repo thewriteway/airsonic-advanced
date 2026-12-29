@@ -102,7 +102,7 @@ public class MediaScannerService {
     private final AirsonicScanConfig scanConfig;
 
     private int scannerParallelism;
-    private LongAdder scanCount = new LongAdder();
+    private final LongAdder scanCount = new LongAdder();
 
     public void init() {
         this.scannerParallelism = scanConfig.getParallelism();

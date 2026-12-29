@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @EnableConfigurationProperties({ AirsonicHomeConfig.class })
 @Transactional
 @SpringBootTest
-public class LyricsRepositoryTest {
+class LyricsRepositoryTest {
 
     @Autowired
     private LyricsRepository lyricsRepository;
@@ -75,17 +75,17 @@ public class LyricsRepositoryTest {
     private MediaFile testMediaFile;
 
     @BeforeAll
-    public static void setUp() {
+    static void setUp() {
         System.setProperty("airsonic.home", tempAirsonicDir.toString());
     }
 
     @AfterAll
-    public static void cleanUp() {
+    static void cleanUp() {
         System.clearProperty("airsonic.home");
     }
 
     @BeforeEach
-    public void cleanUpBefore() {
+    void cleanUpBefore() {
         testFolder = new MusicFolder(tempMusicDir, "name", Type.MEDIA, true,
                 Instant.now().truncatedTo(ChronoUnit.MICROS));
         musicFolderRepository.save(testFolder);
@@ -105,7 +105,7 @@ public class LyricsRepositoryTest {
     }
 
     @Test
-    public void testCreateLyrics() {
+    void testCreateLyrics() {
         Lyrics lyrics = new Lyrics("Sample lyrics text", testMediaFile.getId(), "file");
         lyricsRepository.save(lyrics);
 
@@ -116,7 +116,7 @@ public class LyricsRepositoryTest {
     }
 
     @Test
-    public void testUpdateLyrics() {
+    void testUpdateLyrics() {
         Lyrics lyrics = new Lyrics("Initial lyrics text", testMediaFile.getId(), "file");
         lyricsRepository.save(lyrics);
         lyrics = lyricsRepository.findAll().get(0);
@@ -129,7 +129,7 @@ public class LyricsRepositoryTest {
     }
 
     @Test
-    public void testSaveLongLyrics() {
+    void testSaveLongLyrics() {
         // far longer than usual lyrics, but within the 32768 characters HSQLDB allows
         String text = "La la l\u00e0 \uD83C\uDFB5\n".repeat(2500);
         Lyrics lyrics = new Lyrics(text, testMediaFile.getId(), "file");
@@ -140,7 +140,7 @@ public class LyricsRepositoryTest {
     }
 
     @Test
-    public void testDeleteLyrics() {
+    void testDeleteLyrics() {
         Lyrics lyrics = new Lyrics("Sample lyrics text", testMediaFile.getId(), "file");
         lyricsRepository.save(lyrics);
         assertEquals(1, lyricsRepository.count());
@@ -149,13 +149,13 @@ public class LyricsRepositoryTest {
     }
 
     @Test
-    public void testErrorIfInvalidMediaFileId() {
+    void testErrorIfInvalidMediaFileId() {
         Lyrics lyrics = new Lyrics("Sample lyrics text", 9999, "file"); // Assuming 9999 is an invalid ID
         assertThrows(DataIntegrityViolationException.class, () -> lyricsRepository.save(lyrics));
     }
 
     @Test
-    public void testFindByMediaFileId() {
+    void testFindByMediaFileId() {
         Lyrics lyrics = new Lyrics("Sample lyrics text", testMediaFile.getId(), "file");
         lyricsRepository.save(lyrics);
         Lyrics foundLyrics = lyricsRepository.findByMediaFileId(testMediaFile.getId()).orElse(null);
@@ -166,7 +166,7 @@ public class LyricsRepositoryTest {
     }
 
     @Test
-    public void testDeleteByCascadeDelete() {
+    void testDeleteByCascadeDelete() {
         Lyrics lyrics = new Lyrics("Sample lyrics text", testMediaFile.getId(), "file");
         lyricsRepository.save(lyrics);
         assertEquals(1, lyricsRepository.count());

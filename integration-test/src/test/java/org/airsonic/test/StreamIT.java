@@ -63,8 +63,8 @@ public class StreamIT {
                 .as("stream length should match the expected transcode length")
                 .isCloseTo(expected.length, withinPercentage(1));
         byte[] audio = stripId3v2(fromServer);
-        assertThat(audio.length).as("stream should start with an ID3v2 tag").isLessThan(fromServer.length);
-        assertThat(audio.length).isGreaterThan(2);
+        assertThat(audio).as("stream should start with an ID3v2 tag").hasSizeLessThan(fromServer.length)
+                .as("stream should hold audio after the tag").hasSizeGreaterThan(2);
         assertThat(audio[0] & 0xFF).as("audio should start with an MPEG frame sync").isEqualTo(0xFF);
         assertThat(audio[1] & 0xE0).isEqualTo(0xE0);
         long nonZero = 0;

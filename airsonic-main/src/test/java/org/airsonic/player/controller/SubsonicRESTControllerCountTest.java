@@ -52,7 +52,7 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class SubsonicRESTControllerCountTest {
+class SubsonicRESTControllerCountTest {
 
     @Mock
     private SecurityService securityService;
@@ -75,7 +75,7 @@ public class SubsonicRESTControllerCountTest {
     private SubsonicRESTController controller;
 
     @BeforeEach
-    public void setUp() throws Exception {
+    void setUp() throws Exception {
         when(securityService.getCurrentUsername(any())).thenReturn("alice");
         when(playerService.getPlayersForUserAndClientId(any(), any())).thenReturn(List.of(new Player()));
         when(playerService.getPlayer(any(), any(), anyString())).thenReturn(new Player());
@@ -94,28 +94,28 @@ public class SubsonicRESTControllerCountTest {
     }
 
     @Test
-    public void getSimilarSongsClampsAbusiveCount() throws Exception {
+    void getSimilarSongsClampsAbusiveCount() throws Exception {
         controller.getSimilarSongs(req(String.valueOf(Integer.MAX_VALUE)), new MockHttpServletResponse());
 
         verify(lastFmService).getSimilarSongsByMediaFile(any(), eq(500), any());
     }
 
     @Test
-    public void getSimilarSongs2FloorsNegativeCount() throws Exception {
+    void getSimilarSongs2FloorsNegativeCount() throws Exception {
         controller.getSimilarSongs2(req("-5"), new MockHttpServletResponse());
 
         verify(lastFmService).getSimilarSongs(any(Artist.class), eq(0), any());
     }
 
     @Test
-    public void getNewestPodcastsFloorsNegativeCount() throws Exception {
+    void getNewestPodcastsFloorsNegativeCount() throws Exception {
         controller.getNewestPodcasts(req("-5"), new MockHttpServletResponse());
 
         verify(podcastPersistenceService).getNewestEpisodes(0);
     }
 
     @Test
-    public void getNewestPodcastsPassesNormalCountThrough() throws Exception {
+    void getNewestPodcastsPassesNormalCountThrough() throws Exception {
         controller.getNewestPodcasts(req("20"), new MockHttpServletResponse());
 
         verify(podcastPersistenceService).getNewestEpisodes(20);

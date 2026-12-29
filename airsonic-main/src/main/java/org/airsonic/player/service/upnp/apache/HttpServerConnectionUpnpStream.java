@@ -136,7 +136,9 @@ public abstract class HttpServerConnectionUpnpStream extends UpnpStream {
      */
     @Override
     public void rejected(Throwable failure) {
-        LOG.debug("Stream rejected, closing connection: {}", failure.toString());
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Stream rejected, closing connection: {}", failure.toString());
+        }
         try {
             connection.shutdown();
         } catch (IOException ex) {
@@ -198,27 +200,19 @@ public abstract class HttpServerConnectionUpnpStream extends UpnpStream {
             requestMessage.setHeaders(new UpnpHeaders(HeaderUtil.get(httpRequest)));
 
             // Body
-            if (httpRequest instanceof HttpEntityEnclosingRequest) {
+            if (httpRequest instanceof HttpEntityEnclosingRequest entityEnclosingHttpRequest) {
                 LOG.debug("Request contains entity body, setting on UPnP message");
-
-                HttpEntityEnclosingRequest entityEnclosingHttpRequest = (HttpEntityEnclosingRequest) httpRequest;
 
                 HttpEntity entity = entityEnclosingHttpRequest.getEntity();
 
-                byte data[] = HeaderUtil.readBody(entity, MAX_REQUEST_BODY_SIZE);
-                if (data != null) {
-                    if (requestMessage.isContentTypeMissingOrText()) {
-                        LOG.debug("HTTP request message contains text entity");
-                        requestMessage.setBodyCharacters(data);
-                    } else {
-                        LOG.debug("HTTP request message contains binary entity");
-                        requestMessage.setBody(UpnpMessage.BodyType.BYTES, data);
-                    }
+                byte[] data = HeaderUtil.readBody(entity, MAX_REQUEST_BODY_SIZE);
+                if (requestMessage.isContentTypeMissingOrText()) {
+                    LOG.debug("HTTP request message contains text entity");
+                    requestMessage.setBodyCharacters(data);
                 } else {
-                    LOG.debug("HTTP request message has no entity");
+                    LOG.debug("HTTP request message contains binary entity");
+                    requestMessage.setBody(UpnpMessage.BodyType.BYTES, data);
                 }
-
-
             } else {
                 LOG.debug("Request did not contain entity body");
             }
@@ -276,7 +270,7 @@ public abstract class HttpServerConnectionUpnpStream extends UpnpStream {
 
     }
 
-    abstract protected Connection createConnection();
+    protected abstract Connection createConnection();
 
     /** Returns the root cause of the given throwable (replacement for org.seamless.util.Exceptions.unwrap). */
     private static Throwable unwrap(Throwable throwable) {

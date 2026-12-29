@@ -32,7 +32,6 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -40,14 +39,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Transactional
-public class MusicFolderAPITest extends AbstractRESTTest {
+class MusicFolderAPITest extends AbstractRESTTest {
 
     private static final String CLIENT_NAME = "musicFolderApiTest";
 
     @ParameterizedTest
     @ValueSource(strings = {"/rest/getMusicFolders", "/rest/getMusicFolders.view"})
-    public void getMusicFolders_returnsFolders(String endpoint) throws Exception {
-        when(mediaFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER))).thenReturn(List.of(testFolder));
+    void getMusicFolders_returnsFolders(String endpoint) throws Exception {
+        when(mediaFolderService.getMusicFoldersForUser(AIRSONIC_USER)).thenReturn(List.of(testFolder));
         String response = mvc.perform(get(endpoint)
                 .param("v", AIRSONIC_API_VERSION)
                 .param("c", CLIENT_NAME)
@@ -76,8 +75,8 @@ public class MusicFolderAPITest extends AbstractRESTTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/rest/getMusicFolders", "/rest/getMusicFolders.view"})
-    public void getMusicFolders_emptyList(String endpoint) throws Exception {
-        when(mediaFolderService.getMusicFoldersForUser(eq(AIRSONIC_USER))).thenReturn(Collections.emptyList());
+    void getMusicFolders_emptyList(String endpoint) throws Exception {
+        when(mediaFolderService.getMusicFoldersForUser(AIRSONIC_USER)).thenReturn(Collections.emptyList());
         mvc.perform(get(endpoint)
                 .param("v", AIRSONIC_API_VERSION)
                 .param("c", CLIENT_NAME)

@@ -27,12 +27,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
-public class CORSTest extends AbstractRESTTest {
+class CORSTest extends AbstractRESTTest {
 
     private static final String CLIENT_NAME = "airsonic";
 
     @Test
-    public void corsHeadersShouldBeAddedToSuccessResponses() throws Exception {
+    void corsHeadersShouldBeAddedToSuccessResponses() throws Exception {
         mvc.perform(get("/rest/ping")
                 .param("v", AIRSONIC_API_VERSION)
                 .param("c", CLIENT_NAME)
@@ -45,7 +45,7 @@ public class CORSTest extends AbstractRESTTest {
     }
 
     @Test
-    public void corsHeadersShouldBeAddedToErrorResponses() throws Exception {
+    void corsHeadersShouldBeAddedToErrorResponses() throws Exception {
         mvc.perform(get("/rest/ping")
                 .header("Access-Control-Request-Method", "GET")
                 .header("Origin", "https://example.com")
@@ -60,7 +60,7 @@ public class CORSTest extends AbstractRESTTest {
     }
 
     @Test
-    public void corsShouldNotBeEnabledForOtherPaths() throws Exception {
+    void corsShouldNotBeEnabledForOtherPaths() throws Exception {
         mvc.perform(get("/login")
                 .header("Access-Control-Request-Method", "GET")
                 .header("Origin", "https://example.com"))
@@ -69,7 +69,7 @@ public class CORSTest extends AbstractRESTTest {
     }
 
     @Test
-    public void testOptionRequest() throws Exception {
+    void testOptionRequest() throws Exception {
         mvc.perform(options("/rest/ping")
                 .header("Access-Control-Request-Method", "GET")
                 .header("Origin", "https://example.com")

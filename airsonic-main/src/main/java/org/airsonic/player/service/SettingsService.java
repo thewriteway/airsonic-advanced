@@ -231,7 +231,8 @@ public class SettingsService {
     private static final String DEFAULT_DLNA_BASE_LAN_URL = null;
     private static final int DEFAULT_UPNP_PORT = 4041;
     private static final boolean DEFAULT_SONOS_ENABLED = false;
-    private static final String DEFAULT_SONOS_SERVICE_NAME = "Airsonic-Neo";
+    private static final String BRAND = "Airsonic-Neo";
+    private static final String DEFAULT_SONOS_SERVICE_NAME = BRAND;
     private static final int DEFAULT_SONOS_SERVICE_ID = 242;
     private static final String DEFAULT_SONOS_LINK_METHOD = SonosServiceRegistration.AuthenticationType.APPLICATION_LINK.name();
     private static final String DEFAULT_EXPORT_PLAYLIST_FORMAT = "m3u";
@@ -479,8 +480,10 @@ public class SettingsService {
     }
 
     private void logServerInfo() {
-        LOG.info("Java: {}, OS: {}, Memory (max bytes): {}",
-                Runtime.version(), System.getProperty("os.name"), Runtime.getRuntime().maxMemory());
+        if (LOG.isInfoEnabled()) {
+            LOG.info("Java: {}, OS: {}, Memory (max bytes): {}",
+                    Runtime.version(), System.getProperty("os.name"), Runtime.getRuntime().maxMemory());
+        }
     }
 
     public void save() {
@@ -887,7 +890,7 @@ public class SettingsService {
     }
 
     public RateLimiter getDownloadBitrateLimiter() {
-        return derived(DOWNLOAD_BITRATE_LIMITER, () -> RateLimiter.create(adjustBitrateLimit(getDownloadBitrateLimit())));
+        return derived(DOWNLOAD_BITRATE_LIMITER, () -> RateLimiter.create((double) adjustBitrateLimit(getDownloadBitrateLimit())));
     }
 
     /**
@@ -918,7 +921,7 @@ public class SettingsService {
     }
 
     public RateLimiter getUploadBitrateLimiter() {
-        return derived(UPLOAD_BITRATE_LIMITER, () -> RateLimiter.create(adjustBitrateLimit(getUploadBitrateLimit())));
+        return derived(UPLOAD_BITRATE_LIMITER, () -> RateLimiter.create((double) adjustBitrateLimit(getUploadBitrateLimit())));
     }
 
     /**
@@ -1217,7 +1220,7 @@ public class SettingsService {
                 }
             } catch (IOException x) {
                 LOG.error("Failed to resolve list of themes.", x);
-                themes.add(new Theme("default", "Airsonic-Neo default"));
+                themes.add(new Theme(DEFAULT_THEME_ID, "Airsonic-Neo default"));
             }
         }
         return themes.toArray(new Theme[themes.size()]);
@@ -1253,7 +1256,7 @@ public class SettingsService {
      * @return The brand name.
      */
     public String getBrand() {
-        return "Airsonic-Neo";
+        return BRAND;
     }
 
     public boolean isDlnaEnabled() {

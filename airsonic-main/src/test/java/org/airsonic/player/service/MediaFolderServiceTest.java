@@ -56,7 +56,7 @@ import static org.mockito.Mockito.when;
 // Spring Boot 4 no longer initializes plain @Mock fields in Spring tests
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class MediaFolderServiceTest {
+class MediaFolderServiceTest {
 
     @Autowired
     private MediaFolderService mediaFolderService;
@@ -106,26 +106,26 @@ public class MediaFolderServiceTest {
     private final String TEST_USER_NAME = "testUserForMediaFolder";
 
     @BeforeAll
-    public static void setup() {
+    static void setup() {
         System.setProperty("airsonic.home", tempAirsonicHome.toString());
         System.setProperty("airsonic.defaultMusicFolder", tempDefaultMusicFolder.toString());
         System.setProperty("airsonic.defaultPodcastFolder", tempDefaultPodcastFolder.toString());
     }
 
     @BeforeEach
-    public void beforeEach() {
+    void beforeEach() {
         mediaFolderService.clearMusicFolderCache();
         User user = new User(TEST_USER_NAME, "me@exampl.com");
         userRepository.save(user);
     }
 
     @AfterEach
-    public void afterEach() {
+    void afterEach() {
         userRepository.deleteById(TEST_USER_NAME);
     }
 
     @Test
-    public void testGetAllMusicFolders() {
+    void testGetAllMusicFolders() {
 
         // given
         long count = musicFolderRepository.count();
@@ -144,7 +144,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testGetMusicFoldersForUser() {
+    void testGetMusicFoldersForUser() {
         // given
         Mockito.reset(musicFolderRepository);
         User user = userRepository.findById(TEST_USER_NAME).get();
@@ -167,7 +167,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testSetMusicFoldersForUser() {
+    void testSetMusicFoldersForUser() {
         // given
         Mockito.reset(musicFolderRepository);
         User user = userRepository.findById(TEST_USER_NAME).get();
@@ -190,7 +190,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testCreateWithSamePath() {
+    void testCreateWithSamePath() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder, "Existing Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -205,7 +205,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testMigrateRootPath() {
+    void testMigrateRootPath() {
         // given
         Path oldRoot = tempMusicFolder.resolve("oldroot");
         Path folderPath = oldRoot.resolve("music");
@@ -228,7 +228,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testMigrateRootPathAcrossPlatforms() {
+    void testMigrateRootPathAcrossPlatforms() {
         // given: folder paths recorded on a Windows install
         MusicFolder root = new MusicFolder(Paths.get("e:\\music"), "Root", MusicFolder.Type.MEDIA, true, Instant.now());
         MusicFolder sub = new MusicFolder(Paths.get("e:\\music\\rock"), "Sub", MusicFolder.Type.MEDIA, true, Instant.now());
@@ -264,7 +264,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testCreateWithAncestorPath() {
+    void testCreateWithAncestorPath() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder, "Existing Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -309,7 +309,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testCreateWithDeletedDecendantPath() {
+    void testCreateWithDeletedDecendantPath() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder.resolve("child"), "Existing Folder",
                 MusicFolder.Type.MEDIA, true, Instant.now());
@@ -356,7 +356,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testCreateWithNonDeletedDecendantPath() {
+    void testCreateWithNonDeletedDecendantPath() {
         Mockito.reset(mediaFileRepository);
         Mockito.reset(coverArtRepository);
         // given
@@ -379,7 +379,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testUpdateWithoutId() {
+    void testUpdateWithoutId() {
         // given
         MusicFolderInfo musicFolderInfo = new MusicFolderInfo();
         Mockito.reset(musicFolderRepository);
@@ -392,7 +392,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testUpdateWithNonExistentId() {
+    void testUpdateWithNonExistentId() {
         // given
         MusicFolderInfo musicFolderInfo = new MusicFolderInfo();
         musicFolderInfo.setId(-1);
@@ -413,7 +413,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testUpdateWithSamePathShouldSuccess() {
+    void testUpdateWithSamePathShouldSuccess() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder, "Existing Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -441,7 +441,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testUpdateWithSamePathWithDefferentFolderShouldFail() {
+    void testUpdateWithSamePathWithDefferentFolderShouldFail() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder, "Existing Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -463,7 +463,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testUpdateWithAncestorPathOfDifferentFolderShouldFail() {
+    void testUpdateWithAncestorPathOfDifferentFolderShouldFail() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder, "Existing Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -485,7 +485,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testUpdateWithDecendantPathOfDifferentFolderShouldFail() {
+    void testUpdateWithDecendantPathOfDifferentFolderShouldFail() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder, "Existing Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -507,7 +507,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testUpdateByInfo() {
+    void testUpdateByInfo() {
         // given
         MusicFolder existingFolder = new MusicFolder(tempMusicFolder, "Existing Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -536,7 +536,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testEnableNonexistentPodcastFolder() {
+    void testEnableNonexistentPodcastFolder() {
         // when
         boolean result = mediaFolderService.enablePodcastFolder(-1);
 
@@ -546,7 +546,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testEnableNonPodcastFolder() {
+    void testEnableNonPodcastFolder() {
         // given
         MusicFolder mediaFolder = new MusicFolder(tempMusicFolder, "Media Folder", MusicFolder.Type.MEDIA, true,
                 Instant.now());
@@ -561,7 +561,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testEnablePodcastFolderSuccessfully() {
+    void testEnablePodcastFolderSuccessfully() {
         // given
         MusicFolder podcastFolder1 = new MusicFolder(tempMusicFolder.resolve("podcast1"), "Podcast Folder 1",
                 MusicFolder.Type.PODCAST, false, Instant.now());
@@ -581,7 +581,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testDeleteMusicFolderWithNonExistentId() {
+    void testDeleteMusicFolderWithNonExistentId() {
 
         // given
         Mockito.reset(musicFolderRepository);
@@ -597,7 +597,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testDeleteMusicFolderWithEmptyFolder() {
+    void testDeleteMusicFolderWithEmptyFolder() {
 
         // given
         MusicFolder musicFolder = new MusicFolder(tempMusicFolder, "Music Folder", MusicFolder.Type.MEDIA, true,
@@ -619,7 +619,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testDeleteMusicFolderWithAncestors() {
+    void testDeleteMusicFolderWithAncestors() {
 
         // given
         MusicFolder musicFolder = new MusicFolder(tempMusicFolder, "Music Folder", MusicFolder.Type.MEDIA, true,
@@ -677,7 +677,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testDeleteMusicFolderWithDecendants() {
+    void testDeleteMusicFolderWithDecendants() {
 
         // given
         MusicFolder musicFolder = new MusicFolder(tempMusicFolder, "Music Folder", MusicFolder.Type.MEDIA, true,
@@ -715,7 +715,7 @@ public class MediaFolderServiceTest {
     }
 
     @Test
-    public void testDeleteMusicFolder() {
+    void testDeleteMusicFolder() {
 
         // given
         MusicFolder musicFolder = new MusicFolder(tempMusicFolder, "Music Folder", MusicFolder.Type.MEDIA, true,

@@ -567,7 +567,7 @@ public class SonosService implements SonosSoap {
         return null;
     }
 
-    private Cache<String, Triple<String, String, Instant>> sonosLinkCache = CacheBuilder.newBuilder().expireAfterWrite(Duration.ofMinutes(7)).<String, Triple<String, String, Instant>>build();
+    private final Cache<String, Triple<String, String, Instant>> sonosLinkCache = CacheBuilder.newBuilder().expireAfterWrite(Duration.ofMinutes(7)).<String, Triple<String, String, Instant>>build();
 
     // The link code must be exactly 32 characters long
     private String createLinkCode() {

@@ -1783,7 +1783,7 @@
 
                     <div id="queueSelectionBar" class="queue-selectionbar" hidden>
                         <input type="checkbox" id="queueSelectAll" data-on-change="selectAll" th:title="#{playlist.more.selectall}">
-                        <label for="queueSelectAll" id="queueSelectedCount"></label>
+                        <label for="queueSelectAll" id="queueSelectedCount" th:text="#{playlist.more.selectall}">Select all</label>
                         <span class="queue-tools">
                             <button type="button" class="icon-button queue-tool" data-not-radio data-on-click="queueAction" data-action="star" th:title="#{playlist.more.star}" th:aria-label="#{playlist.more.star}">
                                 <i data-icon="star" class="icon-sm"></i>

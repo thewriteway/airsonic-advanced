@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class XspfPlaylistExportHandlerTest {
+class XspfPlaylistExportHandlerTest {
 
     @Mock
     private PlaylistRepository playlistRepository;
@@ -65,7 +65,7 @@ public class XspfPlaylistExportHandlerTest {
     }
 
     @Test
-    public void testMissingPlaylistExportsEmptyPlaylist() {
+    void testMissingPlaylistExportsEmptyPlaylist() {
         when(playlistRepository.findById(99)).thenReturn(Optional.empty());
 
         chameleon.playlist.xspf.Playlist result = (chameleon.playlist.xspf.Playlist) handler.handle(99, new XspfProvider());
@@ -74,7 +74,7 @@ public class XspfPlaylistExportHandlerTest {
     }
 
     @Test
-    public void testDurationsAreExportedInMillisecondsAndSkippedWhenUnknown() {
+    void testDurationsAreExportedInMillisecondsAndSkippedWhenUnknown() {
         Playlist playlist = new Playlist();
         playlist.setName("Mix");
         playlist.setUsername("admin");

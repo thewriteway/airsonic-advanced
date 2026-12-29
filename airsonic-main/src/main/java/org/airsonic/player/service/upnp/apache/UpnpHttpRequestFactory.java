@@ -59,6 +59,7 @@ public class UpnpHttpRequestFactory extends DefaultHttpRequestFactory {
         return false;
     }
 
+    @Override
     public HttpRequest newHttpRequest(final RequestLine requestline)
             throws MethodNotSupportedException {
         if (requestline == null) {
@@ -69,6 +70,7 @@ public class UpnpHttpRequestFactory extends DefaultHttpRequestFactory {
         return newHttpRequest(method, uri);
     }
 
+    @Override
     public HttpRequest newHttpRequest(final String method, final String uri) throws MethodNotSupportedException {
         if (isOneOf(BASIC, method)) {
             return new BasicHttpRequest(method, uri);

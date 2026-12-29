@@ -23,50 +23,48 @@
                 }
                 node.remove();
             }
+            function populatePlaylistCallback(playlists) {
+                $("#playlists").empty();
+                $("#playlistOverflow").empty();
+                for (var i = 0; i < playlists.length; i++) {
+                    var node = playlistNode(playlists[i]);
+                    var overflow = i > 9;
+                    if (!overflow) {
+                        node.addClass("nonoverflown");
+                    }
+
+                    //append only if not already there
+                    if ($("#playlistid-" + playlists[i].id).length == 0) {
+                        node.appendTo(overflow ? "#playlistOverflow" : "#playlists");
+                    }
+                }
+
+                if (playlists.length > 10 && !$('#playlistOverflow').is(":visible")) {
+                    $('#showAllPlaylists').show();
+                }
+            }
+            function updatedPlaylistCallback(playlist) {
+                var oldNode = $("#playlistid-" + playlist.id);
+                var node = playlistNode(playlist);
+                if (oldNode.length == 0) {
+                    var overflow = $(".playlist").length > 10;
+                    if (!overflow) {
+                        node.toggleClass("nonoverflown");
+                    }
+                    node.appendTo(overflow ? "#playlistOverflow" : "#playlists");
+                } else {
+                    if (oldNode.hasClass("nonoverflown")) {
+                        node.addClass("nonoverflown");
+                    }
+                    oldNode.replaceWith(node);
+                }
+            }
 
             Page.define("left", function (page) {
                 var messages = {
                     added: /*[[#{playlist.toast.addedtoplaylist}]]*/ "{0} song(s) added to {1}",
                     notAllowed: /*[[#{playlist.toast.notwritable}]]*/ "You are not allowed to change this playlist."
                 };
-
-                function populatePlaylistCallback(playlists) {
-                    $("#playlists").empty();
-                    $("#playlistOverflow").empty();
-                    for (var i = 0; i < playlists.length; i++) {
-                        var node = playlistNode(playlists[i]);
-                        var overflow = i > 9;
-                        if (!overflow) {
-                            node.addClass("nonoverflown");
-                        }
-
-                        //append only if not already there
-                        if ($("#playlistid-" + playlists[i].id).length == 0) {
-                            node.appendTo(overflow ? "#playlistOverflow" : "#playlists");
-                        }
-                    }
-
-                    if (playlists.length > 10 && !$('#playlistOverflow').is(":visible")) {
-                        $('#showAllPlaylists').show();
-                    }
-                }
-
-                function updatedPlaylistCallback(playlist) {
-                    var oldNode = $("#playlistid-" + playlist.id);
-                    var node = playlistNode(playlist);
-                    if (oldNode.length == 0) {
-                        var overflow = $(".playlist").length > 10;
-                        if (!overflow) {
-                            node.toggleClass("nonoverflown");
-                        }
-                        node.appendTo(overflow ? "#playlistOverflow" : "#playlists");
-                    } else {
-                        if (oldNode.hasClass("nonoverflown")) {
-                            node.addClass("nonoverflown");
-                        }
-                        oldNode.replaceWith(node);
-                    }
-                }
 
                 page.actions({
                     selectMusicFolder(select) {
@@ -239,7 +237,7 @@
 <th:block th:each="entry : ${model.indexedArtists}">
     <table class="bgcolor1" style="width:100%;padding:0;margin:1em 0 0 0;border:0">
         <tr style="padding:0;margin:0;border:0">
-            <th style="text-align:left;padding:0;margin:0;border:0"><a th:name="${entry.key.index}"></a>
+            <th th:id="${entry.key.index}" style="text-align:left;padding:0;margin:0;border:0">
                 <h2 style="padding:0;margin:0;border:0" th:text="${entry.key.index}">index</h2>
             </th>
             <th style="text-align:right;">

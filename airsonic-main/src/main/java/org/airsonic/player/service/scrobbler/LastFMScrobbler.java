@@ -22,7 +22,6 @@ package org.airsonic.player.service.scrobbler;
 import org.airsonic.player.config.HttpClientConfig;
 import org.airsonic.player.domain.MediaFile;
 import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.hc.client5.http.ClientProtocolException;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequest;
@@ -118,7 +117,7 @@ public class LastFMScrobbler {
      *
      * @param registrationData Registration data for the song.
      */
-    private void scrobble(RegistrationData registrationData) throws URISyntaxException, ClientProtocolException, IOException {
+    private void scrobble(RegistrationData registrationData) throws URISyntaxException, IOException {
         if (registrationData == null) {
             return;
         }
@@ -159,7 +158,7 @@ public class LastFMScrobbler {
      * <p/>
      * If authentication fails, <code>null</code> is returned.
      */
-    private String[] authenticate(RegistrationData registrationData) throws URISyntaxException, ClientProtocolException, IOException {
+    private String[] authenticate(RegistrationData registrationData) throws URISyntaxException, IOException {
         String clientId = "sub";
         String clientVersion = "0.1";
         long timestamp = System.currentTimeMillis() / 1000L;
@@ -202,7 +201,7 @@ public class LastFMScrobbler {
         return lines;
     }
 
-    private String[] registerSubmission(RegistrationData registrationData, String sessionId, String url) throws ClientProtocolException, IOException {
+    private String[] registerSubmission(RegistrationData registrationData, String sessionId, String url) throws IOException {
         Map<String, String> params = new HashMap<>();
         params.put("s", sessionId);
         params.put("a[0]", registrationData.artist);
@@ -217,7 +216,7 @@ public class LastFMScrobbler {
         return executePostRequest(url, params);
     }
 
-    private String[] registerNowPlaying(RegistrationData registrationData, String sessionId, String url) throws ClientProtocolException, IOException {
+    private String[] registerNowPlaying(RegistrationData registrationData, String sessionId, String url) throws IOException {
         Map<String, String> params = new HashMap<>();
         params.put("s", sessionId);
         params.put("a", registrationData.artist);
@@ -236,13 +235,13 @@ public class LastFMScrobbler {
         return DigestUtils.md5Hex(DigestUtils.md5Hex(password) + timestamp);
     }
 
-    private String[] executeGetRequest(URI url) throws IOException, ClientProtocolException {
+    private String[] executeGetRequest(URI url) throws IOException {
         HttpGet method = new HttpGet(url);
         method.setConfig(requestConfig);
         return executeRequest(method);
     }
 
-    private String[] executePostRequest(String url, Map<String, String> parameters) throws ClientProtocolException, IOException {
+    private String[] executePostRequest(String url, Map<String, String> parameters) throws IOException {
         List<NameValuePair> params = new ArrayList<>();
         for (Map.Entry<String, String> entry : parameters.entrySet()) {
             params.add(new BasicNameValuePair(entry.getKey(), entry.getValue()));
@@ -254,7 +253,7 @@ public class LastFMScrobbler {
         return executeRequest(request);
     }
 
-    private String[] executeRequest(HttpUriRequest request) throws ClientProtocolException, IOException {
+    private String[] executeRequest(HttpUriRequest request) throws IOException {
         String response = httpClient.execute(request, new BasicHttpClientResponseHandler());
         return response.split("\\r?\\n");
     }

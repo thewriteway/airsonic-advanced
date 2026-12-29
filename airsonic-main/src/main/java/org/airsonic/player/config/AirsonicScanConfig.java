@@ -72,7 +72,7 @@ public class AirsonicScanConfig {
             return Integer.parseInt(deprecatedParallelism);
         }
         // Default to an IO-bound value: limit parallelism to available processors or 8, whichever is smaller
-        return Math.max(1, Math.min(Runtime.getRuntime().availableProcessors(), 8));
+        return Math.clamp(Runtime.getRuntime().availableProcessors(), 1, 8);
     }
 
     public void setFullTimeout(Integer fullTimeout) {

@@ -329,14 +329,15 @@
                     var active = 0;
                     var queue = $('.thumbPlaceholder').toArray();
 
+                    function thumbLoaded() {
+                        active--;
+                        processQueue();
+                    }
+
                     function processQueue() {
                         while (active < maxConcurrent && queue.length > 0) {
-                            var next = queue.shift();
                             active++;
-                            loadThumb(next, function() {
-                                active--;
-                                processQueue();
-                            });
+                            loadThumb(queue.shift(), thumbLoaded);
                         }
                     }
 

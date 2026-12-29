@@ -7,10 +7,10 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class GenresTest {
+class GenresTest {
 
     @Test
-    public void singleGenreIsCountedAsIs() {
+    void singleGenreIsCountedAsIs() {
         Genres genres = new Genres();
         genres.incrementAlbumCount("Rock", ";");
         genres.incrementSongCount("Rock", ";");
@@ -22,7 +22,7 @@ public class GenresTest {
     }
 
     @Test
-    public void combinedTagCountsOnlyTowardsItsParts() {
+    void combinedTagCountsOnlyTowardsItsParts() {
         Genres genres = new Genres();
         genres.incrementAlbumCount("Rock;Pop", ";");
         genres.incrementSongCount("Jazz; Blues", ";");
@@ -37,7 +37,7 @@ public class GenresTest {
     }
 
     @Test
-    public void blankAndRepeatedPartsAreIgnored() {
+    void blankAndRepeatedPartsAreIgnored() {
         Genres genres = new Genres();
         genres.incrementSongCount("Rock;; Pop;Rock", ";");
 
@@ -47,7 +47,7 @@ public class GenresTest {
     }
 
     @Test
-    public void tagIsKeptWithoutSeparators() {
+    void tagIsKeptWithoutSeparators() {
         Genres genres = new Genres();
         genres.incrementSongCount("Rock;Pop", "");
 

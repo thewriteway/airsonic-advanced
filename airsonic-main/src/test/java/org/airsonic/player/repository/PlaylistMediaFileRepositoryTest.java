@@ -59,7 +59,7 @@ class PlaylistMediaFileRepositoryTest {
     private static Path tempDir;
 
     @BeforeAll
-    public static void setUp() {
+    static void setUp() {
         System.setProperty("airsonic.home", tempDir.toString());
     }
 
@@ -67,7 +67,7 @@ class PlaylistMediaFileRepositoryTest {
     private Path tempMusicDir;
 
     @Test
-    public void testGetMediaFilesByRelativePathAndFolderId() {
+    void testGetMediaFilesByRelativePathAndFolderId() {
         // prepare folder
         MusicFolder testFolder = new MusicFolder(tempMusicDir, "name", Type.MEDIA, true,
                 Instant.now().truncatedTo(ChronoUnit.MICROS));

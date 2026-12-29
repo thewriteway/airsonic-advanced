@@ -43,9 +43,9 @@ public class LrcParser {
     // Extended format meta information lines, e.g. [ar:Artist]
     private static final Pattern META_LINE = Pattern.compile("\\[\\w+?:.*\\]");
     // A2 extension word timing directly after the line time tag
-    private static final Pattern A2_AFTER_TIME_TAG = Pattern.compile("(^\\[\\d{2}:\\d{2}(\\.\\d{2,3})?\\])\\s*<.*?>");
+    private static final Pattern A2_AFTER_TIME_TAG = Pattern.compile("(^\\[\\d{2}:\\d{2}(\\.\\d{2,3})?\\])\\s*<[^>\\r\\n]*+>");
     // Any remaining <...> word timing
-    private static final Pattern A2_WORD_TAG = Pattern.compile("\\s<.*?>");
+    private static final Pattern A2_WORD_TAG = Pattern.compile("\\s<[^>\\r\\n]*+>");
 
     /**
      * Parses a LRC file and returns a list of LyricsLine objects.

@@ -221,7 +221,7 @@ public class DownloadController {
             return new ResponseDTO(null, "emptyfile.download", 0, -1);
         }
 
-        if (selected.size() == 1 && (additionalFiles == null || additionalFiles.size() == 0)) {
+        if (selected.size() == 1 && (additionalFiles == null || additionalFiles.isEmpty())) {
             // single file
             MediaFile file = selected.get(0);
             Path path = file.getFullPath();

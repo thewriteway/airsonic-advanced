@@ -62,7 +62,9 @@ public class LoggingExceptionResolver implements HandlerExceptionResolver, Order
         // Requests for missing paths (browser probes, scanners) are ordinary 404s;
         // let Spring answer them without logging a stack trace.
         if (e instanceof NoResourceFoundException || e instanceof NoHandlerFoundException) {
-            LOG.debug("{}: Not found: {}", request.getRemoteAddr(), Util.getAnonymizedURLForRequest(request));
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("{}: Not found: {}", request.getRemoteAddr(), Util.getAnonymizedURLForRequest(request));
+            }
             return null;
         }
 

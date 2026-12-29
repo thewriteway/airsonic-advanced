@@ -167,6 +167,8 @@ public class SubsonicRESTController {
     private final JAXBWriter jaxbWriter = new JAXBWriter();
 
     private static final String NO_LONGER_SUPPORTED = "No longer supported";
+    private static final String MEDIA_FILE_NOT_FOUND = "Media file not found: ";
+    private static final String ADMINISTRATE_PODCASTS = "administrate podcasts";
 
     /**
      * Upper bound for any per-request count on the search endpoints, and for offsets on the
@@ -366,7 +368,7 @@ public class SubsonicRESTController {
         String genre = getRequiredStringParameter(request, "genre");
         int offset = getIntParameter(request, "offset", 0);
         int count = getIntParameter(request, "count", 10);
-        count = Math.max(0, Math.min(count, 500));
+        count = Math.clamp(count, 0, 500);
         Integer musicFolderId = getIntParameter(request, "musicFolderId");
         List<org.airsonic.player.domain.MusicFolder> musicFolders = mediaFolderService.getMusicFoldersForUser(username, musicFolderId);
 
@@ -413,7 +415,7 @@ public class SubsonicRESTController {
         int id = getRequiredIntParameter(request, "id");
         int count = getIntParameter(request, "count", 50);
         // count sizes a random-songs query page for the artist and each of up to 100 similar artists
-        count = Math.max(0, Math.min(count, 500));
+        count = Math.clamp(count, 0, 500);
 
         SimilarSongs result = new SimilarSongs();
 
@@ -440,7 +442,7 @@ public class SubsonicRESTController {
         int id = getRequiredIntParameter(request, "id");
         int count = getIntParameter(request, "count", 50);
         // the work is bounded downstream, but a negative count crashes the final subList
-        count = Math.max(0, Math.min(count, 500));
+        count = Math.clamp(count, 0, 500);
 
         SimilarSongs2 result = new SimilarSongs2();
 
@@ -803,7 +805,7 @@ public class SubsonicRESTController {
      * normalises a negative value, which {@code getIntParameter} passes through unchanged.
      */
     static int clampSearchCount(int value) {
-        return Math.max(0, Math.min(MAX_SEARCH_COUNT, value));
+        return Math.clamp(value, 0, MAX_SEARCH_COUNT);
     }
 
     /**
@@ -836,7 +838,8 @@ public class SubsonicRESTController {
         if (limit <= 0) {
             return size;
         }
-        return Math.max(0, Math.min(size, limit - Math.max(0, offset)));
+        int remaining = Math.max(0, limit - Math.max(0, offset));
+        return Math.clamp(size, 0, remaining);
     }
 
     /**
@@ -1147,7 +1150,7 @@ public class SubsonicRESTController {
 
         List<org.airsonic.player.domain.MusicFolder> musicFolders = mediaFolderService.getMusicFoldersForUser(username, musicFolderId);
 
-        size = limitPageSize(offset, Math.max(0, Math.min(size, 500)), settingsService.getRestAlbumLimit());
+        size = limitPageSize(offset, Math.clamp(size, 0, 500), settingsService.getRestAlbumLimit());
         String type = getRequiredStringParameter(request, "type");
 
         List<MediaFile> albums;
@@ -1192,7 +1195,7 @@ public class SubsonicRESTController {
 
         int size = getIntParameter(request, "size", 10);
         int offset = getIntParameter(request, "offset", 0);
-        size = limitPageSize(offset, Math.max(0, Math.min(size, 500)), settingsService.getRestAlbumLimit());
+        size = limitPageSize(offset, Math.clamp(size, 0, 500), settingsService.getRestAlbumLimit());
         String type = getRequiredStringParameter(request, "type");
         String username = securityService.getCurrentUsername(request);
         Integer musicFolderId = getIntParameter(request, "musicFolderId");
@@ -1237,7 +1240,7 @@ public class SubsonicRESTController {
         Player player = playerService.getPlayer(request, response, username);
 
         int size = getIntParameter(request, "size", 10);
-        size = Math.max(0, Math.min(size, 500));
+        size = Math.clamp(size, 0, 500);
         String genre = getStringParameter(request, "genre");
         Integer fromYear = getIntParameter(request, "fromYear");
         Integer toYear = getIntParameter(request, "toYear");
@@ -1424,7 +1427,7 @@ public class SubsonicRESTController {
         for (int id : getIntParameters(request, "id")) {
             MediaFile mediaFile = mediaFileService.getMediaFile(id);
             if (mediaFile == null) {
-                error(request, response, ErrorCode.NOT_FOUND, "Media file not found: " + id);
+                error(request, response, ErrorCode.NOT_FOUND, MEDIA_FILE_NOT_FOUND + id);
                 return;
             }
             if (star) {
@@ -1527,7 +1530,7 @@ public class SubsonicRESTController {
 
         int count = getIntParameter(request, "count", 20);
         // the episode table bounds the work, but a negative count crashes the subList in getNewestEpisodes
-        count = Math.max(0, Math.min(count, 500));
+        count = Math.clamp(count, 0, 500);
         NewestPodcasts result = new NewestPodcasts();
 
         addAllIfAny(result::getEpisode, createJaxbPodcastEpisodes(player, username,
@@ -1574,7 +1577,7 @@ public class SubsonicRESTController {
     @RequestMapping({"/refreshPodcasts", "/refreshPodcasts.view"})
     public void refreshPodcasts(HttpServletRequest request, HttpServletResponse response) {
         request = wrapRequest(request);
-        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, "administrate podcasts") == null) {
+        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, ADMINISTRATE_PODCASTS) == null) {
             return;
         }
         podcastManagementService.refreshAllChannels(true);
@@ -1584,7 +1587,7 @@ public class SubsonicRESTController {
     @RequestMapping({"/createPodcastChannel", "/createPodcastChannel.view"})
     public void createPodcastChannel(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request = wrapRequest(request);
-        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, "administrate podcasts") == null) {
+        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, ADMINISTRATE_PODCASTS) == null) {
             return;
         }
 
@@ -1596,7 +1599,7 @@ public class SubsonicRESTController {
     @RequestMapping({"/deletePodcastChannel", "/deletePodcastChannel.view"})
     public void deletePodcastChannel(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request = wrapRequest(request);
-        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, "administrate podcasts") == null) {
+        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, ADMINISTRATE_PODCASTS) == null) {
             return;
         }
 
@@ -1608,7 +1611,7 @@ public class SubsonicRESTController {
     @RequestMapping({"/deletePodcastEpisode", "/deletePodcastEpisode.view"})
     public void deletePodcastEpisode(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request = wrapRequest(request);
-        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, "administrate podcasts") == null) {
+        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, ADMINISTRATE_PODCASTS) == null) {
             return;
         }
 
@@ -1620,7 +1623,7 @@ public class SubsonicRESTController {
     @RequestMapping({"/downloadPodcastEpisode", "/downloadPodcastEpisode.view"})
     public void downloadPodcastEpisode(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request = wrapRequest(request);
-        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, "administrate podcasts") == null) {
+        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, ADMINISTRATE_PODCASTS) == null) {
             return;
         }
 
@@ -1639,7 +1642,7 @@ public class SubsonicRESTController {
     public ResponseEntity<PodcastExportOPML> exportPodcastOPML(HttpServletRequest request, HttpServletResponse response)
             throws Exception {
         request = wrapRequest(request);
-        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, "administrate podcasts") == null) {
+        if (requireRole(request, response, org.airsonic.player.domain.User::isPodcastRole, ADMINISTRATE_PODCASTS) == null) {
             return null;
         }
 
@@ -1713,7 +1716,7 @@ public class SubsonicRESTController {
 
         MediaFile file = mediaFileService.getMediaFile(mediaFileId);
         if (file == null || !securityService.isFolderAccessAllowed(file, username)) {
-            error(request, response, ErrorCode.NOT_FOUND, "Media file not found: " + mediaFileId);
+            error(request, response, ErrorCode.NOT_FOUND, MEDIA_FILE_NOT_FOUND + mediaFileId);
             return;
         }
         // an explicit request, so save the position as given (setBookmark skips positions near the start or end)
@@ -1818,7 +1821,7 @@ public class SubsonicRESTController {
         for (int id : getRequiredIntParameters(request, "id")) {
             MediaFile file = mediaFileService.getMediaFile(id);
             if (file == null) {
-                error(request, response, ErrorCode.NOT_FOUND, "Media file not found: " + id);
+                error(request, response, ErrorCode.NOT_FOUND, MEDIA_FILE_NOT_FOUND + id);
                 return;
             }
             if (!securityService.isFolderAccessAllowed(file, username)) {

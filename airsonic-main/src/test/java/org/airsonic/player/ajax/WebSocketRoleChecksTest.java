@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
  * WebSocket messages bypass the URL rules of the pages that send them, so the handlers check roles themselves.
  */
 @ExtendWith(MockitoExtension.class)
-public class WebSocketRoleChecksTest {
+class WebSocketRoleChecksTest {
 
     private static final Principal PRINCIPAL = () -> "listener";
 
@@ -71,7 +71,7 @@ public class WebSocketRoleChecksTest {
         private TagWSController controller;
 
         @Test
-        public void editingTagsRequiresCoverArtRole() {
+        void editingTagsRequiresCoverArtRole() {
             when(securityService.getUserByName("listener")).thenReturn(user(Role.STREAM));
             TagWSController.TagData data = new TagWSController.TagData();
             data.setMediaFileId(1);
@@ -81,7 +81,7 @@ public class WebSocketRoleChecksTest {
         }
 
         @Test
-        public void editingTagsRequiresFolderAccess() {
+        void editingTagsRequiresFolderAccess() {
             when(securityService.getUserByName("listener")).thenReturn(user(Role.COVERART));
             MediaFile file = new MediaFile();
             when(mediaFileService.getMediaFile(1)).thenReturn(file);
@@ -106,7 +106,7 @@ public class WebSocketRoleChecksTest {
         private CoverArtWSController controller;
 
         @Test
-        public void settingCoverArtRequiresCoverArtRole() throws Exception {
+        void settingCoverArtRequiresCoverArtRole() throws Exception {
             when(securityService.getUserByName("listener")).thenReturn(user(Role.STREAM));
             CoverArtWSController.CoverArtSetRequest req = new CoverArtWSController.CoverArtSetRequest();
             req.setId(1);
@@ -117,7 +117,7 @@ public class WebSocketRoleChecksTest {
         }
 
         @Test
-        public void settingCoverArtRequiresFolderAccess() throws Exception {
+        void settingCoverArtRequiresFolderAccess() throws Exception {
             when(securityService.getUserByName("listener")).thenReturn(user(Role.COVERART));
             MediaFile dir = new MediaFile();
             when(mediaFileService.getMediaFile(1)).thenReturn(dir);
@@ -141,17 +141,18 @@ public class WebSocketRoleChecksTest {
         private PodcastWSController controller;
 
         @Test
-        public void podcastAdministrationRequiresPodcastRole() {
+        void podcastAdministrationRequiresPodcastRole() {
             when(securityService.getUserByName("listener")).thenReturn(user(Role.STREAM));
 
             assertThrows(AccessDeniedException.class, () -> controller.createChannel(PRINCIPAL, "http://example.com/feed"));
-            assertThrows(AccessDeniedException.class, () -> controller.deleteChannels(PRINCIPAL, List.of(1)));
-            assertThrows(AccessDeniedException.class, () -> controller.refreshChannels(PRINCIPAL, List.of(1)));
+            List<Integer> channelIds = List.of(1);
+            assertThrows(AccessDeniedException.class, () -> controller.deleteChannels(PRINCIPAL, channelIds));
+            assertThrows(AccessDeniedException.class, () -> controller.refreshChannels(PRINCIPAL, channelIds));
             verifyNoInteractions(podcastManagementService);
         }
 
         @Test
-        public void podcastRoleMayAdministratePodcasts() {
+        void podcastRoleMayAdministratePodcasts() {
             when(securityService.getUserByName("listener")).thenReturn(user(Role.PODCAST));
 
             controller.deleteChannels(PRINCIPAL, List.of(1));

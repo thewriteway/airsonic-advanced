@@ -58,7 +58,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest
 @EnableConfigurationProperties({ AirsonicHomeConfig.class})
 @Transactional
-public class AlbumRepositoryTest {
+class AlbumRepositoryTest {
 
 
     @Autowired
@@ -77,14 +77,14 @@ public class AlbumRepositoryTest {
     private static Path tempDir;
 
     @BeforeAll
-    public static void setup() {
+    static void setup() {
         System.setProperty("airsonic.home", tempDir.toString());
     }
 
     private List<MusicFolder> testFolders = new ArrayList<>();
 
     @BeforeEach
-    public void setupFolder() {
+    void setupFolder() {
         MusicFolder musicFolder = new MusicFolder(Paths.get("test1"), "musicFolder", Type.MEDIA, true, Instant.now().truncatedTo(ChronoUnit.MICROS));
         MusicFolder musicFolder2 = new MusicFolder(Paths.get("test2"), "musicFolder", Type.MEDIA, true, Instant.now().truncatedTo(ChronoUnit.MICROS));
         MusicFolder musicFolder3 = new MusicFolder(Paths.get("test3"), "musicFolder", Type.MEDIA, true, Instant.now().truncatedTo(ChronoUnit.MICROS));
@@ -96,15 +96,15 @@ public class AlbumRepositoryTest {
     }
 
     @AfterEach
-    public void clean() {
+    void clean() {
         musicFolderRepository.deleteAll(testFolders);
         testFolders.clear();
     }
 
     @Nested
-    public class NestedAlbumRepositoryTest {
+    class NestedAlbumRepositoryTest {
         @Test
-        public void testFindByArtistAndName() {
+        void testFindByArtistAndName() {
 
             // given
             Album album = new Album("path", "name", "artist", Instant.now(), Instant.now(), true, testFolders.get(0));
@@ -121,7 +121,7 @@ public class AlbumRepositoryTest {
         }
 
         @Test
-        public void testFindByArtistAndFolderIdInAndPresentTrue() {
+        void testFindByArtistAndFolderIdInAndPresentTrue() {
 
 
             // given
@@ -146,7 +146,7 @@ public class AlbumRepositoryTest {
         }
 
         @Test
-        public void testMarkNonPresent() {
+        void testMarkNonPresent() {
 
             // given
             long count = albumRepository.findByPresentFalse().size();
@@ -174,7 +174,7 @@ public class AlbumRepositoryTest {
     }
 
     @Nested
-    public class NestedStarTest {
+    class NestedStarTest {
 
         @Autowired
         UserRepository userRepository;
@@ -187,7 +187,7 @@ public class AlbumRepositoryTest {
         private final String TEST_USER_NAME2 = "testUserForAlbumRepo2";
 
         @BeforeEach
-        public void setup() {
+        void setup() {
 
             User user = new User(TEST_USER_NAME, "albumrepo@activeobjects.no", false, 1000L, 2000L, 3000L,
                     Set.of(Role.ADMIN, Role.COMMENT, Role.COVERART, Role.PLAYLIST, Role.PODCAST, Role.STREAM,
@@ -204,13 +204,13 @@ public class AlbumRepositoryTest {
         }
 
         @AfterEach
-        public void clean() {
+        void clean() {
             userRepository.deleteById(TEST_USER_NAME);
             userRepository.deleteById(TEST_USER_NAME2);
         }
 
         @Test
-        public void testFindByUsernameAndAlbumFolderIdInAndAlbumPresentTrue() {
+        void testFindByUsernameAndAlbumFolderIdInAndAlbumPresentTrue() {
 
             Album album1 = new Album("path1", "name1", "artist1", Instant.now(), Instant.now(), true, testFolders.get(0));
             Album album2 = new Album("path2", "name2", "artist1", Instant.now(), Instant.now(), false, testFolders.get(1));
@@ -242,7 +242,7 @@ public class AlbumRepositoryTest {
         }
 
         @Test
-        public void testFindByAlbumIdAndUsername() {
+        void testFindByAlbumIdAndUsername() {
 
             Album album1 = new Album("path1", "name1", "artist1", Instant.now(), Instant.now(), true, testFolders.get(0));
             Album album2 = new Album("path2", "name2", "artist1", Instant.now(), Instant.now(), false, testFolders.get(1));
@@ -273,7 +273,7 @@ public class AlbumRepositoryTest {
     }
 
     @Test
-    public void testFindAllByGenreMatchesSplitGenres() {
+    void testFindAllByGenreMatchesSplitGenres() {
         String[] genres = {"House", "Dance;House", "Dance; House; Edm", "House ;Pop", "Deep House", "Housework;Dance", "Dance", null};
         List<Album> albums = new ArrayList<>();
         for (int i = 0; i < genres.length; i++) {

@@ -26,12 +26,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-public class AirsonicRestApiIntTest extends AbstractRESTTest {
+class AirsonicRestApiIntTest extends AbstractRESTTest {
 
     private static final String CLIENT_NAME = "airsonic";
 
     @Test
-    public void pingTest() throws Exception {
+    void pingTest() throws Exception {
         mvc.perform(get("/rest/ping")
                 .param("v", AIRSONIC_API_VERSION)
                 .param("c", CLIENT_NAME)

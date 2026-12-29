@@ -339,7 +339,7 @@ public class CoverArtService {
                 }
                 continue;
             }
-            if (!exists.computeIfAbsent(root.resolve(ref.getPath()), Files::exists)) {
+            if (Boolean.FALSE.equals(exists.computeIfAbsent(root.resolve(ref.getPath()), Files::exists))) {
                 missing.computeIfAbsent(ref.getEntityType(), t -> new ArrayList<>()).add(ref.getEntityId());
                 missingImages.add(CoverArt.imageKey(ref.getFolderId(), ref.getPath()));
             }

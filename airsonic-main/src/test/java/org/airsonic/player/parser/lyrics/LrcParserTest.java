@@ -1,6 +1,8 @@
 package org.airsonic.player.parser.lyrics;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -27,39 +29,10 @@ class LrcParserTest {
         }
     }
 
-    @Test
-    void parseSimpleLrcShouldSuccess() {
-        Path path = getResourcePath("simple.lrc");
-        LrcFile lrcFile = parser.parse(path);
-        assertNotNull(lrcFile);
-        List<LyricsLine> lines = lrcFile.getLyricsLines();
-        assertEquals(12, lines.size());
-        assertEquals("Lyrics1 Line 1", lines.get(0).getText());
-        assertEquals("Lyrics2 Line 2", lines.get(1).getText());
-        assertEquals("Lyrics5", lines.get(5).getText());
-        assertEquals("Lyrics5", lines.get(6).getText());
-        assertEquals("Lyrics10", lines.get(11).getText());
-        assertEquals(10_370, lines.get(0).getTime());
-    }
-
-    @Test
-    void parseTagLrcShouldSuccess() {
-        Path path = getResourcePath("tag.lrc");
-        LrcFile lrcFile = parser.parse(path);
-        assertNotNull(lrcFile);
-        List<LyricsLine> lines = lrcFile.getLyricsLines();
-        assertEquals(12, lines.size());
-        assertEquals("Lyrics1 Line 1", lines.get(0).getText());
-        assertEquals("Lyrics2 Line 2", lines.get(1).getText());
-        assertEquals("Lyrics5", lines.get(5).getText());
-        assertEquals("Lyrics5", lines.get(6).getText());
-        assertEquals("Lyrics10", lines.get(11).getText());
-        assertEquals(10_370, lines.get(0).getTime());
-    }
-
-    @Test
-    void parseA2ExtendedLrcShouldSuccess() {
-        Path path = getResourcePath("a2extended.lrc");
+    @ParameterizedTest
+    @ValueSource(strings = {"simple.lrc", "tag.lrc", "a2extended.lrc"})
+    void parseLrcShouldSuccess(String resourceName) {
+        Path path = getResourcePath(resourceName);
         LrcFile lrcFile = parser.parse(path);
         assertNotNull(lrcFile);
         List<LyricsLine> lines = lrcFile.getLyricsLines();

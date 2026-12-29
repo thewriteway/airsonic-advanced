@@ -149,9 +149,8 @@ public class IndexManagerTestCase {
 
         // artist
         SearchResult result = searchService.search(criteria, musicFolders, IndexType.ARTIST);
-        assertEquals(2, result.getMediaFiles().size());
-        assertEquals("_DIR_ Ravel", result.getMediaFiles().get(0).getName());
-        assertEquals("_DIR_ Sixteen Horsepower", result.getMediaFiles().get(1).getName());
+        assertEquals(List.of("_DIR_ Ravel", "_DIR_ Sixteen Horsepower"),
+                result.getMediaFiles().stream().map(MediaFile::getName).toList());
 
         List<MediaFile> candidates = mediaFileRepository.findByMediaTypeAndPresentFalse(MediaType.DIRECTORY);
         assertEquals(0, candidates.size());
@@ -163,9 +162,8 @@ public class IndexManagerTestCase {
 
         // album
         result = searchService.search(criteria, musicFolders, IndexType.ALBUM);
-        assertEquals(2, result.getMediaFiles().size());
-        assertEquals("_DIR_ Ravel - Complete Piano Works", result.getMediaFiles().get(0).getName());
-        assertEquals("_DIR_ Ravel - Chamber Music With Voice", result.getMediaFiles().get(1).getName());
+        assertEquals(List.of("_DIR_ Ravel - Complete Piano Works", "_DIR_ Ravel - Chamber Music With Voice"),
+                result.getMediaFiles().stream().map(MediaFile::getName).toList());
 
         candidates = mediaFileRepository.findByMediaTypeAndPresentFalse(MediaType.ALBUM);
         assertEquals(0, candidates.size());

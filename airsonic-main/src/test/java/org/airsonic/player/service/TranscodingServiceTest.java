@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @SpringBootTest
 @Transactional
 @EnableConfigurationProperties({AirsonicHomeConfig.class})
-public class TranscodingServiceTest {
+class TranscodingServiceTest {
 
     @Autowired
     private TranscodingService transcodingService;
@@ -37,12 +37,12 @@ public class TranscodingServiceTest {
     private static Path tempDir;
 
     @BeforeAll
-    public static void init() {
+    static void init() {
         System.setProperty("airsonic.home", tempDir.toString());
     }
 
     @Test
-    public void testDeleteTranscoding() {
+    void testDeleteTranscoding() {
         // This test is to ensure that the deleteTranscoding method works correctly
         // It will be implemented in a way that it does not require any specific setup
         // and simply calls the method to verify it does not throw any exceptions.

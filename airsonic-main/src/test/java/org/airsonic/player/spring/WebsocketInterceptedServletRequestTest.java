@@ -25,13 +25,13 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class WebsocketInterceptedServletRequestTest {
+class WebsocketInterceptedServletRequestTest {
 
     // The client address must be snapshotted while the handshake request is live — the
     // container recycles the underlying request before STOMP messages arrive, and the old
     // URI-host fallback then stored the server's own hostname as the player's ip_address
     @Test
-    public void remoteAddressIsSnapshottedAtConstruction() {
+    void remoteAddressIsSnapshottedAtConstruction() {
         MockHttpServletRequest handshakeRequest = new MockHttpServletRequest();
         handshakeRequest.setRemoteAddr("203.0.113.7");
         handshakeRequest.setRemoteHost("client.example.org");

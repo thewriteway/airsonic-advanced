@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
 
@@ -41,10 +40,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 
 @Tag("EmbeddedTestCategory")
 @ExtendWith(MockitoExtension.class)
-public class VersionServiceTest {
+class VersionServiceTest {
 
     private MockedStatic<PropertiesLoaderUtils> propertiesLoaderUtilsMockedStatic;
 
@@ -54,8 +55,8 @@ public class VersionServiceTest {
     private final String NAME = "Airsonic Main";
 
     @BeforeEach
-    public void setUp() throws Exception {
-        propertiesLoaderUtilsMockedStatic = Mockito.mockStatic(PropertiesLoaderUtils.class);
+    void setUp() throws Exception {
+        propertiesLoaderUtilsMockedStatic = mockStatic(PropertiesLoaderUtils.class);
         Properties properties = new Properties();
         properties.put("version", VERSION);
         properties.put("revision", COMMIT);
@@ -65,12 +66,12 @@ public class VersionServiceTest {
     }
 
     @AfterEach
-    public void tearDown() throws Exception {
+    void tearDown() throws Exception {
         propertiesLoaderUtilsMockedStatic.close();
     }
 
     @Test
-    public void testGetVersion() throws Exception {
+    void testGetVersion() throws Exception {
         VersionService versionService = new VersionService();
         Version version = versionService.getLocalVersion();
         assertNotNull(versionService.getLocalVersion());
@@ -79,19 +80,19 @@ public class VersionServiceTest {
     }
 
     @Test
-    public void testGetLocalBuildDate() throws Exception {
+    void testGetLocalBuildDate() throws Exception {
         VersionService versionService = new VersionService();
         assertEquals(1683640975000L, versionService.getLocalBuildDate().toEpochMilli());
     }
 
     @Test
-    public void testGetLocalBuildNumber() throws Exception {
+    void testGetLocalBuildNumber() throws Exception {
         VersionService versionService = new VersionService();
         assertEquals(COMMIT, versionService.getLocalBuildNumber());
     }
 
     @Test
-    public void testGetLatestVersionsPicksMostRecentlyPublished() throws Exception {
+    void testGetLatestVersionsPicksMostRecentlyPublished() throws Exception {
         VersionService versionService = versionServiceReturning(
                 release("11.0.1-SNAPSHOT.20230601000000", true, "2023-06-01T00:00:00Z"),
                 release("11.0.0", false, "2023-05-20T00:00:00Z"),
@@ -102,7 +103,7 @@ public class VersionServiceTest {
     }
 
     @Test
-    public void testIsNewFinalVersionAvailable() throws Exception {
+    void testIsNewFinalVersionAvailable() throws Exception {
         VersionService versionService = versionServiceReturning(
                 release("11.0.0", false, "2023-05-20T00:00:00Z"));
 
@@ -110,7 +111,7 @@ public class VersionServiceTest {
     }
 
     @Test
-    public void testIsNewFinalVersionAvailableWhenLocalIsUpToDate() throws Exception {
+    void testIsNewFinalVersionAvailableWhenLocalIsUpToDate() throws Exception {
         VersionService versionService = versionServiceReturning(
                 release("10.6.1", false, "2023-04-01T00:00:00Z"));
 
@@ -118,7 +119,7 @@ public class VersionServiceTest {
     }
 
     @Test
-    public void testIsNewBetaVersionAvailable() throws Exception {
+    void testIsNewBetaVersionAvailable() throws Exception {
         VersionService versionService = versionServiceReturning(
                 release("11.0.1-SNAPSHOT.20230601000000", true, "2023-06-01T00:00:00Z"),
                 release("11.0.0", false, "2023-05-20T00:00:00Z"));
@@ -127,7 +128,7 @@ public class VersionServiceTest {
     }
 
     @Test
-    public void testNoVersionAvailableWhenReleasesCannotBeFetched() throws Exception {
+    void testNoVersionAvailableWhenReleasesCannotBeFetched() throws Exception {
         VersionService versionService = versionServiceReturning();
 
         assertNull(versionService.getLatestFinalVersion());
@@ -140,7 +141,7 @@ public class VersionServiceTest {
      * Returns a VersionService that resolves the given releases instead of calling the GitHub API.
      */
     private VersionService versionServiceReturning(GitHubRelease... releases) throws Exception {
-        VersionService versionService = Mockito.spy(new VersionService());
+        VersionService versionService = spy(new VersionService());
         doReturn(List.of(releases)).when(versionService).fetchReleases();
         return versionService;
     }

@@ -20,8 +20,8 @@ import java.util.List;
  */
 @Component
 public class CsrfSecurityRequestMatcher implements RequestMatcher {
-    static private List<String> allowedMethods = Arrays.asList("GET", "HEAD", "TRACE", "OPTIONS");
-    private List<RequestMatcher> whiteListedMatchers;
+    private static final List<String> allowedMethods = Arrays.asList("GET", "HEAD", "TRACE", "OPTIONS");
+    private final List<RequestMatcher> whiteListedMatchers;
 
     public CsrfSecurityRequestMatcher() {
         this.whiteListedMatchers = Arrays.asList(

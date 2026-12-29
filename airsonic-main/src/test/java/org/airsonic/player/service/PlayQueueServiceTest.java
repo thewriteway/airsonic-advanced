@@ -60,7 +60,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class PlayQueueServiceTest {
+class PlayQueueServiceTest {
 
     @Mock
     private JukeboxService jukeboxService;
@@ -82,12 +82,12 @@ public class PlayQueueServiceTest {
     private ScheduledThreadPoolExecutor executor;
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         executor = new ScheduledThreadPoolExecutor(1);
     }
 
     @AfterEach
-    public void teardown() {
+    void teardown() {
         executor.shutdown();
     }
 
@@ -97,12 +97,12 @@ public class PlayQueueServiceTest {
     class NonJukeboxTests {
 
         @BeforeEach
-        public void setup() {
+        void setup() {
             when(mockedPlayer.isJukebox()).thenReturn(false);
         }
 
         @Test
-        public void testStart() throws Exception {
+        void testStart() throws Exception {
             // given
             when(mockedPlayer.getPlayQueue()).thenReturn(mockedPlayQueue);
             when(mockedPlayer.getUsername()).thenReturn("testuser");
@@ -120,7 +120,7 @@ public class PlayQueueServiceTest {
         }
 
         @Test
-        public void testStop() throws Exception {
+        void testStop() throws Exception {
             // given
             when(mockedPlayer.getPlayQueue()).thenReturn(mockedPlayQueue);
             when(mockedPlayer.getUsername()).thenReturn("testuser");
@@ -142,7 +142,7 @@ public class PlayQueueServiceTest {
             "PLAYING, STOPPED",
             "STOPPED, PLAYING"
         })
-        public void testToggleStartStop(PlayQueue.Status initialStatus, PlayQueue.Status expectedStatus) throws Exception {
+        void testToggleStartStop(PlayQueue.Status initialStatus, PlayQueue.Status expectedStatus) throws Exception {
             // given
             when(mockedPlayer.getPlayQueue()).thenReturn(mockedPlayQueue);
             when(mockedPlayer.getUsername()).thenReturn("testuser");
@@ -161,7 +161,7 @@ public class PlayQueueServiceTest {
         }
 
         @Test
-        public void testSkip() throws Exception {
+        void testSkip() throws Exception {
             // given
             when(mockedPlayer.getPlayQueue()).thenReturn(mockedPlayQueue);
             when(mockedPlayer.getUsername()).thenReturn("testuser");
@@ -181,7 +181,7 @@ public class PlayQueueServiceTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2, 3, 4, 5})
-    public void testSavePlayQueueWithIndex(int index) throws Exception {
+    void testSavePlayQueueWithIndex(int index) throws Exception {
         // given
         when(mockedPlayer.getPlayQueue()).thenReturn(mockedPlayQueue);
         List<MediaFile> files = new ArrayList<>();
@@ -216,7 +216,7 @@ public class PlayQueueServiceTest {
     }
 
     @Test
-    public void testSavePlayQueueWithMinusOneIndex() throws Exception {
+    void testSavePlayQueueWithMinusOneIndex() throws Exception {
         // given
         when(mockedPlayer.getPlayQueue()).thenReturn(mockedPlayQueue);
         List<MediaFile> files = new ArrayList<>();
@@ -255,7 +255,7 @@ public class PlayQueueServiceTest {
         private final PlayQueue playQueue = new PlayQueue();
 
         @BeforeEach
-        public void setup() {
+        void setup() {
             when(mockedPlayer.getPlayQueue()).thenReturn(playQueue);
             when(mockedPlayer.getUsername()).thenReturn("testuser");
             when(mockedPlayer.getId()).thenReturn(1);
@@ -263,7 +263,7 @@ public class PlayQueueServiceTest {
         }
 
         @Test
-        public void testClearBroadcastsUpdatedPlayQueue() {
+        void testClearBroadcastsUpdatedPlayQueue() {
             // given
             playQueue.addFiles(false, new MediaFile());
 
@@ -283,7 +283,7 @@ public class PlayQueueServiceTest {
         }
 
         @Test
-        public void testToggleRepeatSendsNextRepeatStatus() {
+        void testToggleRepeatSendsNextRepeatStatus() {
             // given
             playQueue.setRepeatStatus(RepeatStatus.OFF);
 

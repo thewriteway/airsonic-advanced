@@ -52,7 +52,7 @@ import static org.mockito.Mockito.when;
 /**
  * Round-trips UPnP stream messages between {@link StreamClientImpl} and {@link StreamServerImpl} over loopback.
  */
-public class ApacheStreamTransportTest {
+class ApacheStreamTransportTest {
 
     private final AtomicReference<StreamRequestMessage> received = new AtomicReference<>();
     private volatile Function<StreamRequestMessage, StreamResponseMessage> handler;
@@ -65,7 +65,7 @@ public class ApacheStreamTransportTest {
     private String baseUri;
 
     @BeforeEach
-    public void setUp() throws Exception {
+    void setUp() throws Exception {
         executor = Executors.newCachedThreadPool();
 
         UpnpService upnpService = mock(UpnpService.class);
@@ -96,7 +96,7 @@ public class ApacheStreamTransportTest {
     }
 
     @AfterEach
-    public void tearDown() throws Exception {
+    void tearDown() throws Exception {
         client.stop();
         server.stop();
         serverThread.join(5000);
@@ -104,7 +104,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void getReturnsTextBodyAndSendsDefaultUserAgent() throws Exception {
+    void getReturnsTextBodyAndSendsDefaultUserAgent() throws Exception {
         handler = request -> new StreamResponseMessage("<root/>", new ContentTypeHeader(ContentTypeHeader.DEFAULT_CONTENT_TYPE_UTF8));
 
         StreamRequestMessage request = new StreamRequestMessage(UpnpRequest.Method.GET, URI.create(baseUri + "/dev/desc.xml"));
@@ -126,7 +126,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void subscribeAndUnsubscribeUseUpnpMethods() throws Exception {
+    void subscribeAndUnsubscribeUseUpnpMethods() throws Exception {
         handler = request -> {
             StreamResponseMessage response = new StreamResponseMessage(UpnpResponse.Status.OK);
             response.getHeaders().add("SID", "uuid:1234");
@@ -148,7 +148,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void notifyKeepsBodyAndExplicitUserAgent() throws Exception {
+    void notifyKeepsBodyAndExplicitUserAgent() throws Exception {
         handler = request -> new StreamResponseMessage(UpnpResponse.Status.OK);
 
         StreamRequestMessage request = new StreamRequestMessage(UpnpRequest.Method.NOTIFY, URI.create(baseUri + "/cb"), "<e:propertyset/>");
@@ -166,7 +166,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void unhandledRequestIsNotFound() throws Exception {
+    void unhandledRequestIsNotFound() throws Exception {
         handler = request -> null;
 
         StreamResponseMessage response = client.sendRequest(new StreamRequestMessage(UpnpRequest.Method.GET, URI.create(baseUri + "/missing")));
@@ -176,7 +176,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void timeoutAbortsRequestAndReleasesConnection() throws Exception {
+    void timeoutAbortsRequestAndReleasesConnection() throws Exception {
         CountDownLatch release = new CountDownLatch(1);
         handler = request -> {
             try {
@@ -206,7 +206,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void requestAfterStopIsSwallowed() throws Exception {
+    void requestAfterStopIsSwallowed() throws Exception {
         handler = request -> new StreamResponseMessage(UpnpResponse.Status.OK);
         client.stop();
 
@@ -216,7 +216,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void requestWithHostNameIsRejected() throws Exception {
+    void requestWithHostNameIsRejected() throws Exception {
         handler = request -> new StreamResponseMessage(UpnpResponse.Status.OK);
 
         // jUPnP only serves requests addressed to an IP address, as protection against DNS rebinding
@@ -226,7 +226,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void oversizedRequestBodyClosesConnection() throws Exception {
+    void oversizedRequestBodyClosesConnection() throws Exception {
         handler = request -> new StreamResponseMessage(UpnpResponse.Status.OK);
 
         // Refused because of its declared length, before the body is sent
@@ -236,13 +236,13 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void bodyOfUnknownLengthIsLimited() throws Exception {
+    void bodyOfUnknownLengthIsLimited() throws Exception {
         assertArrayEquals(new byte[10], HeaderUtil.readBody(chunkedEntity(10), 10));
         assertThrows(ContentTooLongException.class, () -> HeaderUtil.readBody(chunkedEntity(11), 10));
     }
 
     @Test
-    public void oversizedResponseIsDiscarded() throws Exception {
+    void oversizedResponseIsDiscarded() throws Exception {
         handler = request -> new StreamResponseMessage("x".repeat(StreamClientImpl.MAX_RESPONSE_BODY_SIZE + 1),
                 new ContentTypeHeader(ContentTypeHeader.DEFAULT_CONTENT_TYPE_UTF8));
 
@@ -251,7 +251,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void redirectsAreNotFollowed() throws Exception {
+    void redirectsAreNotFollowed() throws Exception {
         handler = request -> {
             StreamResponseMessage response = new StreamResponseMessage(new UpnpResponse(302, "Found"));
             response.getHeaders().add("Location", baseUri + "/other");
@@ -266,7 +266,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void rejectedStreamClosesConnection() throws Exception {
+    void rejectedStreamClosesConnection() throws Exception {
         doAnswer(invocation -> {
             invocation.<UpnpStream>getArgument(0).rejected(new RejectedExecutionException("overloaded"));
             return null;
@@ -297,7 +297,7 @@ public class ApacheStreamTransportTest {
     }
 
     @Test
-    public void clientSendsRequestedHttpVersionWithoutCompressionOrExpectContinue() throws Exception {
+    void clientSendsRequestedHttpVersionWithoutCompressionOrExpectContinue() throws Exception {
         try (ServerSocket rawServer = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             Future<List<String>> head = executor.submit(() -> {
                 try (Socket socket = rawServer.accept()) {

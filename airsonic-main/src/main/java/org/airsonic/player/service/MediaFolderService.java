@@ -453,8 +453,10 @@ public class MediaFolderService {
             }
             String remainder = stored.substring(oldPrefix.length()).replace('/', newSeparator).replace('\\', newSeparator);
             String newPath = newPrefix + remainder;
-            LOG.info("Migrating music folder '{}' (id {}): {} -> {}", StringUtil.sanitizeForLog(folder.getName()), folder.getId(),
-                    StringUtil.sanitizeForLog(stored), StringUtil.sanitizeForLog(newPath));
+            if (LOG.isInfoEnabled()) {
+                LOG.info("Migrating music folder '{}' (id {}): {} -> {}", StringUtil.sanitizeForLog(folder.getName()), folder.getId(),
+                        StringUtil.sanitizeForLog(stored), StringUtil.sanitizeForLog(newPath));
+            }
             musicFolderRepository.updatePathById(folder.getId(), newPath, Instant.now());
             if (oldSeparator != newSeparator) {
                 LOG.info("Converting path separators of media files in folder '{}' to '{}', this may take a while on large libraries", folder.getName(), newSeparator);

@@ -40,6 +40,9 @@ import java.util.Map;
  */
 public class HeaderUtil {
 
+    private HeaderUtil() {
+    }
+
     public static void add(HttpMessage httpMessage, Map<String, List<String>> headers) {
         for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
             for (String value : entry.getValue()) {
@@ -63,7 +66,7 @@ public class HeaderUtil {
     /**
      * Reads the body of a message sent by another device, without buffering more than the given number of bytes.
      *
-     * @return The body, or <code>null</code> if the entity has no content.
+     * @return The body, empty if the entity has no content.
      * @throws ContentTooLongException If the body is longer than <code>maxBytes</code>. The rest of it is left
      *                                 unread, so the caller has to close the connection.
      */
@@ -73,7 +76,7 @@ public class HeaderUtil {
         }
         InputStream content = entity.getContent();
         if (content == null) {
-            return null;
+            return new byte[0];
         }
         // The length is unknown for chunked bodies. The stream is not closed when the limit is exceeded, because
         // that would read the remaining body.

@@ -31,10 +31,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  *
  * @author Sindre Mehus
  */
-public class StringUtilTestCase {
+class StringUtilTestCase {
 
     @Test
-    public void testToHtml() {
+    void testToHtml() {
         assertEquals(null, StringUtil.escapeHtml(null));
         assertEquals("", StringUtil.escapeHtml(""));
         assertEquals(" ", StringUtil.escapeHtml(" "));
@@ -45,7 +45,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testGetMimeType() {
+    void testGetMimeType() {
         assertEquals("audio/mpeg", StringUtil.getMimeType("mp3"), "Error in getMimeType()");
         assertEquals("audio/mpeg", StringUtil.getMimeType(".mp3"), "Error in getMimeType()");
         assertEquals("audio/mpeg", StringUtil.getMimeType(".MP3"), "Error in getMimeType()");
@@ -56,7 +56,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testSanitizeForLog() {
+    void testSanitizeForLog() {
         assertNull(StringUtil.sanitizeForLog(null));
         assertEquals("", StringUtil.sanitizeForLog(""));
         assertEquals("C:/music/library", StringUtil.sanitizeForLog("C:/music/library"));
@@ -66,7 +66,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testFormatBytes() {
+    void testFormatBytes() {
         Locale locale = Locale.ENGLISH;
         assertEquals("918 B", StringUtil.formatBytes(918L, locale), "Error in formatBytes()");
         assertEquals("1023 B", StringUtil.formatBytes(1023L, locale), "Error in formatBytes()");
@@ -91,7 +91,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testFormatDuration() {
+    void testFormatDuration() {
         assertEquals("0:00", StringUtil.formatDuration(0), "Error in formatDuration()");
         assertEquals("0:05", StringUtil.formatDuration(5000), "Error in formatDuration()");
         assertEquals("0:05.300", StringUtil.formatDuration(5300), "Error in formatDuration()");
@@ -111,7 +111,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testSplit() {
+    void testSplit() {
         doTestSplit("u2 rem \"greatest hits\"", "u2", "rem", "greatest hits");
         doTestSplit("u2", "u2");
         doTestSplit("u2 rem", "u2", "rem");
@@ -135,7 +135,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testParseLocale() {
+    void testParseLocale() {
         assertEquals(Locale.of("en"), StringUtil.parseLocale("en"), "Error in parseLocale()");
         assertEquals(Locale.of("en"), StringUtil.parseLocale("en_"), "Error in parseLocale()");
         assertEquals(Locale.of("en"), StringUtil.parseLocale("en__"), "Error in parseLocale()");
@@ -145,7 +145,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testUtf8Hex() throws Exception {
+    void testUtf8Hex() throws Exception {
         doTestUtf8Hex(null);
         doTestUtf8Hex("");
         doTestUtf8Hex("a");
@@ -159,7 +159,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testGetUrlFile() {
+    void testGetUrlFile() {
         assertEquals("foo.mp3", StringUtil.getUrlFile("http://www.asdf.com/foo.mp3"), "Error in getUrlFile().");
         assertEquals("foo.mp3", StringUtil.getUrlFile("http://www.asdf.com/bar/foo.mp3"), "Error in getUrlFile().");
         assertEquals("foo", StringUtil.getUrlFile("http://www.asdf.com/bar/foo"), "Error in getUrlFile().");
@@ -172,7 +172,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testFileSystemSafe() {
+    void testFileSystemSafe() {
         assertEquals("foo", StringUtil.fileSystemSafe("foo"), "Error in fileSystemSafe()");
         assertEquals("foo.mp3", StringUtil.fileSystemSafe("foo.mp3"), "Error in fileSystemSafe()");
         assertEquals("foo-bar", StringUtil.fileSystemSafe("foo/bar"), "Error in fileSystemSafe()");
@@ -181,7 +181,7 @@ public class StringUtilTestCase {
     }
 
     @Test
-    public void testRemoveMarkup() {
+    void testRemoveMarkup() {
         assertEquals("foo", StringUtil.removeMarkup("<b>foo</b>"), "Error in removeMarkup()");
         assertEquals("foobar", StringUtil.removeMarkup("<b>foo</b>bar"), "Error in removeMarkup()");
         assertEquals("foo", StringUtil.removeMarkup("foo"), "Error in removeMarkup()");

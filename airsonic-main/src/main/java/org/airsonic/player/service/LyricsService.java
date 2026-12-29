@@ -25,7 +25,7 @@ import java.util.List;
 @Service
 public class LyricsService {
 
-    private final static Logger LOG = LoggerFactory.getLogger(LyricsService.class);
+    private static final Logger LOG = LoggerFactory.getLogger(LyricsService.class);
 
     private final LrcParser lrcParser;
     private final LyricsRepository lyricsRepository;

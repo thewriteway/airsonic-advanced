@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class UPnPServiceTest {
+class UPnPServiceTest {
 
     @Mock
     private SettingsService settingsService;
@@ -55,18 +55,18 @@ public class UPnPServiceTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   ", "http://bad host:4040"})
-    public void testResolvePresentationURIShouldReturnNullWhenUnsetOrInvalid(String dlnaBaseLANURL) {
+    void testResolvePresentationURIShouldReturnNullWhenUnsetOrInvalid(String dlnaBaseLANURL) {
         assertNull(UPnPService.resolvePresentationURI(dlnaBaseLANURL));
     }
 
     @Test
-    public void testResolvePresentationURIShouldUseConfiguredURL() {
+    void testResolvePresentationURIShouldUseConfiguredURL() {
         assertEquals(URI.create("http://192.168.1.10:4040/"),
                 UPnPService.resolvePresentationURI(" http://192.168.1.10:4040/ "));
     }
 
     @Test
-    public void testCreateMediaServerDeviceShouldNotFailWhenBaseLANURLIsNull() throws Exception {
+    void testCreateMediaServerDeviceShouldNotFailWhenBaseLANURLIsNull() throws Exception {
         when(settingsService.getDlnaServerName()).thenReturn("Airsonic");
         when(settingsService.getDlnaServerId()).thenReturn("server-id");
         when(settingsService.getDlnaBaseLANURL()).thenReturn(null);
@@ -80,7 +80,7 @@ public class UPnPServiceTest {
     }
 
     @Test
-    public void testCreateMediaServerDeviceShouldAdvertiseBaseLANURL() throws Exception {
+    void testCreateMediaServerDeviceShouldAdvertiseBaseLANURL() throws Exception {
         when(settingsService.getDlnaServerName()).thenReturn("Airsonic");
         when(settingsService.getDlnaServerId()).thenReturn("server-id");
         when(settingsService.getDlnaBaseLANURL()).thenReturn("http://192.168.1.10:4040");

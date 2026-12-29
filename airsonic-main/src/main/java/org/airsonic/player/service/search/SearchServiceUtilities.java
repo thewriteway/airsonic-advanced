@@ -110,7 +110,7 @@ public class SearchServiceUtilities {
     };
 
     public final BiConsumer<List<Album>, Integer> addAlbumId3IfAnyMatch = (dist, subjectId) -> {
-        if (!dist.stream().anyMatch(a -> Objects.equals(subjectId, a.getId()))) {
+        if (dist.stream().noneMatch(a -> Objects.equals(subjectId, a.getId()))) {
             albumRepository.findById(subjectId).ifPresent(dist::add);
         }
     };

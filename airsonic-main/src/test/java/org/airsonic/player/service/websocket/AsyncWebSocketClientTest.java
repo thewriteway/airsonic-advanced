@@ -43,13 +43,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
-public class AsyncWebSocketClientTest {
+class AsyncWebSocketClientTest {
 
     // @Async is woven at compile time (spring-aspects aspectLibrary); outside a Spring context
     // the aspect needs a BeanFactory to resolve the qualified "BroadcastThreadPool" executor.
     // A synchronous executor keeps assertions on the test thread.
     @BeforeAll
-    public static void configureWovenAsyncAspect() {
+    static void configureWovenAsyncAspect() {
         StaticListableBeanFactory beanFactory = new StaticListableBeanFactory();
         beanFactory.addBean("BroadcastThreadPool", new SyncTaskExecutor());
         AnnotationAsyncExecutionAspect.aspectOf().setBeanFactory(beanFactory);
@@ -61,8 +61,8 @@ public class AsyncWebSocketClientTest {
     @InjectMocks
     private AsyncWebSocketClient client;
 
-    // the real SimpMessagingTemplate throws "User must not be null" on a null user;
-    // mirror that on the mock so the guard, not mock leniency, is what these tests prove
+    // the real SimpMessagingTemplate refuses a null user ("User must not be null").
+    // Mirror that on the mock so the guard, not mock leniency, is what these tests prove
     private void stubTemplateToRejectNullUser() {
         lenient().doThrow(new IllegalArgumentException("User must not be null"))
                 .when(brokerTemplate).convertAndSendToUser(isNull(), anyString(), any());
@@ -71,7 +71,7 @@ public class AsyncWebSocketClientTest {
     }
 
     @Test
-    public void sendToUserWithNullUserDropsMessageWithoutBrokerCall() {
+    void sendToUserWithNullUserDropsMessageWithoutBrokerCall() {
         stubTemplateToRejectNullUser();
 
         CompletableFuture<Void> result = assertDoesNotThrow(
@@ -82,7 +82,7 @@ public class AsyncWebSocketClientTest {
     }
 
     @Test
-    public void sendToUserWithHeadersAndNullUserDropsMessageWithoutBrokerCall() {
+    void sendToUserWithHeadersAndNullUserDropsMessageWithoutBrokerCall() {
         stubTemplateToRejectNullUser();
 
         CompletableFuture<Void> result = assertDoesNotThrow(
@@ -93,7 +93,7 @@ public class AsyncWebSocketClientTest {
     }
 
     @Test
-    public void sendToUserWithUserDelegatesToBroker() {
+    void sendToUserWithUserDelegatesToBroker() {
         Map<String, Object> payload = Map.of("index", 1);
 
         CompletableFuture<Void> result = client.sendToUser("alice", "/queue/playqueues/1/updated", payload);
@@ -103,7 +103,7 @@ public class AsyncWebSocketClientTest {
     }
 
     @Test
-    public void sendToUserWithHeadersAndUserDelegatesToBroker() {
+    void sendToUserWithHeadersAndUserDelegatesToBroker() {
         Map<String, Object> payload = Map.of("index", 1);
         Map<String, Object> headers = Map.of("simpSessionId", "s1");
 

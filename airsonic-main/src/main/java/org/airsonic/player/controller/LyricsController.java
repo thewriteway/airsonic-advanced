@@ -48,6 +48,8 @@ import java.security.Principal;
 @RequestMapping({ "/lyrics", "/lyrics.view" })
 public class LyricsController {
 
+    private static final String NOT_FOUND_VIEW = "notFound";
+
     private final LyricsService lyricsService;
     private final MediaFileService mediaFileService;
     private final SecurityService securityService;
@@ -68,7 +70,7 @@ public class LyricsController {
 
         MediaFile mediaFile = mediaFileService.getMediaFile(id);
         if (mediaFile == null || !securityService.isFolderAccessAllowed(mediaFile, principal.getName())) {
-            return new ModelAndView("notFound");
+            return new ModelAndView(NOT_FOUND_VIEW);
         }
         String artist = mediaFile.getArtist() != null ? mediaFile.getArtist() : mediaFile.getAlbumArtist();
         String song = mediaFile.getTitle();
@@ -89,7 +91,7 @@ public class LyricsController {
             @RequestParam(value = "id", required = false) Integer id) {
         MediaFile mediaFile = mediaFileService.getMediaFile(id);
         if (mediaFile == null || !securityService.isFolderAccessAllowed(mediaFile, principal.getName())) {
-            return "notFound";
+            return NOT_FOUND_VIEW;
         }
         String artist = mediaFile.getArtist() != null ? mediaFile.getArtist() : mediaFile.getAlbumArtist();
         String song = mediaFile.getTitle();
@@ -112,11 +114,11 @@ public class LyricsController {
             @ModelAttribute("form") LyricsUpdate lyricsUpdate) {
 
         if (lyricsUpdate.getId() == null) {
-            return "notFound";
+            return NOT_FOUND_VIEW;
         }
         MediaFile mediaFile = mediaFileService.getMediaFile(lyricsUpdate.getId());
         if (mediaFile == null || !securityService.isFolderAccessAllowed(mediaFile, principal.getName())) {
-            return "notFound";
+            return NOT_FOUND_VIEW;
         }
 
         if (StringUtils.isBlank(lyricsUpdate.getLyrics())) {

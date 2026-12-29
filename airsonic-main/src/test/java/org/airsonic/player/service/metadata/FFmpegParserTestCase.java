@@ -23,37 +23,37 @@ import tools.jackson.databind.JsonNode;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-public class FFmpegParserTestCase {
+class FFmpegParserTestCase {
 
     private static final String[] ALBUM_ARTIST_KEYS = {"album_artist", "ALBUMARTIST"};
 
     @Test
-    public void testAlbumArtistFromVorbisAlbumartist() {
+    void testAlbumArtistFromVorbisAlbumartist() {
         // Vorbis comments (FLAC/OGG/Opus): canonical key is ALBUMARTIST, no separator.
         assertEquals("Daft Punk", FFmpegParser.getDataAny(formatTags("ALBUMARTIST", "Daft Punk"), ALBUM_ARTIST_KEYS));
     }
 
     @Test
-    public void testAlbumArtistFromId3Mp4Normalized() {
+    void testAlbumArtistFromId3Mp4Normalized() {
         // ID3v2 TPE2 and MP4 aART surface as album_artist after ffprobe normalization.
         assertEquals("Daft Punk", FFmpegParser.getDataAny(formatTags("album_artist", "Daft Punk"), ALBUM_ARTIST_KEYS));
     }
 
     @Test
-    public void testAlbumArtistFromStreamTags() {
+    void testAlbumArtistFromStreamTags() {
         JsonNode node = Util.getObjectMapper().readTree("{\"streams\":[{\"tags\":{\"ALBUMARTIST\":\"Daft Punk\"}}]}");
         assertEquals("Daft Punk", FFmpegParser.getDataAny(node, ALBUM_ARTIST_KEYS));
     }
 
     @Test
-    public void testFirstKeyWins() {
+    void testFirstKeyWins() {
         JsonNode node = Util.getObjectMapper().readTree(
                 "{\"format\":{\"tags\":{\"album_artist\":\"First\",\"ALBUMARTIST\":\"Second\"}}}");
         assertEquals("First", FFmpegParser.getDataAny(node, ALBUM_ARTIST_KEYS));
     }
 
     @Test
-    public void testAlbumArtistAbsentReturnsNull() {
+    void testAlbumArtistAbsentReturnsNull() {
         assertNull(FFmpegParser.getDataAny(formatTags("artist", "Daft Punk"), ALBUM_ARTIST_KEYS));
     }
 

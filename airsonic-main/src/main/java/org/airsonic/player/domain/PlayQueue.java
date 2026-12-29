@@ -177,7 +177,7 @@ public class PlayQueue {
      */
     public synchronized void addFilesAt(Collection<MediaFile> mediaFiles, int index) {
         makeBackup();
-        index = Math.max(0, Math.min(index, size()));
+        index = Math.clamp(index, 0, size());
         boolean hasCurrent = this.index >= 0 && this.index < size();
         files.addAll(index, mediaFiles);
         // keep pointing at the same song when inserting before it

@@ -42,12 +42,12 @@ public class InputStreamReaderThread implements Runnable {
 
     private final InputStream input;
     private final String name;
-    private final boolean log;
+    private final boolean logOutput;
 
-    public InputStreamReaderThread(InputStream input, String name, boolean log) {
+    public InputStreamReaderThread(InputStream input, String name, boolean logOutput) {
         this.input = input;
         this.name = name;
-        this.log = log;
+        this.logOutput = logOutput;
     }
 
     /**
@@ -63,7 +63,7 @@ public class InputStreamReaderThread implements Runnable {
     public void run() {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
             for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-                if (log) {
+                if (logOutput) {
                     LOG.info("({}) {}", name, line);
                 }
             }
