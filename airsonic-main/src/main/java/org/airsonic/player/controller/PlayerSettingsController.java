@@ -28,6 +28,7 @@ import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.TranscodingService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.ServletRequestUtils;
@@ -69,15 +70,15 @@ public class PlayerSettingsController {
     @ModelAttribute
     protected void formBackingObject(HttpServletRequest request, Model model) throws Exception {
 
-        handleRequestParameters(request);
         User user = securityService.getCurrentUser(request);
+        handleRequestParameters(request, user);
         List<Player> players = getPlayers(user);
 
         PlayerSettingsCommand command = new PlayerSettingsCommand();
         Player player = null;
         Integer playerId = ServletRequestUtils.getIntParameter(request, "id");
         if (playerId != null) {
-            player = playerService.getPlayerById(playerId);
+            player = getManagedPlayer(playerId, user);
         } else if (!players.isEmpty()) {
             player = players.get(0);
         }
@@ -109,8 +110,9 @@ public class PlayerSettingsController {
     }
 
     @PostMapping
-    protected String doSubmitAction(@ModelAttribute("command") PlayerSettingsCommand command, RedirectAttributes redirectAttributes) {
-        Player original = playerService.getPlayerById(command.getPlayerId());
+    protected String doSubmitAction(@ModelAttribute("command") PlayerSettingsCommand command, HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        Player original = getManagedPlayer(command.getPlayerId(), securityService.getCurrentUser(request));
         Player updated = playerService.updateByCommand(command);
         if (original != null && updated != null) {
             boolean stopped = false;
@@ -142,11 +144,29 @@ public class PlayerSettingsController {
         }
     }
 
-    private void handleRequestParameters(HttpServletRequest request) throws Exception {
+    /**
+     * Returns the player with the given ID, or <code>null</code> if there is none. Only administrators may manage the
+     * players of other users.
+     */
+    private Player getManagedPlayer(Integer playerId, User user) {
+        Player player = playerService.getPlayerById(playerId);
+        if (player != null && !user.isAdminRole() && !user.getUsername().equals(player.getUsername())) {
+            throw new AccessDeniedException("Player " + playerId + " does not belong to " + user.getUsername());
+        }
+        return player;
+    }
+
+    private void handleRequestParameters(HttpServletRequest request, User user) throws Exception {
         if (request.getParameter("delete") != null) {
-            playerService.removePlayerById(ServletRequestUtils.getIntParameter(request, "delete"));
+            Player player = getManagedPlayer(ServletRequestUtils.getIntParameter(request, "delete"), user);
+            if (player != null) {
+                playerService.removePlayerById(player.getId());
+            }
         } else if (request.getParameter("clone") != null) {
-            playerService.clonePlayer(ServletRequestUtils.getIntParameter(request, "clone"));
+            Player player = getManagedPlayer(ServletRequestUtils.getIntParameter(request, "clone"), user);
+            if (player != null) {
+                playerService.clonePlayer(player.getId());
+            }
         }
     }
 

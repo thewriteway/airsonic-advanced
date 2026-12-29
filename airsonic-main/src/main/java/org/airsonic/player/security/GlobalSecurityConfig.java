@@ -178,10 +178,12 @@ public class GlobalSecurityConfig {
             .headers(header -> header.frameOptions(fo -> fo.sameOrigin()))
             .authorizeHttpRequests((authorize) -> authorize.requestMatchers("/recover*", "/accessDenied*", "/style/**", "/icons/**", "/flash/**", "/script/**",
                     "/login", "/error", "/sonos/**", "/sonoslink/**", "/ws/Sonos/**",
-                    "/rest/getOpenSubsonicExtensions*").permitAll().requestMatchers("/personalSettings*",
-                    "/playerSettings*", "/shareSettings*", "/credentialsSettings*").hasRole("SETTINGS")
-                    .requestMatchers("/generalSettings*", "/advancedSettings*", "/userSettings*", "/musicFolderSettings*",
-                            "/databaseSettings*", "/transcodeSettings*", "/rest/startScan*", "/actuator/**").hasRole("ADMIN")
+                    "/rest/getOpenSubsonicExtensions*").permitAll()
+                    // "*" stops at the next slash, so "/**" is needed to cover sub-paths such as /databaseSettings/export
+                    .requestMatchers("/personalSettings*/**", "/playerSettings*/**", "/shareSettings*/**",
+                            "/credentialsSettings*/**").hasRole("SETTINGS")
+                    // every other settings page is for administrators, including ones added later
+                    .requestMatchers("/*Settings*/**", "/rest/startScan*", "/actuator/**").hasRole("ADMIN")
                     .requestMatchers("/deletePlaylist*", "/savePlaylist*").hasRole("PLAYLIST").requestMatchers("/download*").hasRole("DOWNLOAD")
                     .requestMatchers("/upload*").hasRole("UPLOAD").requestMatchers("/createShare*").hasRole("SHARE")
                     .requestMatchers("/changeCoverArt*", "/editTags*", "/editMediaDir*").hasRole("COVERART").requestMatchers("/setMusicFileInfo*").hasRole("COMMENT")
