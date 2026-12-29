@@ -107,6 +107,11 @@ public class MediaFileServiceTest {
     }
 
     @Test
+    public void testGetDescendantsOfMissingFileIsEmpty() {
+        assertTrue(mediaFileService.getDescendantsOf(null, false).isEmpty());
+    }
+
+    @Test
     public void createIndexedTracksFailedByNoIndexTracksReturnEmptyList() {
         // prepare test data
         MediaFile base = new MediaFile();

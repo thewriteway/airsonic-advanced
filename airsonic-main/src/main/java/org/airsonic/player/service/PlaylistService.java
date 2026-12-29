@@ -529,6 +529,11 @@ public class PlaylistService {
      */
     @Transactional
     public Integer createPlaylistForPlayQueue(@Nonnull Integer playerId, @Nonnull String username, Locale locale) {
+        Player player = playerService.getPlayerById(playerId);
+        if (player == null) {
+            throw new IllegalArgumentException("Player " + playerId + " does not exist");
+        }
+
         DateTimeFormatter dateFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale);
         Instant now = Instant.now();
         String name = dateFormat.format(now.atZone(ZoneId.systemDefault()));
@@ -536,7 +541,6 @@ public class PlaylistService {
         Playlist playlist = createPlaylist(name, false, username);
         broadcast(playlist);
 
-        Player player = playerService.getPlayerById(playerId);
         playlist = setFilesInPlaylist(playlist, player.getPlayQueue().getFiles());
 
         playlistRepository.saveAndFlush(playlist);

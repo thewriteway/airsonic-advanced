@@ -230,12 +230,12 @@
     <p class="detail" style="width:60%;white-space:normal;" th:text="#{musicfoldersettings.migrate.description}"></p>
     <input type="hidden" name="migrate" value="true"/>
     <div>
-        <label th:text="#{musicfoldersettings.migrate.old}">Old root</label>
-        <input type="text" name="migrateOld" size="70"/>
+        <label for="migrateOld" th:text="#{musicfoldersettings.migrate.old}">Old root</label>
+        <input type="text" id="migrateOld" name="migrateOld" size="70"/>
     </div>
     <div>
-        <label th:text="#{musicfoldersettings.migrate.new}">New root</label>
-        <input type="text" name="migrateNew" size="70"/>
+        <label for="migrateNew" th:text="#{musicfoldersettings.migrate.new}">New root</label>
+        <input type="text" id="migrateNew" name="migrateNew" size="70"/>
     </div>
     <div style="margin-top:0.5em">
         <input type="submit" th:value="#{musicfoldersettings.migrate.submit}" value="Migrate" data-on-click="confirmSubmit" data-confirm="Are you sure you want to migrate matching music folder roots? This will update folder paths in the database."/>

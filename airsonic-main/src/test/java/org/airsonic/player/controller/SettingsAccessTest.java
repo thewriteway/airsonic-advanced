@@ -150,6 +150,13 @@ class SettingsAccessTest {
         assertEquals("original", playerService.getPlayerById(player.getId()).getName());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/playerSettings", "/podcastChannel?id=1", "/createShare"})
+    @WithMockUser(username = "deleteduser", roles = {"USER", "SETTINGS", "SHARE"})
+    void usersDeletedDuringTheirSessionAreRefused(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isForbidden());
+    }
+
     @Test
     @WithMockUser(username = OWNER, roles = {"USER", "SETTINGS"})
     void usersManageTheirOwnPlayers() throws Exception {

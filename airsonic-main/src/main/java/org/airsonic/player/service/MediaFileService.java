@@ -1572,10 +1572,15 @@ public class MediaFileService {
      * Returns all media files that are children, grand-children etc of a given media file.
      * Directories are not included in the result.
      *
+     * @param ancestor The media file, or <code>null</code> if it no longer exists.
      * @param sort Whether to sort files in the same directory.
      * @return All descendant music files.
      */
-    public List<MediaFile> getDescendantsOf(MediaFile ancestor, boolean sort) {
+    public List<MediaFile> getDescendantsOf(@Nullable MediaFile ancestor, boolean sort) {
+
+        if (ancestor == null) {
+            return new ArrayList<>();
+        }
 
         if (ancestor.isFile()) {
             return Arrays.asList(ancestor);

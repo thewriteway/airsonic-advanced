@@ -41,17 +41,17 @@
         </tr>
 
         <tr>
-            <td th:utext="#{advancedsettings.restartistlimit}"></td>
+            <td><label for="restArtistLimit" th:utext="#{advancedsettings.restartistlimit}">Artist limit</label></td>
             <td>
-                <input th:field="*{restArtistLimit}" size="8"/>
+                <input id="restArtistLimit" th:field="*{restArtistLimit}" size="8"/>
                 <th:block th:replace="~{helpToolTip(topic=restartistlimit)}" />
             </td>
         </tr>
 
         <tr>
-            <td th:utext="#{advancedsettings.restalbumlimit}"></td>
+            <td><label for="restAlbumLimit" th:utext="#{advancedsettings.restalbumlimit}">Album limit</label></td>
             <td>
-                <input th:field="*{restAlbumLimit}" size="8"/>
+                <input id="restAlbumLimit" th:field="*{restAlbumLimit}" size="8"/>
                 <th:block th:replace="~{helpToolTip(topic=restalbumlimit)}" />
             </td>
         </tr>
@@ -132,8 +132,8 @@
     </table>
 
     <table class="indent"><tr><td>
-        <input type="checkbox" th:field="*{ldapEnabled}" data-on-change="enableLdapFields"/>
-        <label th:for="${#ids.prev('ldapEnabled')}" th:text="#{advancedsettings.ldapenabled}"></label>
+        <input type="checkbox" id="ldapEnabled" th:field="*{ldapEnabled}" data-on-change="enableLdapFields"/>
+        <label for="ldapEnabled" th:text="#{advancedsettings.ldapenabled}">Enable LDAP authentication</label>
         <th:block th:replace="~{helpToolTip(topic=ldap)}" />
     </td></tr></table>
 

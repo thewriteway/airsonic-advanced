@@ -87,7 +87,7 @@ public class StreamController {
     private static final Set<String> ICY_IGNORED_CLIENT = Set.of("Tempo");
     private static final Pattern VIDEO_SIZE_PATTERN = Pattern.compile("^(\\d+)x(\\d+)$");
     // counts as a play when the stream length is unknown; more than a metadata probe reads
-    private static final long MIN_PLAYED_BYTES = 256 * 1024;
+    private static final long MIN_PLAYED_BYTES = 256L * 1024;
 
     @Autowired
     private StatusService statusService;

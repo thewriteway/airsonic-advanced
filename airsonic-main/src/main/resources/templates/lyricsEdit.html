@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="en" th:lang="${#locale.language}"><head>
     <th:block th:replace="~{head :: common_head}" />
     <th:block th:replace="~{jquery}" />
     <title th:text="#{lyrics.title}"></title>
@@ -8,11 +8,11 @@
 
 <table>
     <tr>
-        <td th:text="#{lyrics.artist}"></td>
+        <th scope="row" style="text-align:left; font-weight:normal" th:text="#{lyrics.artist}">Artist</th>
         <td style="padding-left:0.50em" th:text="${view.artist}"></td>
     </tr>
     <tr>
-        <td th:text="#{lyrics.song}"></td>
+        <th scope="row" style="text-align:left; font-weight:normal" th:text="#{lyrics.song}">Song</th>
         <td style="padding-left:0.50em" th:text="${view.song}"></td>
     </tr>
 </table>
@@ -22,7 +22,8 @@
     <form th:action="@{/lyrics}" method="post" th:object="${form}">
         <input type="hidden" th:field="*{id}" />
         <div id="lyricsText">
-            <textarea name="lyrics" rows="20" style="width:100%; box-sizing:border-box;" th:field="*{lyrics}"></textarea>
+            <label for="lyricsInput" class="visually-hidden" th:text="#{lyrics.title}">Lyrics</label>
+            <textarea id="lyricsInput" name="lyrics" rows="20" style="width:100%; box-sizing:border-box;" th:field="*{lyrics}"></textarea>
         </div>
         <div style="text-align:left; margin-top:1em;">
             <button type="submit" th:text="#{common.save}"></button>

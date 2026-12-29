@@ -2379,8 +2379,9 @@ public class SubsonicRESTController {
     private org.airsonic.player.domain.User requireRole(HttpServletRequest request, HttpServletResponse response,
             java.util.function.Predicate<org.airsonic.player.domain.User> role, String action) {
         org.airsonic.player.domain.User user = securityService.getCurrentUser(request);
-        if (!role.test(user)) {
-            error(request, response, ErrorCode.NOT_AUTHORIZED, user.getUsername() + " is not authorized to " + action + ".");
+        if (user == null || !role.test(user)) {
+            String username = user == null ? "The current user" : user.getUsername();
+            error(request, response, ErrorCode.NOT_AUTHORIZED, username + " is not authorized to " + action + ".");
             return null;
         }
         return user;

@@ -60,8 +60,8 @@ public class PlaylistCache {
         return userList.getUsers();
     }
 
-    public void putUsersForPlaylist(@Nullable Integer id, @Nullable List<String> users) {
-        if (id == null || users == null) {
+    public void putUsersForPlaylist(@Nullable Integer id, @Nonnull List<String> users) {
+        if (id == null) {
             return;
         }
         cacheManager.getCache(CacheConfiguration.PLAYLIST_USERS_CACHE, Integer.class, PlaylistUserList.class).put(id, new PlaylistUserList(users));

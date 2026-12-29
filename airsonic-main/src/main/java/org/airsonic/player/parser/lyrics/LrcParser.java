@@ -128,7 +128,7 @@ public class LrcParser {
             int hundredths = Integer.parseInt((secHundredths[1] + "0").substring(0, 2));
             ms = hundredths * 10;
         }
-        return min * 60_000 + sec * 1000 + ms;
+        return min * 60_000L + sec * 1000L + ms;
     }
 
 }

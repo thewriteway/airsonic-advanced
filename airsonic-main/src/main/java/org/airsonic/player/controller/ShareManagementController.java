@@ -62,7 +62,7 @@ public class ShareManagementController {
     @GetMapping
     public ModelAndView createShare(HttpServletRequest request, HttpServletResponse response) throws Exception {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         List<MediaFile> files = getMediaFiles(request, user.getUsername());
         MediaFile dir = null;
         if (!files.isEmpty()) {

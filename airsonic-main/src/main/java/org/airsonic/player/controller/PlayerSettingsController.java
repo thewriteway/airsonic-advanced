@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.ServletRequestUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -70,7 +71,7 @@ public class PlayerSettingsController {
     @ModelAttribute
     protected void formBackingObject(HttpServletRequest request, Model model) throws Exception {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         handleRequestParameters(request, user);
         List<Player> players = getPlayers(user);
 
@@ -112,7 +113,7 @@ public class PlayerSettingsController {
     @PostMapping
     protected String doSubmitAction(@ModelAttribute("command") PlayerSettingsCommand command, HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
-        Player original = getManagedPlayer(command.getPlayerId(), securityService.getCurrentUser(request));
+        Player original = getManagedPlayer(command.getPlayerId(), securityService.requireCurrentUser(request));
         Player updated = playerService.updateByCommand(command);
         if (original != null && updated != null) {
             boolean stopped = false;
@@ -156,7 +157,7 @@ public class PlayerSettingsController {
         return player;
     }
 
-    private void handleRequestParameters(HttpServletRequest request, User user) throws Exception {
+    private void handleRequestParameters(HttpServletRequest request, User user) throws ServletRequestBindingException {
         if (request.getParameter("delete") != null) {
             Player player = getManagedPlayer(ServletRequestUtils.getIntParameter(request, "delete"), user);
             if (player != null) {

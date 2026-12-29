@@ -48,6 +48,9 @@ public class PlaylistServiceTest {
     @Mock
     private PlaylistCache playlistCache;
 
+    @Mock
+    private PlayerService playerService;
+
     private Playlist playlist;
     private User user;
     private User sharedUser;
@@ -80,6 +83,14 @@ public class PlaylistServiceTest {
 
         assertEquals(playlists, result);
         verify(playlistRepository).findAll(any(Sort.class));
+    }
+
+    @Test
+    public void testCreatePlaylistForPlayQueueOfMissingPlayerCreatesNothing() {
+        assertThrows(IllegalArgumentException.class,
+                () -> playlistService.createPlaylistForPlayQueue(99, "testuser", Locale.ENGLISH));
+
+        verifyNoInteractions(playlistRepository);
     }
 
     @Test

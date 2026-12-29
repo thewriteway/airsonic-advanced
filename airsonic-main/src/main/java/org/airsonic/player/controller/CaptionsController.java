@@ -1,7 +1,6 @@
 package org.airsonic.player.controller;
 
 import org.airsonic.player.domain.MediaFile;
-import org.airsonic.player.domain.User;
 import org.airsonic.player.io.InputStreamReaderThread;
 import org.airsonic.player.security.JWTAuthenticationToken;
 import org.airsonic.player.service.JWTSecurityService;
@@ -79,9 +78,12 @@ public class CaptionsController {
             HttpServletRequest request)
             throws Exception {
 
-        User user = securityService.getUserByName(authentication.getName());
         MediaFile video = this.mediaFileService.getMediaFile(id);
-        securityService.checkFolderAccess(video, user.getUsername(), authentication);
+        if (video == null) {
+            throw new NotFoundException("No media file found for id: " + id);
+        }
+        // the name only: a shared link may be signed for a name without an account
+        securityService.checkFolderAccess(video, authentication.getName(), authentication);
 
         List<CaptionInfo> captions = listCaptions(video, NetworkUtil.getBaseUrl(request));
         CaptionInfo res;

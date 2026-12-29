@@ -84,7 +84,7 @@ public class PodcastChannelController {
             @RequestParam(name = "page", required = false, defaultValue = "0") Integer page,
             @RequestParam(name = "size", required = false, defaultValue = "10") Integer size) throws Exception {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         PodcastChannelCommand command = new PodcastChannelCommand();
         UserSettings settings = personalSettingsService.getUserSettings(user.getUsername());
         command.setUser(user);
@@ -107,7 +107,7 @@ public class PodcastChannelController {
             @RequestParam(name = "size", defaultValue = "10") Integer size,
             @ModelAttribute("command") PodcastChannelCommand command) throws Exception {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         if (!user.isPodcastRole()) {
             throw new AccessDeniedException("Podcast is forbidden for user " + user.getUsername());
         }
@@ -132,7 +132,7 @@ public class PodcastChannelController {
             @RequestParam(name = "size", defaultValue = "10") Integer size,
             @ModelAttribute("command") PodcastChannelCommand command) throws Exception {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         if (!user.isPodcastRole()) {
             throw new AccessDeniedException("Podcast is forbidden for user " + user.getUsername());
         }
@@ -157,7 +157,7 @@ public class PodcastChannelController {
             @RequestParam(name = "size", defaultValue = "10") Integer size,
             @ModelAttribute("command") PodcastChannelCommand command) throws Exception {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         if (!user.isPodcastRole()) {
             throw new AccessDeniedException("Podcast is forbidden for user " + user.getUsername());
         }
@@ -182,7 +182,7 @@ public class PodcastChannelController {
             @RequestParam(name = "size", defaultValue = "10") Integer size,
             @ModelAttribute("command") PodcastChannelCommand command) throws Exception {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         if (!user.isPodcastRole()) {
             throw new AccessDeniedException("Podcast is forbidden for user " + user.getUsername());
         }

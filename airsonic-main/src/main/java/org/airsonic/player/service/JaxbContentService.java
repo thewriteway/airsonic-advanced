@@ -77,6 +77,7 @@ public class JaxbContentService {
     }
 
     public org.subsonic.restapi.Artist createJaxbArtist(MediaFile artist, String username) {
+        Objects.requireNonNull(artist, "artist");
         return fillJaxbFolderArtist(artist, mediaFileService.getMediaFileStarredDate(artist, username),
                 ratingService.getRatingForUser(username, artist), ratingService.getAverageRating(artist));
     }
