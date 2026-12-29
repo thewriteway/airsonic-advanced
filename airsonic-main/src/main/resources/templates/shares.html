@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html><head>
+    <th:block th:replace="~{head :: common_head}" />
+    <th:block th:replace="~{jquery}" />
+    <style th:inline="text">
+        .progress-bar {width: 350px; height: 10px; border: 1px solid black; display:block;}
+        .progress-bar-content {width: 0; height: 10px; background: url("[(@{icons/default_light/progress.png})]") repeat;}
+        .progress-text {display:block;}
+    </style>
+    <script type="text/javascript" th:inline="javascript">
+        (function () {
+            Page.define("shares", function (page) {
+                var progressLabel = /*[[#{more.upload.progress}]]*/ "% complete";
+
+                function uploadStatus(msg) {
+                    var uploadInfo = JSON.parse(msg.body);
+
+                    var progressBarHolder = $("#progressBarHolder" + uploadInfo.transferId);
+
+                    if (uploadInfo.bytesTotal <= 0 || uploadInfo.bytesUploaded > uploadInfo.bytesTotal) {
+                        if (progressBarHolder.length != 0) {
+                            // remove it
+                            progressBarHolder.remove();
+                        }
+                    } else {
+                        if (progressBarHolder.length == 0) {
+                            // create it
+                            progressBarHolder = $("<div id='progressBarHolder" + uploadInfo.transferId + "'><p class='detail progress-text'/><div class='progress-bar'><div class='progress-bar-content'></div></div></div>");
+                            $("#progressBars").append(progressBarHolder);
+                        }
+
+                        var progressBarContent = progressBarHolder.find(".progress-bar-content");
+                        var progressText = progressBarHolder.find(".progress-text");
+
+                        var percent = Math.ceil((uploadInfo.bytesUploaded / uploadInfo.bytesTotal) * 100);
+                        progressBarContent.width(Math.round(percent * 3.5));
+                        progressText.text(percent + progressLabel);
+                    }
+                }
+
+                page.subscribe({
+                    '/user/queue/uploads/status': uploadStatus
+                });
+            });
+        })();
+    </script>
+</head>
+<body class="mainframe bgcolor1 settings-page" data-page="shares">
+
+<th:block th:replace="~{settingsHeader::toast(${settings_toast})}" />
+
+<h1>
+    <img th:src="${themes?.get('shareImage') ?: 'icons/default_light/share.svg'}" alt=""/>
+    <span style="vertical-align: middle" 
+          th:text="${model.sharesAllowed and model.uploadAllowed} ? #{shares.title} : (${model.sharesAllowed} ? #{shares.title.share} : #{shares.title.upload})"></span>
+</h1>
+
+<th:block th:if="${model.sharesAllowed}">
+<h2 id="shareLinks" th:text="#{shares.links}"></h2>
+<p th:if="${#lists.isEmpty(model.shareInfos)}" class="detail" style="white-space:normal" th:text="#{shares.empty}"></p>
+<form th:unless="${#lists.isEmpty(model.shareInfos)}" method="post" th:action="@{/shares.view}">
+    <table class="music indent">
+        <tr>
+            <th style="padding-left:1em" th:text="#{sharesettings.name}"></th>
+            <th style="padding-left:1em" th:text="#{sharesettings.owner}"></th>
+            <th style="padding-left:1em" th:text="#{sharesettings.description}"></th>
+            <th style="padding-left:1em" th:text="#{sharesettings.lastvisited}"></th>
+            <th style="padding-left:1em" th:text="#{sharesettings.visits}"></th>
+            <th style="padding-left:1em" th:text="#{sharesettings.files}"></th>
+            <th style="padding-left:1em" th:text="#{sharesettings.expires}"></th>
+            <th style="padding-left:1em" th:text="#{sharesettings.expirein}"></th>
+            <th style="padding-left:1em" th:text="#{common.delete}"></th>
+        </tr>
+
+        <th:block th:each="shareInfo,loopStatus:${model.shareInfos}"
+            th:with="share=${shareInfo.share}">
+
+
+            <tr>
+                <td style="padding-left:1em"><a th:href="${shareInfo.shareUrl}" target="_blank" rel="noopener noreferrer" th:text="${share.name}"></a></td>
+                <td style="padding-left:1em" th:text="${share.username}"></td>
+                <td style="padding-left:1em"><input type="text" th:name="|description[${share.id}]|" size="20" th:value="${share.description}"/></td>
+                <td style="padding-left:1em" th:text="${#temporals.format(share.lastVisited, 'SHORT')}"></td>
+                <td style="padding-left:1em; text-align:right" th:text="${share.visitCount}"></td>
+                <td style="padding-left:1em"><a th:href="@{/main.view(id=${shareInfo.dir.id})}" th:title="${shareInfo.dir.name}"
+                    th:text="${#strings.abbreviate(shareInfo.dir.name, 30)}"></a></td>
+                <td style="padding-left:1em" th:text="${#temporals.format(share.expires, 'SHORT')}"></td>
+                <td style="padding-left:1em; white-space:normal; min-width:6em">
+                    <label><input type="radio" th:name="|expireIn[${share.id}]|" value="7" ><span th:text="#{sharesettings.expirein.week}"></span></label>
+                    <label><input type="radio" th:name="|expireIn[${share.id}]|" value="30"><span th:text="#{sharesettings.expirein.month}"></span></label>
+                    <label><input type="radio" th:name="|expireIn[${share.id}]|" value="365"><span th:text="#{sharesettings.expirein.year}"></span></label>
+                    <label><input type="radio" th:name="|expireIn[${share.id}]|" value="0"><span th:text="#{sharesettings.expirein.never}"></span></label>
+                </td>
+                <td style="padding-left:1em" align="center">
+                    <label for="deleteShare" th:for="|deleteShare${share.id}|" class="visually-hidden" th:text="#{common.delete}">Delete</label>
+                    <input type="checkbox" id="deleteShare" th:id="|deleteShare${share.id}|" th:name="|delete[${share.id}]|"/>
+                </td>
+            </tr>
+        </th:block>
+
+    </table>
+
+    <p style="padding-top:1em">
+        <input type="submit" th:value="#{common.save}" style="margin-right:0.3em">
+        <a th:href="@{/nowPlaying.view}"><input type="button" th:value="#{common.cancel}" style="margin-right:2.0em"></a>
+        <input type="checkbox" id="deleteExpired" name="deleteExpired"/>
+        <label for="deleteExpired" th:text="#{sharesettings.deleteexpired}"></label>
+    </p>
+
+</form>
+</th:block>
+
+<details th:if="${model.uploadAllowed}" id="uploadMusic" class="settings-more" th:open="${model.uploadOpen}">
+    <summary th:text="#{shares.upload}"></summary>
+    <form method="post" enctype="multipart/form-data" th:action="@{/upload.view}">
+        <table>
+            <tr>
+                <td><label for="file" th:text="#{more.upload.source}">Select file</label></td>
+                <td colspan="2"><input type="file" id="file" name="file" size="40" multiple="multiple"/></td>
+            </tr>
+            <tr>
+                <td><label for="dir" th:text="#{more.upload.target}">Upload to</label></td>
+                <td><input type="text" id="dir" name="dir" size="37" th:value="${model.uploadDirectory}"/></td>
+                <td><input type="submit" th:value="#{more.upload.ok}"/></td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <input type="checkbox" checked name="unzip" id="unzip"/>
+                    <label for="unzip" th:text="#{more.upload.unzip}"></label>
+                </td>
+            </tr>
+        </table>
+    </form>
+    <div id="progressBars"></div>
+</details>
+
+</body></html>

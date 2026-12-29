@@ -1,13 +1,11 @@
 package org.airsonic.player.controller;
 
 import org.airsonic.player.command.CredentialsManagementCommand;
-import org.airsonic.player.command.CredentialsManagementCommand.AdminControls;
 import org.airsonic.player.command.CredentialsManagementCommand.CredentialsCommand;
 import org.airsonic.player.domain.User;
 import org.airsonic.player.domain.UserCredential.App;
 import org.airsonic.player.security.PasswordEncoderConfig;
 import org.airsonic.player.service.SecurityService;
-import org.airsonic.player.service.SettingsService;
 import org.airsonic.player.validator.CredentialsManagementValidators.CredentialCreateChecks;
 import org.airsonic.player.validator.CredentialsManagementValidators.CredentialUpdateChecks;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,10 +38,7 @@ public class CredentialsManagementController {
     @Autowired
     private SecurityService securityService;
 
-    @Autowired
-    private SettingsService settingsService;
-
-    private static final Map<String, String> ENCODER_ALIASES = Map.of("noop", "plaintext", "legacynoop",
+    static final Map<String, String> ENCODER_ALIASES = Map.of("noop", "plaintext", "legacynoop",
             "legacyplaintext (deprecated)", "legacyhex", "legacyhex (deprecated)");
 
     @GetMapping
@@ -100,23 +95,6 @@ public class CredentialsManagementController {
         map.addAttribute("preferredEncoderDecodableOnly", securityService.getPreferredPasswordEncoder(false));
 
         map.addAttribute("ldapAuthEnabledForUser", userInDb.isLdapAuthenticated());
-        map.addAttribute("adminRole", userInDb.isAdminRole());
-
-        // admin restricted, installation-wide settings
-        if (userInDb.isAdminRole() && !map.containsAttribute("adminControls")) {
-            map.addAttribute("adminControls",
-                    new AdminControls(
-                            securityService.checkLegacyCredsPresent(),
-                            securityService.checkOpenCredsPresent(),
-                            securityService.checkDefaultAdminCredsPresent(),
-                            settingsService.getJWTKey(),
-                            settingsService.getEncryptionPassword(),
-                            settingsService.getEncryptionSalt(),
-                            settingsService.getNonDecodablePasswordEncoder(),
-                            settingsService.getDecodablePasswordEncoder(),
-                            settingsService.getPreferNonDecodablePasswords()
-                            ));
-        }
     }
 
     @PostMapping
@@ -146,62 +124,6 @@ public class CredentialsManagementController {
         boolean result = securityService.updateCredentials(user.getName(), cmc, "User updated", false);
 
         redirectAttributes.addFlashAttribute("settings_toast", result);
-
-        return "redirect:/credentialsSettings.view";
-    }
-
-    @PostMapping(path = "/admin")
-    protected String adminControls(Authentication user, @Validated @ModelAttribute("adminControls") AdminControls ac,
-            BindingResult br, RedirectAttributes redirectAttributes, ModelMap map) {
-        if (br.hasErrors()) {
-            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.adminControls", br);
-            redirectAttributes.addFlashAttribute("adminControls", ac);
-            return "redirect:/credentialsSettings.view";
-        }
-
-        if (map.getAttribute("adminRole") == null || !((boolean) map.getAttribute("adminRole"))) {
-            return "redirect:/credentialsSettings.view";
-        }
-
-        boolean success = true;
-
-        if (ac.getMigrateLegacyCredsToNonLegacyDefault()) {
-            success = securityService.migrateLegacyCredsToNonLegacy(false);
-        } else if (ac.getMigrateLegacyCredsToNonLegacyDecodableOnly()) {
-            success = securityService.migrateLegacyCredsToNonLegacy(true);
-        }
-
-        boolean saveSettings = false;
-        if (ac.getJwtKeyChanged()) {
-            settingsService.setJWTKey(ac.getJwtKey());
-            saveSettings = true;
-        }
-
-        if (ac.getEncryptionKeyChanged()) {
-            settingsService.setEncryptionPassword(ac.getEncryptionKey());
-            saveSettings = true;
-        }
-
-        if (ac.getNonDecodableEncoderChanged()) {
-            settingsService.setNonDecodablePasswordEncoder(ac.getNonDecodableEncoder());
-            saveSettings = true;
-        }
-
-        if (ac.getDecodableEncoderChanged()) {
-            settingsService.setDecodablePasswordEncoder(ac.getDecodableEncoder());
-            saveSettings = true;
-        }
-
-        if (ac.getNonDecodablePreferenceChanged()) {
-            settingsService.setPreferNonDecodablePasswords(ac.getPreferNonDecodable());
-            saveSettings = true;
-        }
-
-        if (saveSettings) {
-            settingsService.save();
-        }
-
-        redirectAttributes.addFlashAttribute("settings_toast", success);
 
         return "redirect:/credentialsSettings.view";
     }

@@ -549,7 +549,6 @@
                 $('#directsubscribeok').on('click', evt => onCreateChannel($('#directsubscribe').val()));
                 $('#refreshAllChannels').on('click', evt => onRefreshAllChannels());
                 $('#exportOpml').on('click', evt => onExportOpml());
-                $('#podcastSettings').on('click', evt => Page.navigate("podcastSettings.view?"));
 
                 viewSelectorRefresh();
                 toggleViewDependentComponents();
@@ -708,7 +707,6 @@
 <div>
     <button th:if="${model.user.podcastRole}" id="refreshAllChannels" th:text="#{podcastreceiver.check}"></button>
     <button th:if="${model.user.podcastRole}" id="exportOpml" th:text="#{podcastreceiver.export}"></button>
-    <button th:if="${model.user.adminRole}" id="podcastSettings" th:text="#{podcastreceiver.settings}"></button>
 </div>
 
 <div class="tableSpacer"></div>
@@ -751,6 +749,12 @@
   </th:block>
     <div th:if="${!model.podcastIndexEnabled}"><span th:utext="#{podcastreceiver.enablepodcastindex}"></span></div>
 </th:block>
+
+<details th:if="${model.user.adminRole}" id="downloadRules" class="settings-more" th:open="${podcastRulesOpen}">
+    <summary th:text="#{podcastreceiver.settings}"></summary>
+    <th:block th:replace="~{podcastRules :: rules}" />
+</details>
+<th:block th:replace="~{settingsHeader::toast(${settings_toast})}" />
 
 </body>
 </html>

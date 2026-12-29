@@ -29,9 +29,7 @@
             <a th:href="@{/main.view(path=${model.dir.folder.id + ':' + model.dir.path})}" th:text="#{common.back}"></a>
         </div>
     </th:block>
-    <th:block th:if="${model.user.settingsRole}">
-        <div class="forward" style="float:left"><a th:href="@{/shareSettings.view}" th:text="#{share.manage}"></a></div>
-    </th:block>
+    <div class="forward" style="float:left"><a th:href="@{/shares.view}" th:text="#{share.manage}"></a></div>
 </div>
 </body>
 </html>

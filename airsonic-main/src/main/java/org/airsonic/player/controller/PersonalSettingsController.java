@@ -19,25 +19,31 @@
  */
 package org.airsonic.player.controller;
 
+import org.airsonic.player.command.CredentialsManagementCommand.CredentialsCommand;
 import org.airsonic.player.command.PersonalSettingsCommand;
 import org.airsonic.player.domain.*;
 import org.airsonic.player.domain.UserCredential.App;
 import org.airsonic.player.service.PersonalSettingsService;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.SettingsService;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+
+import static java.util.stream.Collectors.toMap;
 
 /**
  * Controller for the page used to administrate per-user settings.
@@ -45,8 +51,13 @@ import java.util.Map;
  * @author Sindre Mehus
  */
 @Controller
-@RequestMapping({"/personalSettings", "/personalSettings.view"})
 public class PersonalSettingsController {
+
+    private static final String PREFERENCES = "personalSettings";
+    private static final String COLUMNS = "columnSettings";
+    private static final String SERVICES = "serviceSettings";
+    private static final String PICTURE = "pictureSettings";
+    private static final Set<App> SERVICE_APPS = EnumSet.of(App.LASTFM, App.LISTENBRAINZ, App.PODCASTINDEX);
 
     @Autowired
     private SettingsService settingsService;
@@ -59,7 +70,7 @@ public class PersonalSettingsController {
     protected void formBackingObject(HttpServletRequest request,Model model) {
         PersonalSettingsCommand command = new PersonalSettingsCommand();
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         UserSettings userSettings = personalSettingsService.getUserSettings(user.getUsername());
 
         command.setUser(user);
@@ -121,20 +132,93 @@ public class PersonalSettingsController {
 
         model.addAttribute("command", command);
 
-        Map<App, UserCredential> thirdPartyCreds = securityService.getDecodableCredsForApps(user.getUsername(), App.LASTFM, App.LISTENBRAINZ, App.PODCASTINDEX);
+        Map<App, UserCredential> thirdPartyCreds = securityService.getDecodableCredsForApps(user.getUsername(), SERVICE_APPS.toArray(App[]::new));
 
-        model.addAttribute("lastfmCredsAbsent", thirdPartyCreds.get(App.LASTFM) == null);
-        model.addAttribute("listenBrainzCredsAbsent", thirdPartyCreds.get(App.LISTENBRAINZ) == null);
-        model.addAttribute("podcastIndexCredsAbsent", thirdPartyCreds.get(App.PODCASTINDEX) == null);
+        model.addAttribute("serviceApps", SERVICE_APPS.stream().collect(toMap(App::name, app -> app)));
+        model.addAttribute("serviceLogins", thirdPartyCreds.values().stream()
+                .collect(toMap(c -> c.getApp().name(), c -> StringUtils.defaultString(c.getAppUsername()))));
     }
 
-    @GetMapping
-    protected String displayForm() {
-        return "personalSettings";
+    @GetMapping({"/personalSettings", "/personalSettings.view"})
+    protected String displayPreferences() {
+        return PREFERENCES;
     }
 
-    @PostMapping
-    protected String doSubmitAction(@ModelAttribute("command") PersonalSettingsCommand command, RedirectAttributes redirectAttributes) {
+    @GetMapping({"/columnSettings", "/columnSettings.view"})
+    protected String displayColumns() {
+        return COLUMNS;
+    }
+
+    @GetMapping({"/serviceSettings", "/serviceSettings.view"})
+    protected String displayServices() {
+        return SERVICES;
+    }
+
+    @GetMapping({"/pictureSettings", "/pictureSettings.view"})
+    protected String displayPicture() {
+        return PICTURE;
+    }
+
+    @PostMapping({"/personalSettings", "/personalSettings.view"})
+    protected String savePreferences(@ModelAttribute("command") PersonalSettingsCommand command, HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        return save(command, request, redirectAttributes, PREFERENCES);
+    }
+
+    @PostMapping({"/columnSettings", "/columnSettings.view"})
+    protected String saveColumns(@ModelAttribute("command") PersonalSettingsCommand command, HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        return save(command, request, redirectAttributes, COLUMNS);
+    }
+
+    @PostMapping({"/serviceSettings", "/serviceSettings.view"})
+    protected String saveServices(@ModelAttribute("command") PersonalSettingsCommand command, HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        return save(command, request, redirectAttributes, SERVICES);
+    }
+
+    @PostMapping({"/pictureSettings", "/pictureSettings.view"})
+    protected String savePicture(@ModelAttribute("command") PersonalSettingsCommand command, HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        return save(command, request, redirectAttributes, PICTURE);
+    }
+
+    /** Stores the login for a connected service. The newest login is the one in use, so this also changes it. */
+    @PostMapping("/serviceSettings/login")
+    protected String saveServiceLogin(@RequestParam("app") App app,
+            @RequestParam(name = "username", required = false) String username,
+            @RequestParam(name = "credential", required = false) String credential,
+            @RequestParam(name = "confirmCredential", required = false) String confirmCredential,
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
+        String error = null;
+        if (!SERVICE_APPS.contains(app)) {
+            error = "servicesettings.unknownservice";
+        } else if (app.getUsernameRequired() && StringUtils.isBlank(username)) {
+            error = "usersettings.nousername";
+        } else if (StringUtils.isBlank(credential)) {
+            error = "usersettings.nopassword";
+        } else if (!credential.equals(confirmCredential)) {
+            error = "usersettings.wrongpassword";
+        }
+
+        if (error == null) {
+            CredentialsCommand login = new CredentialsCommand();
+            login.setApp(app);
+            login.setUsername(username);
+            login.setCredential(credential);
+            // the service needs the password itself, so it can't be stored as a hash
+            login.setEncoder(securityService.getPreferredPasswordEncoder(false));
+            redirectAttributes.addFlashAttribute("settings_toast",
+                    securityService.createCredential(securityService.getCurrentUsername(request), login, "Created by user"));
+        } else {
+            redirectAttributes.addFlashAttribute("loginError", error);
+            redirectAttributes.addFlashAttribute("loginApp", app);
+        }
+        return "redirect:/serviceSettings.view";
+    }
+
+    /** The command starts out with the current settings, so those that the submitted page doesn't show are kept. */
+    private String save(PersonalSettingsCommand command, HttpServletRequest request, RedirectAttributes redirectAttributes, String page) {
 
         int localeIndex = Integer.parseInt(command.getLocaleIndex());
         Locale locale = null;
@@ -148,20 +232,17 @@ public class PersonalSettingsController {
             themeId = settingsService.getAvailableThemes()[themeIndex].getId();
         }
 
-        String username = command.getUser().getUsername();
-        personalSettingsService.updateByCommand(username, locale, themeId, command);
+        personalSettingsService.updateByCommand(securityService.getCurrentUsername(request), locale, themeId, command);
 
-        redirectAttributes.addFlashAttribute("settings_reload", true);
+        // nothing outside the services page shows the connected services
+        redirectAttributes.addFlashAttribute("settings_reload", !SERVICES.equals(page));
         redirectAttributes.addFlashAttribute("settings_toast", true);
 
-        return "redirect:personalSettings.view";
+        return "redirect:/" + page + ".view";
     }
 
     private int getAvatarId(UserSettings userSettings) {
         AvatarScheme avatarScheme = userSettings.getAvatarScheme();
         return avatarScheme == AvatarScheme.SYSTEM ? userSettings.getSystemAvatarId() : avatarScheme.getCode();
     }
-
-
-
 }

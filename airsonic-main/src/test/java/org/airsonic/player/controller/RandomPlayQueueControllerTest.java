@@ -94,7 +94,7 @@ class RandomPlayQueueControllerTest {
         when(playerService.getPlayer(any(), any(), eq(USER))).thenReturn(player);
         ArgumentCaptor<RandomSearchCriteria> criteria = ArgumentCaptor.forClass(RandomSearchCriteria.class);
 
-        mockMvc.perform(request).andExpect(redirectedUrl("more.view"));
+        mockMvc.perform(request).andExpect(redirectedUrl("mixes.view"));
 
         verify(playQueueService).addRandomCriteria(same(player), eq(append), criteria.capture(), eq(radio));
         verifyNoInteractions(smartPlaylistService);

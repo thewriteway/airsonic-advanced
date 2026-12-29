@@ -19,19 +19,16 @@
  */
 package org.airsonic.player.command;
 
-import org.airsonic.player.controller.AdvancedSettingsController;
+import org.airsonic.player.controller.SignInSettingsController;
 
 /**
- * Command used in {@link AdvancedSettingsController}.
+ * Command used in {@link SignInSettingsController}.
  *
  * @author Sindre Mehus
  */
-public class AdvancedSettingsCommand {
+public class SignInSettingsCommand {
 
-    private String downloadLimit;
-    private String uploadLimit;
-    private String restArtistLimit;
-    private String restAlbumLimit;
+    private String sessionDuration;
     private boolean ldapEnabled;
     private String ldapUrl;
     private String ldapSearchFilter;
@@ -51,36 +48,12 @@ public class AdvancedSettingsCommand {
     private String recaptchaSiteKey;
     private String recaptchaSecretKey;
 
-    public String getDownloadLimit() {
-        return downloadLimit;
+    public String getSessionDuration() {
+        return sessionDuration;
     }
 
-    public void setDownloadLimit(String downloadLimit) {
-        this.downloadLimit = downloadLimit;
-    }
-
-    public String getUploadLimit() {
-        return uploadLimit;
-    }
-
-    public void setUploadLimit(String uploadLimit) {
-        this.uploadLimit = uploadLimit;
-    }
-
-    public String getRestArtistLimit() {
-        return restArtistLimit;
-    }
-
-    public void setRestArtistLimit(String restArtistLimit) {
-        this.restArtistLimit = restArtistLimit;
-    }
-
-    public String getRestAlbumLimit() {
-        return restAlbumLimit;
-    }
-
-    public void setRestAlbumLimit(String restAlbumLimit) {
-        this.restAlbumLimit = restAlbumLimit;
+    public void setSessionDuration(String sessionDuration) {
+        this.sessionDuration = sessionDuration;
     }
 
     public boolean isLdapEnabled() {
@@ -137,9 +110,6 @@ public class AdvancedSettingsCommand {
 
     public String getBrand() {
         return brand;
-    }
-
-    public void setReloadNeeded(boolean reloadNeeded) {
     }
 
     public String getSmtpServer() {

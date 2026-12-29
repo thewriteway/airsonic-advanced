@@ -23,7 +23,7 @@
     })();
 </script>
 
-<th:block th:replace="~{settingsHeader::header(cat='player',toast=${settings_toast}, restricted=${!command.admin})}" />
+<th:block th:replace="~{settingsHeader::tabs(cat='player',toast=${settings_toast})}" />
 
 
     <p th:if="${#lists.isEmpty(command.players)}" th:text="#{playersettings.noplayers}"></p>
@@ -144,8 +144,7 @@
                 </th:block>
             </table>
 
-            <input type="submit" th:value="#{common.save}" style="margin-top:1em;margin-right:0.3em">
-            <a th:href="@{/nowPlaying.view}"><input type="button" th:value="#{common.cancel}" style="margin-top:1em"></a>
+            <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
         </form>
     </th:block>
 

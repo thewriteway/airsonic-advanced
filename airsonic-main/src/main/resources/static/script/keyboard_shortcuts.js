@@ -33,7 +33,7 @@
     Mousetrap.bind('g s', go("settings.view?"));
     Mousetrap.bind('g b', go("bookmarks.view?"));
     Mousetrap.bind('g t', go("starred.view?"));
-    Mousetrap.bind('g r', go("more.view?"));
+    Mousetrap.bind('g r', go("mixes.view?"));
     Mousetrap.bind('g a', go("help.view?"));
-    Mousetrap.bind('?',   go("more.view#shortcuts"));
+    Mousetrap.bind('?',   go("help.view#shortcuts"));
 })();

@@ -2,12 +2,19 @@
 <html><head>
     <th:block th:replace="~{head :: common_head}" />
     <th:block th:replace="~{jquery}" />
+    <script type="text/javascript">
+        Page.define("transcodingSettings", function () {
+            // nothing to set up besides the save bar
+        });
+    </script>
 </head>
-<body class="mainframe bgcolor1 settings-page">
+<body class="mainframe bgcolor1 settings-page" data-page="transcodingSettings">
 
-<th:block th:replace="~{settingsHeader::header(cat='transcoding',toast=${settings_toast})}" />
+<th:block th:replace="~{settingsHeader::tabs(cat='transcoding',toast=${settings_toast})}" />
 
+<p th:if="${!#strings.isEmpty(error)}" class="warning" th:text="#{__${error}__}"></p>
 <form method="post" th:action="@{/transcodingSettings.view}" th:object="${command}">
+<h2 th:text="#{transcodingsettings.section.conversions}"></h2>
 <table class="indent">
     <tr>
         <th th:text="#{transcodingsettings.name}"></th>
@@ -51,7 +58,40 @@
     </tr>
 </table>
 
+    <h2 th:text="#{transcodingsettings.section.limits}"></h2>
+    <table style="white-space:nowrap" class="indent">
+        <tr>
+            <td th:utext="#{advancedsettings.downloadlimit}"></td>
+            <td>
+                <input th:field="*{downloadLimit}" size="8"/>
+                <th:block th:replace="~{helpToolTip(topic=downloadlimit)}" />
+            </td>
+        </tr>
+        <tr>
+            <td th:utext="#{advancedsettings.uploadlimit}"></td>
+            <td>
+                <input th:field="*{uploadLimit}" size="8"/>
+                <th:block th:replace="~{helpToolTip(topic=uploadlimit)}" />
+            </td>
+        </tr>
+        <tr>
+            <td><label for="restArtistLimit" th:utext="#{advancedsettings.restartistlimit}">Artist limit</label></td>
+            <td>
+                <input id="restArtistLimit" th:field="*{restArtistLimit}" size="8"/>
+                <th:block th:replace="~{helpToolTip(topic=restartistlimit)}" />
+            </td>
+        </tr>
+        <tr>
+            <td><label for="restAlbumLimit" th:utext="#{advancedsettings.restalbumlimit}">Album limit</label></td>
+            <td>
+                <input id="restAlbumLimit" th:field="*{restAlbumLimit}" size="8"/>
+                <th:block th:replace="~{helpToolTip(topic=restalbumlimit)}" />
+            </td>
+        </tr>
+    </table>
 
+    <details class="settings-more">
+        <summary th:text="#{transcodingsettings.section.commands}"></summary>
     <table style="white-space:nowrap" class="indent">
         <tr>
             <td style="font-weight: bold;">
@@ -139,16 +179,14 @@
         </tr>
     </table>
 
-    <p style="padding-top:0.75em">
-        <input type="submit" th:value="#{common.save}" style="margin-right:0.3em">
-        <a th:href="@{/nowPlaying.view}"><input type="button" th:value="#{common.cancel}" style="margin-right:1.3em"></a>
+        <div style="width:80%" th:utext="#{transcodingsettings.info(${command.transcodeDirectory}, ${command.brand})}">
+</div>
+    </details>
+
+    <p>
         <a href="https://airsonic.github.io/docs/transcode/" target="_blank" rel="noopener noreferrer" th:text="#{transcodingsettings.recommended}"></a>
     </p>
-
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
 </form>
 
-<p th:if="${!#strings.isEmpty(error)}" class="warning" th:text="#{__${error}__}"></p>
-
-<div style="width:80%" th:utext="#{transcodingsettings.info(${command.transcodeDirectory}, ${command.brand})}">
-</div>
 </body></html>

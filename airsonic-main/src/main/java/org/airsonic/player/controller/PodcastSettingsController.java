@@ -21,27 +21,17 @@ package org.airsonic.player.controller;
 
 import org.airsonic.player.command.PodcastSettingsCommand;
 import org.airsonic.player.command.PodcastSettingsCommand.PodcastRule;
-import org.airsonic.player.domain.MusicFolder.Type;
-import org.airsonic.player.domain.PodcastChannel;
-import org.airsonic.player.domain.PodcastChannelRule;
 import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.PodcastManagementService;
-import org.airsonic.player.service.PodcastPersistenceService;
 import org.airsonic.player.service.SettingsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
 import java.util.Optional;
-
-import static java.util.stream.Collectors.toList;
-import static java.util.stream.Collectors.toMap;
 
 /**
  * Controller for the page used to administrate the Podcast receiver.
@@ -55,50 +45,10 @@ public class PodcastSettingsController {
     @Autowired
     private SettingsService settingsService;
     @Autowired
-    private PodcastPersistenceService podcastPersistenceService;
-
-    @Autowired
     private PodcastManagementService podcastManagementService;
 
     @Autowired
     private MediaFolderService mediaFolderService;
-
-    @GetMapping
-    protected String formBackingObject(Model model) {
-        PodcastSettingsCommand command = new PodcastSettingsCommand();
-
-        command.setFolderId(mediaFolderService.getAllMusicFolders().stream()
-                .filter(f -> f.getType() == Type.PODCAST)
-                .findFirst()
-                .map(f -> f.getId())
-                .orElse(null));
-
-        command.setFolders(mediaFolderService.getAllMusicFolders(true, true)
-                .stream()
-                .filter(f -> f.getType() == Type.PODCAST)
-                .collect(toMap(f -> f.getId(), f -> f.getId() + " - " + f.getName())));
-
-        List<PodcastChannel> channels = podcastPersistenceService.getAllChannels();
-        List<PodcastChannelRule> rules = podcastPersistenceService.getAllChannelRules();
-        command.setRules(rules.stream()
-                .map(cr -> new PodcastRule(
-                        cr,
-                        channels.stream()
-                            .filter(c -> c.getId().equals(cr.getId()))
-                            .findFirst()
-                            .map(c -> c.getTitle()).orElse(null)))
-                .collect(toList()));
-        command.getRules().add(new PodcastRule(new PodcastChannelRule(-1, settingsService.getPodcastUpdateInterval(), settingsService.getPodcastEpisodeRetentionCount(), settingsService.getPodcastEpisodeDownloadCount()), "DEFAULT"));
-
-        command.setNewRule(new PodcastRule());
-        command.setNoRuleChannels(channels.stream()
-                .filter(c -> rules.stream().noneMatch(r -> r.getId().equals(c.getId())))
-                .map(c -> new PodcastRule(c.getId(), c.getTitle()))
-                .collect(toList()));
-
-        model.addAttribute("command", command);
-        return "podcastSettings";
-    }
 
     @PostMapping
     protected String doSubmitAction(@ModelAttribute PodcastSettingsCommand command, RedirectAttributes redirectAttributes) {
@@ -120,13 +70,11 @@ public class PodcastSettingsController {
             }
         });
 
-
-
         Optional.ofNullable(command.getNewRule())
                 .ifPresent(podcastManagementService::createOrUpdateChannelRuleByCommand);
 
         redirectAttributes.addFlashAttribute("settings_toast", success);
-        return "redirect:podcastSettings.view";
+        return "redirect:podcastChannels.view?rules=open";
     }
 
     private static boolean isDefaultRule(PodcastRule rule) {

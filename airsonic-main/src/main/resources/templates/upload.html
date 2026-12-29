@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html><head>
     <th:block th:replace="~{head :: common_head}" />
-</head><body>
+</head>
+<body class="mainframe bgcolor1">
 
 <h1 th:text="#{upload.title}"></h1>
 
@@ -20,6 +21,12 @@
     <th:block th:if="${#lists.isEmpty(model.uploadedFiles)}">
         <p th:text="#{upload.empty}"></p>
     </th:block>
+
+<form th:if="${model.shareableUpload != null}" method="post" th:action="@{/createShare.view}">
+    <p class="detail" style="white-space:normal" th:text="#{upload.share.text}"></p>
+    <input type="hidden" name="upload" th:value="${model.shareableUpload.id}"/>
+    <input type="submit" th:value="#{upload.share(${#lists.size(model.shareableUpload.files)})}"/>
+</form>
 
 <div class="back"><a href="#" data-on-click="historyBack" th:text="#{common.back}"></a></div>
 </body></html>

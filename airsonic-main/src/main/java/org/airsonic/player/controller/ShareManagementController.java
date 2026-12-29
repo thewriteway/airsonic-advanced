@@ -31,7 +31,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.ServletRequestUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -63,7 +65,33 @@ public class ShareManagementController {
     public ModelAndView createShare(HttpServletRequest request, HttpServletResponse response) throws Exception {
 
         User user = securityService.requireCurrentUser(request);
-        List<MediaFile> files = getMediaFiles(request, user.getUsername());
+        return share(request, user, getMediaFiles(request, user.getUsername()), getDescription(request, user.getUsername()));
+    }
+
+    /** Shares the music that the user has just uploaded. */
+    @PostMapping
+    public ModelAndView shareUpload(@RequestParam("upload") String uploadId, HttpServletRequest request) {
+        User user = securityService.requireCurrentUser(request);
+        List<MediaFile> files = getUploadedFiles(request, uploadId, user.getUsername());
+        if (files.isEmpty()) {
+            return new ModelAndView("redirect:shares.view");
+        }
+        request.getSession().removeAttribute(RecentUpload.SESSION_ATTRIBUTE);
+        return share(request, user, files, null);
+    }
+
+    private List<MediaFile> getUploadedFiles(HttpServletRequest request, String uploadId, String username) {
+        if (!(request.getSession().getAttribute(RecentUpload.SESSION_ATTRIBUTE) instanceof RecentUpload upload)
+                || !upload.id().equals(uploadId)) {
+            return List.of();
+        }
+        return upload.files().stream()
+                .map(mediaFileService::getMediaFile)
+                .filter(f -> f != null && f.isFile() && securityService.isFolderAccessAllowed(f, username))
+                .toList();
+    }
+
+    private ModelAndView share(HttpServletRequest request, User user, List<MediaFile> files, String description) {
         MediaFile dir = null;
         if (!files.isEmpty()) {
             dir = files.get(0);
@@ -77,7 +105,6 @@ public class ShareManagementController {
         map.put("user", user);
 
         Share share = shareService.createShare(user.getUsername(), files);
-        String description = getDescription(request, user.getUsername());
         if (description != null) {
             share.setDescription(description);
             shareService.updateShare(share);

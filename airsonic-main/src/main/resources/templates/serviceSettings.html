@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html><head>
+    <th:block th:replace="~{head :: common_head}" />
+    <th:block th:replace="~{jquery}" />
+    <script type="text/javascript" th:src="@{/script/utils.js}"></script>
+    <script type="text/javascript">
+        Page.define("serviceSettings", function () {
+            // nothing to set up besides the save bar
+        });
+    </script>
+</head>
+
+<body class="mainframe bgcolor1 settings-page" data-page="serviceSettings">
+
+<th:block th:replace="~{settingsHeader::tabs(cat='service',toast=${settings_toast})}" />
+
+<p class="detail" style="white-space:normal" th:text="#{servicesettings.description}"></p>
+
+<!--/* The logins are forms of their own between the switches, which belong to this form through their form attribute. */-->
+<form id="servicesForm" method="post" th:action="@{/serviceSettings.view}"></form>
+
+<th:block th:object="${command}">
+
+<h2 th:text="${serviceApps.LASTFM.name}"></h2>
+<div>
+    <input type="checkbox" form="servicesForm" id="lastFmEnabled" th:field="*{lastFmEnabled}"/>
+    <label for="lastFmEnabled" th:utext="#{personalsettings.lastfmenabled}"></label>
+</div>
+<th:block th:replace="~{::login(app=${serviceApps.LASTFM},enabled=${command.lastFmEnabled})}" />
+
+<h2 th:text="${serviceApps.LISTENBRAINZ.name}"></h2>
+<div>
+    <input type="checkbox" form="servicesForm" id="listenBrainzEnabled" th:field="*{listenBrainzEnabled}"/>
+    <label for="listenBrainzEnabled" th:utext="#{personalsettings.listenbrainzenabled}"></label>
+</div>
+<div>
+    <label for="listenBrainzUrl" th:text="#{personalsettings.listenbrainzurl}"></label>
+    <input form="servicesForm" id="listenBrainzUrl" th:field="*{listenBrainzUrl}" size="36"/>
+</div>
+<th:block th:replace="~{::login(app=${serviceApps.LISTENBRAINZ},enabled=${command.listenBrainzEnabled})}" />
+
+<h2 th:text="${serviceApps.PODCASTINDEX.name}"></h2>
+<div>
+    <input type="checkbox" form="servicesForm" id="podcastIndexEnabled" th:field="*{podcastIndexEnabled}"/>
+    <label for="podcastIndexEnabled" th:utext="#{personalsettings.podcastindexenabled}"></label>
+</div>
+<div>
+    <label for="podcastIndexUrl" th:text="#{personalsettings.podcastindexurl}"></label>
+    <input form="servicesForm" id="podcastIndexUrl" th:field="*{podcastIndexUrl}" size="36"/>
+</div>
+<th:block th:replace="~{::login(app=${serviceApps.PODCASTINDEX},enabled=${command.podcastIndexEnabled})}" />
+<div th:replace="~{settingsHeader::save(errors=false,form='servicesForm')}"></div>
+</th:block>
+
+<th:block th:remove="all">
+    <th:block th:fragment="login(app, enabled)">
+        <p th:with="login=${serviceLogins[app.name()]}">
+            <span th:if="${login != null and app.usernameRequired}" th:text="#{servicesettings.signedinas(${login})}"></span>
+            <span th:if="${login != null and !app.usernameRequired}" th:text="#{servicesettings.signedin}"></span>
+            <span th:if="${login == null}" th:class="${enabled} ? 'warning' : 'detail'" th:text="#{servicesettings.nologin}"></span>
+        </p>
+        <details class="settings-login" th:open="${loginApp == app}">
+            <summary th:text="${serviceLogins[app.name()] != null} ? #{servicesettings.changelogin} : #{servicesettings.addlogin}"></summary>
+            <p th:if="${loginApp == app}" class="warning" th:text="#{__${loginError ?: 'common.unknown'}__}"></p>
+            <form method="post" th:action="@{/serviceSettings/login}">
+                <input type="hidden" name="app" th:value="${app.name()}"/>
+                <table class="indent">
+                    <tr th:if="${app.usernameRequired}">
+                        <td><label for="username" th:for="|username${app.name()}|" th:text="${app.name() == 'PODCASTINDEX'} ? #{servicesettings.apikey} : #{login.username}">Username</label></td>
+                        <td><input id="username" th:id="|username${app.name()}|" name="username" size="30" autocomplete="off"/></td>
+                    </tr>
+                    <tr>
+                        <td><label for="credential" th:for="|credential${app.name()}|" th:text="${app.name() == 'PODCASTINDEX'} ? #{servicesettings.apisecret} : (${app.usernameRequired} ? #{usersettings.password} : #{servicesettings.token})">Password</label></td>
+                        <td><input type="password" id="credential" th:id="|credential${app.name()}|" name="credential" size="30" autocomplete="new-password"/></td>
+                    </tr>
+                    <tr>
+                        <td><label for="confirmCredential" th:for="|confirmCredential${app.name()}|" th:text="#{servicesettings.confirm}">Repeat</label></td>
+                        <td><input type="password" id="confirmCredential" th:id="|confirmCredential${app.name()}|" name="confirmCredential" size="30" autocomplete="new-password"/></td>
+                    </tr>
+                </table>
+                <input type="submit" th:value="#{servicesettings.savelogin}">
+            </form>
+        </details>
+    </th:block>
+</th:block>
+
+</body></html>

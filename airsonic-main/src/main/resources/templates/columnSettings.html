@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html><head>
+    <th:block th:replace="~{head :: common_head}" />
+    <th:block th:replace="~{jquery}" />
+    <script type="text/javascript" th:src="@{/script/utils.js}"></script>
+    <script type="text/javascript">
+        Page.define("columnSettings", function (page) {
+            if (page.root.dataset.reloadApplication === "true") {
+                // the change also shows outside this page: reload the whole application
+                Page.reloadApplication("columnSettings.view");
+            }
+        });
+    </script>
+</head>
+
+<body class="mainframe bgcolor1 settings-page" data-page="columnSettings" th:data-reload-application="${settings_reload == true}">
+
+<th:block th:replace="~{settingsHeader::tabs(cat='column',toast=${settings_toast})}" />
+
+<form method="post" th:action="@{/columnSettings.view}" th:object="${command}">
+    <p class="detail" style="white-space:normal" th:text="#{columnsettings.description}"></p>
+    <table class="indent">
+        <tr>
+            <th style="padding:0 0.5em 0.5em 0;text-align:left;" th:text="#{personalsettings.display}"></th>
+            <th style="padding:0 0.5em 0.5em 0.5em;text-align:center;" th:text="#{personalsettings.browse}"></th>
+            <th style="padding:0 0 0.5em 0.5em;text-align:center;" th:text="#{personalsettings.playlist}"></th>
+            <th style="padding:0 0 0.5em 0.5em;text-align:center;" th:text="#{personalsettings.playqueue}"></th>
+            <th style="padding:0 0 0.5em 0.5em">
+                <th:block th:replace="~{helpToolTip((topic=visibility))}" />
+            </th>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.header}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.headerVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.headerVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.headerVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.tracknumber}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.trackNumberVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.trackNumberVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.trackNumberVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.discnumber}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.discNumberVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.discNumberVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.discNumberVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.artist}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.artistVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.artistVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.artistVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.albumartist}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.albumArtistVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.albumArtistVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.albumArtistVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.album}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.albumVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.albumVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.albumVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.genre}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.genreVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.genreVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.genreVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.year}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.yearVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.yearVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.yearVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.bitrate}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.bitRateVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.bitRateVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.bitRateVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.duration}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.durationVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.durationVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.durationVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.format}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.formatVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.formatVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.formatVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.filesize}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.fileSizeVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.fileSizeVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.fileSizeVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.playcount}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.playCountVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.playCountVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.playCountVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.lastplayed}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.lastPlayedVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.lastPlayedVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.lastPlayedVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.lastscanned}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.lastScannedVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.lastScannedVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.lastScannedVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.created}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.createdVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.createdVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.createdVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.changed}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.changedVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playlistVisibility.changedVisible}" class="checkbox"/></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{playqueueVisibility.changedVisible}" class="checkbox"/></td>
+        </tr>
+        <tr>
+            <td th:text="#{personalsettings.entrytype}"></td>
+            <td style="text-align:center"><input type="checkbox" th:field="*{mainVisibility.entryTypeVisible}" class="checkbox"/></td>
+            <td style="text-align:center"></td>
+            <td style="text-align:center"></td>
+        </tr>
+    </table>
+
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
+</form>
+
+</body></html>

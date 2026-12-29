@@ -38,12 +38,12 @@ public final class ShellPages {
     public static final String DEFAULT_MAIN = "nowPlaying.view";
 
     public static final Set<String> PAGES = Set.of(
-            "accessDenied", "advancedSettings", "bookmarks", "changeCoverArt", "createShare",
+            "accessDenied", "advancedSettings", "bookmarks", "changeCoverArt", "columnSettings", "createShare",
             "credentialsSettings", "databaseSettings", "dlnaSettings", "editTags", "generalSettings",
-            "gettingStarted", "help", "home", "importPlaylist", "internetRadioSettings", "main", "more",
-            "musicFolderSettings", "notFound", "nowPlaying", "personalSettings", "playerSettings", "playlist",
+            "gettingStarted", "help", "home", "importPlaylist", "internetRadioSettings", "main", "mixes", "more",
+            "musicFolderSettings", "networkSettings", "notFound", "nowPlaying", "personalSettings", "pictureSettings", "playerSettings", "playlist",
             "playlists", "podcastChannel", "podcastChannels", "podcastReceiverAdmin", "podcastSettings",
-            "search", "settings", "shareSettings", "smartPlaylist", "sonosSettings", "starred", "status", "transcodingSettings",
+            "search", "serviceSettings", "settings", "shareSettings", "shares", "smartPlaylist", "sonosSettings", "starred", "status", "transcodingSettings",
             "upload", "userSettings", "videoPlayer");
 
     private ShellPages() {

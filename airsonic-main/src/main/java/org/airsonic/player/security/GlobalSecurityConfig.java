@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -182,11 +183,14 @@ public class GlobalSecurityConfig {
                     "/rest/getOpenSubsonicExtensions*").permitAll()
                     // "*" stops at the next slash, so "/**" is needed to cover sub-paths such as /databaseSettings/export
                     .requestMatchers("/personalSettings*/**", "/playerSettings*/**", "/shareSettings*/**",
-                            "/credentialsSettings*/**").hasRole("SETTINGS")
+                            "/credentialsSettings*/**", "/columnSettings*/**", "/serviceSettings*/**", "/pictureSettings*/**").hasRole("SETTINGS")
                     // every other settings page is for administrators, including ones added later
                     .requestMatchers("/*Settings*/**", "/rest/startScan*", "/actuator/**").hasRole("ADMIN")
                     .requestMatchers("/deletePlaylist*", "/savePlaylist*").hasRole("PLAYLIST").requestMatchers("/download*").hasRole("DOWNLOAD")
                     .requestMatchers("/upload*").hasRole("UPLOAD").requestMatchers("/createShare*").hasRole("SHARE")
+                    // the page also has the upload form, but only those who may share change shares
+                    .requestMatchers(HttpMethod.POST, "/shares*").hasAnyRole("SHARE", "SETTINGS")
+                    .requestMatchers("/shares*").hasAnyRole("SHARE", "SETTINGS", "UPLOAD")
                     .requestMatchers("/changeCoverArt*", "/editTags*", "/editMediaDir*").hasRole("COVERART").requestMatchers("/setMusicFileInfo*").hasRole("COMMENT")
                     .requestMatchers("/podcastReceiverAdmin*", "/podcastEpisodes*").hasRole("PODCAST")
                     .requestMatchers("/**").hasRole("USER").anyRequest().authenticated())

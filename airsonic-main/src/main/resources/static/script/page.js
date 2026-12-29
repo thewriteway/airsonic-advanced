@@ -189,6 +189,9 @@
         } catch (e) {
             console.error("Could not set up page " + name, e);
         }
+        if (window.SaveBars) {
+            window.SaveBars.attach(page);
+        }
         return page;
     }
 
@@ -325,6 +328,15 @@
         return Promise.resolve();
     }
 
+    /** Loads the whole application again, showing a page: for changes that also show outside of it. */
+    function reloadApplication(page) {
+        if (window.Shell) {
+            window.Shell.reloadApplication(page);
+        } else {
+            window.location.href = "index.view?main=" + encodeURIComponent(page);
+        }
+    }
+
     /** Loads a URL into a region of the shell (left, right, main). */
     function loadRegion(name, url) {
         var region = window.Shell && window.Shell.regions.get(name);
@@ -365,6 +377,7 @@
             return null;
         },
         navigate: navigate,
+        reloadApplication: reloadApplication,
         reloadRegion: reloadRegion,
         loadRegion: loadRegion,
         openDialog: openDialog,

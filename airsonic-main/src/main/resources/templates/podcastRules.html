@@ -1,14 +1,6 @@
-<!DOCTYPE html>
-
-<html><head>
-    <th:block th:replace="~{head :: common_head}" />
-    <th:block th:replace="~{jquery}" />
-</head>
-<body class="mainframe bgcolor1 settings-page">
-
-<th:block th:replace="~{settingsHeader::header(cat='podcast',toast=${settings_toast})}" />
-
-<form th:action="@{/podcastSettings.view}" method="post" th:object="${command}">
+<!--/* The download rules for podcasts, a section of the Podcasts page for administrators. */-->
+<th:block th:fragment="rules">
+<form th:action="@{/podcastSettings.view}" method="post" th:object="${podcastRules}">
 <table class="indent">
     <tr>
         <th th:text="#{podcastsettings.podcast}"></th>
@@ -114,9 +106,7 @@
 <div class="tableSpacer"></div>
 <div>
     <input type="submit" th:value="#{common.save}" style="margin-right:0.3em">
-    <a th:href="@{/nowPlaying.view}"><input type="button" th:value="#{common.cancel}"></a>
 </div>
 
 </form>
-
-</body></html>
+</th:block>

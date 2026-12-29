@@ -67,6 +67,10 @@ public class TranscodingSettingsController {
         command.setTranscodeEstimateTimePadding(settingsService.getTranscodeEstimateTimePadding());
         command.setTranscodeEstimateBytePadding(settingsService.getTranscodeEstimateBytePadding());
         command.setBrand(settingsService.getBrand());
+        command.setDownloadLimit(String.valueOf(settingsService.getDownloadBitrateLimit()));
+        command.setUploadLimit(String.valueOf(settingsService.getUploadBitrateLimit()));
+        command.setRestArtistLimit(String.valueOf(settingsService.getRestArtistLimit()));
+        command.setRestAlbumLimit(String.valueOf(settingsService.getRestAlbumLimit()));
 
         return new ModelAndView("transcodingSettings", "command", command);
     }
@@ -147,6 +151,19 @@ public class TranscodingSettingsController {
         settingsService.setSubtitlesExtractionCommand(command.getSubtitlesExtractionCommand());
         settingsService.setTranscodeEstimateTimePadding(command.getTranscodeEstimateTimePadding());
         settingsService.setTranscodeEstimateBytePadding(command.getTranscodeEstimateBytePadding());
+
+        try {
+            settingsService.setDownloadBitrateLimit(Long.parseLong(command.getDownloadLimit()));
+        } catch (NumberFormatException x) { /* Intentionally ignored. */ }
+        try {
+            settingsService.setUploadBitrateLimit(Long.parseLong(command.getUploadLimit()));
+        } catch (NumberFormatException x) { /* Intentionally ignored. */ }
+        try {
+            settingsService.setRestArtistLimit(Integer.parseInt(command.getRestArtistLimit().trim()));
+        } catch (NumberFormatException | NullPointerException x) { /* Intentionally ignored. */ }
+        try {
+            settingsService.setRestAlbumLimit(Integer.parseInt(command.getRestAlbumLimit().trim()));
+        } catch (NumberFormatException | NullPointerException x) { /* Intentionally ignored. */ }
 
         settingsService.save();
         return null;

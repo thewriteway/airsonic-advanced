@@ -1,42 +1,49 @@
 <!DOCTYPE html>
-<!--/*
-  ~ This file is part of Airsonic.
-  ~
-  ~  Airsonic is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  Airsonic is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~  along with Airsonic.  If not, see <http://www.gnu.org/licenses/>.
-  ~
-  ~  Copyright 2024 (C) Y.Tory
-  ~  Copyright 2015 (C) Sindre Mehus
-  */-->
-
-<html>
-<head>
+<html><head>
     <th:block th:replace="~{head :: common_head}" />
     <th:block th:replace="~{jquery}" />
+    <script type="text/javascript" th:src="@{/script/utils.js}"></script>
+    <script type="text/javascript">
+        Page.define("networkSettings", function () {
+            // nothing to set up besides the save bar
+        });
+    </script>
 </head>
 
-<body class="mainframe bgcolor1 settings-page">
+<body class="mainframe bgcolor1 settings-page" data-page="networkSettings">
 
-<th:block th:replace="~{settingsHeader::header(cat='sonos',toast=${settings_toast})}" />
+<th:block th:replace="~{settingsHeader::tabs(cat='network',toast=${settings_toast})}" />
 
-<form method="post" action="sonosSettings.view">
-    <input
-            type="hidden"
-            th:name="${_csrf.parameterName}"
-            th:value="${_csrf.token}" />
+<h2 th:text="#{networksettings.dlna}"></h2>
+<form method="post" th:action="@{/dlnaSettings.view}" th:object="${command}">
 
     <div>
-        <input type="checkbox" name="sonosEnabled" id="sonosEnabled" th:checked="${model.sonosEnabled}"/>
+        <input type="checkbox" th:field="*{dlnaEnabled}" />
+        <label th:for="${#ids.prev('dlnaEnabled')}" th:text="#{dlnasettings.enabled}"></label>
+    </div>
+    <p class="detail" style="width:60%;white-space:normal" th:text="#{dlnasettings.description}"></p>
+
+    <div>
+        <span th:text="#{dlnasettings.servername}"></span>
+        <input th:field="*{dlnaServerName}" size="40" />
+    </div>
+    <p class="detail" style="width:60%;white-space:normal;padding-top:0" th:text="#{dlnasettings.servername.description}">
+    </p>
+
+    <div>
+        <label th:for="${#ids.next('dlnaBaseLANURL')}" th:text="#{dlnasettings.baselanurl}"></label>
+        <input type="text" size="50" th:field="*{dlnaBaseLANURL}" />
+    </div>
+    <p class="detail" style="width:60%;white-space:normal" th:text="#{dlnasettings.lanurl.description}"></p>
+
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
+</form>
+
+<h2 th:text="#{networksettings.sonos}"></h2>
+<form method="post" th:action="@{/sonosSettings.view}">
+
+    <div>
+        <input type="checkbox" name="sonosEnabled" id="sonosEnabled" th:checked="${sonos.sonosEnabled}"/>
         <label for="sonosEnabled" th:text="#{sonossettings.enabled}"></label>
     </div>
 
@@ -45,7 +52,7 @@
     <p><label th:text="#{sonossettings.linkMethod}"></label></p>
     <div><label>
         <input type="radio" name="sonosLinkMethod" value="APPLICATION_LINK"
-               th:checked="${model.sonosLinkMethod == 'APPLICATION_LINK'}" th:text="#{sonossettings.linkMethod.applicationLink}">
+               th:checked="${sonos.sonosLinkMethod == 'APPLICATION_LINK'}" th:text="#{sonossettings.linkMethod.applicationLink}">
     </label></div>
     <p class="detail" style="width:60%;white-space:normal;padding-top:0" th:utext="#{sonossettings.linkMethod.applicationLink.description}">
     </p>
@@ -61,7 +68,7 @@
         <tr>
             <td style="text-align:center;border-style:dotted" colspan=5 th:text="#{sonossettings.existinglinks}"></td>
         </tr>
-        <tr th:each="elink:${model.existingLinks}">
+        <tr th:each="elink:${sonos.existingLinks}">
           <td style="padding:0 0.5em 0 0.5em" th:text="${elink.linkcode}"></td>
           <td style="padding:0 0.5em 0 0.5em" th:text="${elink.username}"></td>
           <td style="padding:0 0.5em 0 0.5em" th:text="${elink.householdId}"></td>
@@ -71,7 +78,7 @@
         <tr>
             <td style="text-align:center;border-style:dotted" colspan=5 th:text="#{sonossettings.pendinglinks}"></td>
         </tr>
-        <tr th:each="plink:${model.pendingLinks}">
+        <tr th:each="plink:${sonos.pendingLinks}">
           <td style="padding:0 0.5em 0 0.5em" th:text="${plink.key}"></td>
           <td style="padding:0 0.5em 0 0.5em" ></td>
           <td style="padding:0 0.5em 0 0.5em" th:text="${plink.value.left}"></td>
@@ -82,46 +89,34 @@
     </p>
     <div><label>
         <input type="radio" name="sonosLinkMethod" value="ANONYMOUS"
-               th:checked="${model.sonosLinkMethod == 'ANONYMOUS'}">
+               th:checked="${sonos.sonosLinkMethod == 'ANONYMOUS'}">
         <span th:text="#{sonossettings.linkMethod.anonymous}"></span>
     </label></div>
     <p class="detail" style="width:60%;white-space:normal;padding-top:0" th:utext="#{sonossettings.linkMethod.anonymous.description}">
     </p>
-    <p></p>
-    <p></p>
     <div>
         <span th:text="#{sonossettings.callbackHostAddress}"></span>
         <input name="callbackHostAddress" id="callbackHostAddress" size="80"
-               th:value="${model.callbackHostAddress}"/>
+               th:value="${sonos.callbackHostAddress}"/>
     </div>
     <p class="detail" style="width:60%;white-space:normal;padding-top:0" th:utext="#{sonossettings.callbackHostAddress.description}">
     </p>
-    <p></p>
 
     <div>
         <span th:text="#{sonossettings.servicename}"></span>
         <input name="sonosServiceName" id="sonosServiceName" size="40"
-               th:value="${model.sonosServiceName}"/>
+               th:value="${sonos.sonosServiceName}"/>
     </div>
     <p class="detail" style="width:60%;white-space:normal;padding-top:0" th:text="#{sonossettings.servicename.description}"></p>
-    <p></p>
 
-    <p>
-        <input type="submit" th:value="#{common.save}" style="margin-right:0.3em">
-        <a href='nowPlaying.view'><input type="button" th:value="#{common.cancel}"></a>
-    </p>
-
-    <p></p>
-    <th:block th:if="${!#lists.isEmpty(model['returnCodes'])}">
-    <h2 th:text="#{sonossettings.returnCodes}"></h2>
-    <p></p>
-    <div style="padding:5px" class="log indent">
-        <p th:each="returnCode:${model.returnCodes}" th:utext="#{${returnCode}}"></p>
-    </div>
-    </th:block>
-
-
+    <div th:replace="~{settingsHeader::save(errors=false,form=null)}"></div>
 </form>
 
-</body>
-</html>
+<th:block th:if="${!#lists.isEmpty(returnCodes)}">
+    <h3 th:text="#{sonossettings.returnCodes}"></h3>
+    <div style="padding:5px" class="log indent">
+        <p th:each="returnCode:${returnCodes}" th:utext="#{${returnCode}}"></p>
+    </div>
+</th:block>
+
+</body></html>

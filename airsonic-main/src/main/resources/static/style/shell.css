@@ -857,6 +857,48 @@ body.shell {
     display: none;
 }
 
+/* Keeps the whole top bar in view on common laptop widths. */
+@media (max-width: 1450px) {
+    .shell-topbar {
+        gap: 0.25em 0.6em;
+    }
+
+    .shell-topbar > .shell-icon-button {
+        margin-right: 1em;
+    }
+
+    .shell-topbar-end {
+        gap: 0.9em;
+        padding-left: 0.5em;
+    }
+
+    .shell-search {
+        margin-left: 0.5em;
+    }
+
+    .shell-search input {
+        width: 11em;
+    }
+}
+
+@media (max-width: 1250px) {
+    .shell-topbar {
+        gap: 0.25em 0.45em;
+    }
+
+    .shell-topbar-end {
+        gap: 0.6em;
+    }
+
+    .shell-search input {
+        width: 7em;
+    }
+
+    .shell-topbar .topHeader, .shell-topbar .detail {
+        font-size: 0.85em;
+    }
+}
+
 @media (max-width: 1100px) {
     .shell-topbar .topHeader {
         display: none;

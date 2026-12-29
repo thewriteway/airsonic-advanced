@@ -20,6 +20,7 @@
  */
 package org.airsonic.player.controller;
 
+import org.airsonic.player.command.InternetRadioCommand;
 import org.airsonic.player.command.MusicFolderSettingsCommand;
 import org.airsonic.player.command.MusicFolderSettingsCommand.MusicFolderInfo;
 import org.airsonic.player.domain.MediaLibraryStatistics;
@@ -29,13 +30,16 @@ import org.airsonic.player.domain.Playlist;
 import org.airsonic.player.service.AlbumService;
 import org.airsonic.player.service.ArtistService;
 import org.airsonic.player.service.CoverArtService;
+import org.airsonic.player.service.InternetRadioService;
 import org.airsonic.player.service.MediaFileService;
 import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.MediaScannerService;
+import org.airsonic.player.service.PlaylistFileService;
 import org.airsonic.player.service.PlaylistService;
 import org.airsonic.player.service.SettingsService;
 import org.airsonic.player.service.search.IndexManager;
 import org.airsonic.player.util.StringUtil;
+import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.tuple.Triple;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,6 +90,10 @@ public class MusicFolderSettingsController {
     private PlaylistService playlistService;
     @Autowired
     private CoverArtService coverArtService;
+    @Autowired
+    private PlaylistFileService playlistFileService;
+    @Autowired
+    private InternetRadioService internetRadioService;
 
     @GetMapping
     protected String displayForm() {
@@ -122,7 +130,24 @@ public class MusicFolderSettingsController {
         command.setFullScan(settingsService.getFullScan());
         command.setClearFullScanSettingAfterScan(!settingsService.getFullScan() ? settingsService.getFullScan() : settingsService.getClearFullScanSettingAfterScan());
 
+        command.setPlaylistFolder(settingsService.getPlaylistFolder());
+        command.setMusicFileTypes(settingsService.getMusicFileTypes());
+        command.setVideoFileTypes(settingsService.getVideoFileTypes());
+        command.setCoverArtFileTypes(settingsService.getCoverArtFileTypes());
+        command.setCoverArtSource(settingsService.getCoverArtSource());
+        command.setCoverArtQuality(settingsService.getCoverArtQuality());
+        command.setCoverArtConcurrency(settingsService.getCoverArtConcurrency());
+        command.setIndex(settingsService.getIndexString());
+        command.setIgnoredArticles(settingsService.getIgnoredArticles());
+        command.setGenreSeparators(settingsService.getGenreSeparators());
+        command.setShortcuts(settingsService.getShortcuts());
+        command.setSortAlbumsByYear(settingsService.isSortAlbumsByYear());
+
         model.addAttribute("command", command);
+        model.addAttribute("musicFileTypesDefaults", SettingsService.DEFAULT_MUSIC_FILE_TYPES);
+        model.addAttribute("videoFileTypesDefaults", SettingsService.DEFAULT_VIDEO_FILE_TYPES);
+        model.addAttribute("coverArtFileTypesDefaults", SettingsService.DEFAULT_COVER_ART_FILE_TYPES);
+        model.addAttribute("radioCommand", new InternetRadioCommand(internetRadioService.getAllInternetRadios()));
         model.addAttribute("coverArtCheckRunning", coverArtService.isCheckingMissingImages());
         model.addAttribute("coverArtCheck", coverArtService.getLastMissingImageCheck());
     }
@@ -262,7 +287,29 @@ public class MusicFolderSettingsController {
         settingsService.setHideVirtualTracks(command.isHideVirtualTracks());
         settingsService.setFullScan(command.getFullScan());
         settingsService.setClearFullScanSettingAfterScan(!command.getFullScan() ? command.getFullScan() : command.getClearFullScanSettingAfterScan());
+        // if cover art source is changing then we need to do at least one full scan
+        if (settingsService.getCoverArtSource() != command.getCoverArtSource() && !settingsService.getFullScan()) {
+            settingsService.setFullScan(true);
+            settingsService.setClearFullScanSettingAfterScan(true);
+        }
+        settingsService.setCoverArtSource(command.getCoverArtSource());
+        settingsService.setMusicFileTypes(command.getMusicFileTypes());
+        settingsService.setVideoFileTypes(command.getVideoFileTypes());
+        settingsService.setCoverArtFileTypes(command.getCoverArtFileTypes());
+        settingsService.setCoverArtQuality(command.getCoverArtQuality());
+        settingsService.setCoverArtConcurrency(command.getCoverArtConcurrency());
+        settingsService.setIndexString(command.getIndex());
+        settingsService.setIgnoredArticles(command.getIgnoredArticles());
+        settingsService.setGenreSeparators(command.getGenreSeparators());
+        settingsService.setShortcuts(command.getShortcuts());
+        settingsService.setSortAlbumsByYear(command.isSortAlbumsByYear());
+        boolean playlistFolderChanged = !Strings.CS.equals(settingsService.getPlaylistFolder(), command.getPlaylistFolder());
+        settingsService.setPlaylistFolder(command.getPlaylistFolder());
         settingsService.save();
+        if (playlistFolderChanged) {
+            playlistFileService.addPlaylistFolderWatcher();
+            playlistFileService.importPlaylists();
+        }
 
         redirectAttributes.addFlashAttribute(SETTINGS_TOAST, success);
         redirectAttributes.addFlashAttribute(SETTINGS_RELOAD, success);

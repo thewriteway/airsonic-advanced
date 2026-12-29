@@ -72,6 +72,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 
 /**
@@ -199,8 +200,32 @@ public class UploadController {
         map.put("exceptions", exceptions);
         map.put("uploadedFiles", uploadedFiles);
         map.put("unzippedFiles", unzippedFiles);
+        map.put("shareableUpload", callback == null && user.isShareRole()
+                ? rememberShareableFiles(request, uploadedFiles, unzippedFiles) : null);
 
         return new ModelAndView("upload", "model", map);
+    }
+
+    /**
+     * Keeps the uploaded music in the session, so that the user can share it from the result page without
+     * the browser having to name files on the server.
+     *
+     * @return The upload to share, or null if it has nothing to share.
+     */
+    private RecentUpload rememberShareableFiles(HttpServletRequest request, List<Path> uploadedFiles, List<Path> unzippedFiles) {
+        Set<String> types = new HashSet<>(settingsService.getMusicFileTypesSet());
+        types.addAll(settingsService.getVideoFileTypesSet());
+        List<String> files = Stream.concat(uploadedFiles.stream(), unzippedFiles.stream())
+                .filter(file -> types.contains(FilenameUtils.getExtension(file.toString()).toLowerCase(Locale.ROOT)))
+                .map(file -> file.normalize().toString())
+                .sorted()
+                .toList();
+        if (files.isEmpty()) {
+            return null;
+        }
+        RecentUpload upload = new RecentUpload(UUID.randomUUID().toString(), new ArrayList<>(files));
+        request.getSession().setAttribute(RecentUpload.SESSION_ATTRIBUTE, upload);
+        return upload;
     }
 
     private void unzip(Path file, List<Path> unzippedFiles, List<String> exceptions) {

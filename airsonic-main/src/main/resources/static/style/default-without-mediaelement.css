@@ -527,6 +527,240 @@ img {
     vertical-align: middle;
 }
 
+/* The tabs of the settings pages: one labelled row for the user, one for the server. */
+.settings-tabs {
+    margin: 0.75em 0 1em 0;
+    padding-bottom: 0.4em;
+    border-bottom: 1px solid var(--row-hover);
+}
+
+.settings-tabs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+    margin-bottom: 0.35em;
+}
+
+.settings-tabs-label {
+    flex: none;
+    width: 5em;
+    padding: 0.25em 0;
+    font-weight: bold;
+}
+
+.settings-tabs-links {
+    display: flex;
+    flex: 1 1 16em;
+    flex-wrap: wrap;
+    gap: 0.1em 1em;
+}
+
+.settings-tabs a {
+    padding: 0.25em;
+}
+
+.settings-tabs + form > h2:first-child, .settings-page h3 {
+    margin-top: 1em;
+}
+
+/* The sections of a settings page, and the mark of those with unsaved changes. */
+.settings-page h2 {
+    margin-top: 1.75em;
+    padding-top: 1em;
+    border-top: 1px solid var(--row-hover);
+}
+
+.settings-page .settings-tabs + h2, .settings-page .settings-tabs + form > h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.settings-page h2[data-changed]::after, .settings-page summary[data-changed]::after {
+    content: attr(data-changed);
+    margin-left: 0.75em;
+    padding: 0.1em 0.6em;
+    border: 1px solid var(--accent);
+    border-radius: 1em;
+    font-size: 0.75rem;
+    font-weight: normal;
+}
+
+/* What is known about a user, as a grid of small facts. */
+.user-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
+    gap: 0.75em 1.25em;
+    margin: 0.75em 0 1.25em 0;
+    padding: 0.75em;
+    background-color: var(--bg2);
+}
+
+.user-overview dt {
+    color: var(--fg-detail);
+    font-size: 0.9em;
+}
+
+.user-overview dd {
+    margin: 0.1em 0 0 0;
+}
+
+.user-overview dd > span {
+    display: block;
+}
+
+/* A checkbox with a title and an explanation, in groups. */
+.permissions {
+    margin: 0 0 1em 0;
+    padding: 0;
+    border: 0;
+}
+
+.permissions legend {
+    padding: 0;
+    font-weight: bold;
+}
+
+.permission {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    margin: 0.4em 0;
+}
+
+.permission label > span {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+/* What the current choices lead to; empty when there is nothing to tell. */
+.access-note:not(:empty) {
+    display: inline-block;
+    margin: 0.25em 0 0.5em 0;
+    padding: 0.3em 0.75em;
+    border-left: 3px solid var(--accent);
+    background-color: var(--bg2);
+}
+
+.access-note:empty {
+    margin: 0;
+}
+
+/* Saves all sections of a form; stays at the bottom of the page while the form is in view. */
+.save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 0.75em;
+    margin: 1.5em 0 0 0;
+    padding: 0.6em 0.75em;
+    border-top: 1px solid var(--row-hover);
+    background-color: var(--bg2);
+}
+
+.save-bar-text {
+    flex: 1 1 14em;
+}
+
+.save-bar-unsaved {
+    border-top: 3px solid var(--accent);
+}
+
+.save-bar-unsaved .save-bar-text {
+    color: var(--fg-strong);
+    font-weight: bold;
+}
+
+.save-bar input:disabled {
+    opacity: 0.5;
+}
+
+/* Parts of a page that are rarely needed, closed until used. */
+.settings-more {
+    margin-top: 1.5em;
+    padding-top: 0.75em;
+    border-top: 1px solid var(--row-hover);
+}
+
+.settings-more > summary, .settings-login > summary {
+    cursor: pointer;
+    color: var(--link);
+}
+
+/* File types as chips, with the text field they replace */
+.type-label {
+    vertical-align: top;
+    padding-top: 0.4em;
+}
+
+.type-editor {
+    max-width: min(48em, 75vw);
+    margin-bottom: 0.75em;
+    white-space: normal;
+}
+
+.type-editor [hidden] {
+    display: none;
+}
+
+.type-text {
+    max-width: 90%;
+}
+
+.type-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em;
+    margin: 0 0 0.4em 0;
+    padding: 0;
+    list-style: none;
+}
+
+.type-chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15em;
+    padding: 0.1em 0.2em 0.1em 0.6em;
+    border: 1px solid var(--row-hover);
+    border-radius: 1em;
+    background: var(--button-bg);
+    color: var(--button-fg);
+}
+
+.type-chips li.type-added {
+    border-color: var(--link);
+}
+
+.type-chips button {
+    display: inline-flex;
+    margin: 0;
+    padding: 0.2em;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.type-chips button:hover, .type-chips button:focus-visible {
+    background: var(--row-hover);
+}
+
+.type-chips svg {
+    width: 0.85em;
+    height: 0.85em;
+}
+
+.type-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em 1em;
+}
+
 .similar-artist-divider {
     padding-left: 0.5em;
     padding-right: 0.5em;

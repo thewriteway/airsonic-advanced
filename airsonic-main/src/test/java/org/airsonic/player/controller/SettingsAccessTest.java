@@ -9,12 +9,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -23,15 +25,21 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -44,7 +52,7 @@ class SettingsAccessTest {
     private static final String OWNER = "playerowner";
     private static final String OTHER = "otheruser";
     /** The settings pages of the user, which need the settings role only. */
-    private static final String PERSONAL_PAGES = "/(personal|player|share|credentials)Settings.*";
+    private static final String PERSONAL_PAGES = "/(personal|column|service|picture|player|share|credentials)Settings.*";
 
     @Autowired
     private MockMvc mvc;
@@ -117,19 +125,73 @@ class SettingsAccessTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/personalSettings", "/playerSettings", "/shareSettings", "/credentialsSettings"})
+    @ValueSource(strings = {"/personalSettings", "/columnSettings", "/serviceSettings", "/pictureSettings", "/playerSettings",
+        "/credentialsSettings", "/shares"})
     @WithMockUser(username = OTHER, roles = {"USER", "SETTINGS"})
     void personalSettingsOpenWithTheSettingsRole(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/generalSettings", "/advancedSettings", "/userSettings", "/musicFolderSettings", "/databaseSettings",
-        "/transcodingSettings", "/dlnaSettings", "/sonosSettings", "/podcastSettings", "/internetRadioSettings"})
+    @ValueSource(strings = {"/generalSettings", "/userSettings", "/musicFolderSettings", "/databaseSettings", "/transcodingSettings",
+        "/networkSettings"})
     @WithMockUser(username = "admin", roles = {"USER", "SETTINGS", "ADMIN"})
     void serverSettingsOpenForAdministrators(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk());
         mvc.perform(get(path + ".view")).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/advancedSettings,/userSettings.view", "/dlnaSettings,/networkSettings.view", "/sonosSettings,/networkSettings.view",
+        "/internetRadioSettings,/musicFolderSettings.view?radio=open", "/podcastSettings,/podcastChannels.view?rules=open",
+        "/shareSettings,/shares.view", "/more,/mixes.view"})
+    @WithMockUser(username = "admin", roles = {"USER", "SETTINGS", "ADMIN"})
+    void addressesOfMergedPagesLeadToTheNewOnes(String path, String target) throws Exception {
+        mvc.perform(get(path)).andExpect(redirectedUrl(target));
+        mvc.perform(get(path + ".view")).andExpect(redirectedUrl(target));
+        mvc.perform(get(target)).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/personalSettings", "/credentialsSettings", "/playerSettings", "/musicFolderSettings", "/userSettings",
+        "/transcodingSettings", "/networkSettings", "/generalSettings", "/databaseSettings"})
+    @WithMockUser(username = "admin", roles = {"USER", "SETTINGS", "ADMIN"})
+    void administratorsReachPersonalAndServerSettingsFromEveryPage(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(content().string(containsString("href=\"/credentialsSettings\"")))
+                .andExpect(content().string(containsString("href=\"/databaseSettings\"")));
+    }
+
+    @Test
+    @WithMockUser(username = OTHER, roles = {"USER", "SETTINGS"})
+    void serverSettingsAreOnlyOfferedToAdministrators() throws Exception {
+        mvc.perform(get("/personalSettings")).andExpect(content().string(containsString("href=\"/credentialsSettings\"")))
+                .andExpect(content().string(not(containsString("href=\"/databaseSettings\""))));
+    }
+
+    @Test
+    @WithMockUser(username = OTHER)
+    void sharingPageShowsWhatTheUserMayDo() throws Exception {
+        mvc.perform(get("/shares")).andExpect(status().isForbidden());
+        assertSharingPage(true, false, "SHARE");
+        assertSharingPage(true, false, "SETTINGS");
+        assertSharingPage(false, true, "UPLOAD");
+        assertSharingPage(true, true, "SHARE", "UPLOAD");
+        mvc.perform(post("/shares").with(csrf()).with(user(OTHER).roles("USER", "UPLOAD"))).andExpect(status().isForbidden());
+    }
+
+    private void assertSharingPage(boolean shares, boolean upload, String... roles) throws Exception {
+        String page = mvc.perform(get("/shares").with(user(OTHER).authorities(
+                Stream.concat(Stream.of("USER"), Stream.of(roles)).map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(shares, page.contains("id=\"shareLinks\""));
+        assertEquals(upload, page.contains("name=\"dir\""));
+    }
+
+    @Test
+    @WithMockUser(username = OTHER, roles = {"USER", "SETTINGS"})
+    void podcastRulesAreOnlyShownToAdministrators() throws Exception {
+        mvc.perform(get("/podcastChannels")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("downloadRules"))));
     }
 
     @Test

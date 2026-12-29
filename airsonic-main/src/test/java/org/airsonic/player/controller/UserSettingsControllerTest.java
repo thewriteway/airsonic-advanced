@@ -53,6 +53,8 @@ public class UserSettingsControllerTest {
     private PersonalSettingsService personalSettingsService;
     @MockitoBean
     private UserService userService;
+    @MockitoBean
+    private UserOverviewFactory userOverviewFactory;
 
     @Autowired
     private UserSettingsController userSettingsController;

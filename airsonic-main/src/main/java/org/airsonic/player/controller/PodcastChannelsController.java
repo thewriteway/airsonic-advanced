@@ -47,10 +47,12 @@ public class PodcastChannelsController {
     private PersonalSettingsService personalSettingsService;
     @Autowired
     private SecurityService securityService;
+    @Autowired
+    private PodcastRulesFactory podcastRulesFactory;
 
     @GetMapping
     protected ModelAndView handleRequestInternal(HttpServletRequest request, HttpServletResponse response) {
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         UserSettings userSettings = personalSettingsService.getUserSettings(user.getUsername());
 
         Map<String, Object> map = new HashMap<>();
@@ -61,6 +63,10 @@ public class PodcastChannelsController {
         map.put("viewAsList", userSettings.getViewAsList());
         map.put("initialPaginationSize", userSettings.getPaginationSizePlaylist());
         map.put("podcastIndexEnabled", userSettings.getPodcastIndexEnabled());
+        if (user.isAdminRole()) {
+            result.addObject("podcastRules", podcastRulesFactory.create());
+            result.addObject("podcastRulesOpen", request.getParameter("rules") != null);
+        }
         return result;
     }
 }

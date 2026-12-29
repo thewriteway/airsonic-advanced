@@ -1,14 +1,8 @@
-<!DOCTYPE html>
-
-<html><head>
-    <th:block th:replace="~{head :: common_head}" />
-    <th:block th:replace="~{jquery}" />
-</head>
-<body class="mainframe bgcolor1 settings-page">
-
-<th:block th:replace="~{settingsHeader::header(cat='internetRadio',toast=${settings_toast})}" />
-
-<form method="post" th:action="@{/internetRadioSettings.view}" th:object="${command}">
+<!--/* The internet radio stations, a section of the Library settings page. */-->
+<th:block th:fragment="stations">
+    <p class="detail" style="white-space:normal" th:text="#{internetradiosettings.description}"></p>
+    <p th:if="${!#strings.isEmpty(radioError)}" class="warning" th:text="#{__${radioError}__}"></p>
+<form method="post" th:action="@{/internetRadioSettings.view}" th:object="${radioCommand}">
 <table class="indent">
     <tr>
         <th th:text="#{internetradiosettings.name}"></th>
@@ -42,14 +36,8 @@
     <tr>
         <td style="padding-top:1.5em" colspan="5">
             <input type="submit" th:value="#{common.save}" style="margin-right:0.3em">
-            <a th:href="@{/nowPlaying.view}"><input type="button" th:value="#{common.cancel}"></a>
-        </td>
+            </td>
     </tr>
 </table>
 </form>
-
-
-    <p th:if="${!#strings.isEmpty(error)}" class="warning" th:text="#{__${error}__}"></p>
-
-    <script th:if="${settings_reload}" type="text/javascript">Page.loadRegion("left", "left");</script>
-</body></html>
+</th:block>
