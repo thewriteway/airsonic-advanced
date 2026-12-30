@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
@@ -40,8 +40,7 @@ public class AirsonicCueConfigTest {
     @ContextConfiguration(initializers = {ConfigDataApplicationContextInitializer.class})
     @ExtendWith(SpringExtension.class)
     @TestPropertySource(properties = {
-        "airsonic.cue.enabled=true",
-        "airsonic.cue.hide-indexed-files=true"
+        "airsonic.cue.enabled=true"
     })
     public class AirsonicCueConfigTestWithProperties {
 
@@ -51,7 +50,6 @@ public class AirsonicCueConfigTest {
         @Test
         public void testAirsonicCueConfig() {
             assertTrue(airsonicCueConfig.isEnabled());
-            assertTrue(airsonicCueConfig.isHideIndexedFiles());
         }
     }
 
@@ -59,18 +57,11 @@ public class AirsonicCueConfigTest {
     public class AirsonicCueConfigTestWithParameters {
 
         @ParameterizedTest
-        @CsvSource({
-            "true, true, true, true",
-            "true, false, true, false",
-            "false, true, false, false",
-            "false, false, false, false"
-        })
-        public void testAirsonicCueConfig(boolean enabled, boolean hideIndexedFiles, boolean expectedEnabled, boolean expectedHideIndexedFiles) {
+        @ValueSource(booleans = {true, false})
+        public void testAirsonicCueConfig(boolean enabled) {
             AirsonicCueConfig airsonicCueConfig = new AirsonicCueConfig();
             airsonicCueConfig.setEnabled(enabled);
-            airsonicCueConfig.setHideIndexedFiles(hideIndexedFiles);
-            assertEquals(expectedEnabled, airsonicCueConfig.isEnabled());
-            assertEquals(expectedHideIndexedFiles, airsonicCueConfig.isHideIndexedFiles());
+            assertEquals(enabled, airsonicCueConfig.isEnabled());
         }
     }
 }

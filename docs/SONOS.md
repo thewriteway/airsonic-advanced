@@ -11,7 +11,7 @@ There are 2 steps:
 2. Adding music service in Sonos
 
 ### 1. Enabling Sonos support in airsonic
-In Airsonic / Settings / Sonos
+In Airsonic / Settings / Network devices / Sonos
 - Enable Sonos
 - Select the method you wish to use to link Airsonic with Sonos, **Multi User** or **One User**
 - Enter the Root host address, this is the network address of the Airsonic installation, and allows Sonos to communicate with Airsonic.  If your network has DNS it may be a DNS name, ie. <http://airsonic:8080/>, if your network does not have DNS then it must be the IP address, ie. <http://192.168.0.10:8080/>.  If you are using docker, please take into consideration the section on docker below. This setting **must** match the root of the EndPoint URL in the Sonos service config down below.
@@ -60,7 +60,7 @@ Enter the following values into the form and submit.
 
 - SID – Any legal value except 244, ie. 242
 - Service Name – *Airsonic*
-- Endpoint URL – http://[AIRSONIC-OR-DOCKER-HOST-IP]:[AIRSONIC-OR-DOCKER-HOST-PORT]/ws/Sonos  (Ensure the 'Root host address' config item on the Sonos settings page in Airsonic matches the root of this URL. The port may be 8080 for the default airsonic war or 4040 for the default docker container)
+- Endpoint URL – http://[AIRSONIC-OR-DOCKER-HOST-IP]:[AIRSONIC-OR-DOCKER-HOST-PORT]/ws/Sonos  (Ensure the 'Root host address' config item under Settings / Network devices / Sonos in Airsonic matches the root of this URL. The port may be 8080 for the default airsonic war or 4040 for the default docker container)
 - Secure Endpoint URL – http://[AIRSONIC-OR-DOCKER-HOST-IP]:[AIRSONIC-OR-DOCKER-HOST-PORT]/ws/Sonos
 - Polling Interval – 1200
 - Authentication - *Anonymous* or *Application Link*.  If you chose **Multi User** in Airsonic, then use *Application Link*.  If you chose **One User** in Airsonic, then use *Anonymous*.
@@ -93,4 +93,4 @@ Thus, they are able to browse public stuff (like, for instance, if you make your
 If you'd like to be able to browse all your non-public music, either use one of your existing accounts or create a new user account in airsonic-neo for the explicit purpose of linking with sonos (like an account named "sonos").
 
 ### Other issues
-Check the status of your link in Settings->Sonos. Check logs for exceptions.
+Check the status of your link under Settings / Network devices / Sonos. Check logs for exceptions.

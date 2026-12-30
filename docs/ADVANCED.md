@@ -86,13 +86,13 @@ Airsonic creates an administrator account named `admin` on first startup. The pa
 - Set the `AIRSONIC_ADMIN_PASSWORD` environment variable before the first start to choose it yourself.
 - Otherwise a strong random password is generated and written to the startup log (`docker logs` for container installs).
 
-Change it afterwards under `Settings` > `Users`, where you can also create additional accounts and choose which operations each is allowed to perform.
+Change it afterwards under `Settings` > `Users & sign-in`, where you can also create additional accounts and choose which operations each is allowed to perform.
 
 If you intend to use a third-party Subsonic app, read [Clients and third-party apps](#clients-and-third-party-apps) before creating the account — the choice of password storage format decides whether token authentication will work.
 
 ### Media folders
 
-You must tell Airsonic where your music and videos are. Select `Settings` > `Media folders` to add them. (If you do not see this option, log in with an account that has administrative privileges.)
+You must tell Airsonic where your music and videos are. Select `Settings` > `Library` to add them. (If you do not see this option, log in with an account that has administrative privileges.)
 
 Airsonic organizes media by **how it is laid out on disk**, not by the tags embedded in the files — although tags are read for presentation and search. An `artist/album/song` layout is therefore strongly recommended; tools such as MediaMonkey can help you get there. See [Categorization rules](#categorization-rules) for exactly how directories are interpreted.
 
@@ -107,8 +107,8 @@ Airsonic-Neo classifies directories and files into Artist, Album, Song and Video
 
 | Type | Description |
 | --- | --- |
-| Song | A single audio file, if it has one of the extensions defined in `Settings` > `General` > `Music files`. |
-| Video | A single video file, if it has one of the extensions defined in `Settings` > `General` > `Video files`. |
+| Song | A single audio file, if it has one of the extensions defined in `Settings` > `Library` > `Music files`. |
+| Video | A single video file, if it has one of the extensions defined in `Settings` > `Library` > `Video files`. |
 | Album | A parent directory containing at least one Song or Video. |
 | Artist | A parent directory containing albums. If it contains songs or videos directly, it is treated as an album instead. |
 
@@ -138,12 +138,12 @@ Applied to a tree, this means:
 
 ### Cover art and artist images
 
-Cover art settings live in `Settings` > `General`:
+Cover art settings live in `Settings` > `Library` > `Cover art`:
 
 | Item | Description | Default |
 | --- | --- | --- |
 | Cover art files | Image file names and extensions to use as cover art, separated by spaces. | `cover.jpg cover.png cover.gif folder.jpg jpg jpeg gif png` |
-| Cover art source | Where cover art is taken from. | Prefer external file over embedded image |
+| Cover art source | Where cover art is taken from. | Prefer external file over embedded tag |
 | Cover art quality | JPEG quality of generated thumbnails. | 90 |
 | Cover art concurrency | How many cover art thumbnails may be generated simultaneously. Higher means faster bulk generation but more CPU threads. Requires a restart. | 4 |
 
@@ -152,15 +152,15 @@ Cover art handling assumes the artist/album/song folder structure described abov
 **For music files**, art is resolved in this order:
 
 1. According to `Cover art source`:
-   - *Prefer embedded image over external file* — the image embedded in the file wins.
-   - *Prefer external file over embedded image* — an image in the same directory wins.
-   - *Use only embedded image* — only the embedded image is considered.
-   - *Use only external file* — only images in the same directory are considered.
+   - *Prefer embedded tag over external file* — the image embedded in the file wins.
+   - *Prefer external file over embedded tag* — an image in the same directory wins.
+   - *Embedded tag only* — only the embedded image is considered.
+   - *External file only* — only images in the same directory are considered.
 2. If nothing is found, the default cover art is used.
 
 **For albums**, the cover art of one of the music files directly under the album directory is used.
 
-**For artists**, an image matching `Cover art files` in the artist directory is used; if there is none, a default artist image is generated. Note that setting `Cover art source` to *Use only embedded image* stops artist images from being picked up out of the artist directory.
+**For artists**, an image matching `Cover art files` in the artist directory is used; if there is none, a default artist image is generated. Note that setting `Cover art source` to *Embedded tag only* stops artist images from being picked up out of the artist directory.
 
 ---
 
@@ -368,7 +368,7 @@ The directory where Airsonic looks for playlists. Only used when the database is
 If enabled, virtual tracks are hidden from the media file list. Only used when the database is initialized for the first time. Requires `>= v11.1.4`.
 
 - **Type:** boolean — **Default:** `true`
-- **Set via:** Java options, environment variable `AIRSONIC_HIDEVIRTUALTRACKS`, `airsonic.properties` key `HIDE_VIRTUAL_TRACKS`, or `Settings` > `Music Folder` > `Hide virtual tracks`
+- **Set via:** Java options, environment variable `AIRSONIC_HIDEVIRTUALTRACKS`, `airsonic.properties` key `HideIndexedFiles`, or `Settings` > `Library` > `Hide virtual tracks`
 - **Example:** `airsonic.hide-virtual-tracks=false`
 
 #### `airsonic.cue.enabled`
@@ -378,16 +378,8 @@ If enabled, Airsonic-Neo looks for cue sheets in the same directory as the audio
 > **Note:** after changing this value you must re-scan the music folder with the `FullScan` option.
 
 - **Type:** boolean — **Default:** `true`
-- **Set via:** Java options, environment variable `AIRSONIC_CUE_ENABLED`, `airsonic.properties` key `ENABLE_CUE_INDEXING`, or `Settings` > `Music Folder` > `Enable cue indexing`
+- **Set via:** Java options, environment variable `AIRSONIC_CUE_ENABLED`, `airsonic.properties` key `EnableCueIndexing`, or `Settings` > `Library` > `Enable cue indexing`
 - **Example:** `airsonic.cue.enabled=true`
-
-#### `airsonic.cue.hide-indexed-files`
-
-If enabled, the original audio file is hidden when cue sheet support is enabled. Applies to `<= v11.1.3`.
-
-- **Type:** boolean — **Default:** `true`
-- **Set via:** Java options, environment variable `AIRSONIC_CUE_HIDEINDEXEDFILES`, `airsonic.properties` key `HIDE_INDEXED_FILES`, or `Settings` > `Music Folder` > `Hide cue-indexed files`
-- **Example:** `airsonic.cue.hide-indexed-files=true`
 
 #### `airsonic.scan.full-timeout`
 
@@ -769,13 +761,13 @@ Your password is then sent on every single request, so **only do this over HTTPS
 
 #### Option 2: give the account a decodable credential
 
-1. Go to `Settings` > `Credentials`.
+1. Go to `Settings` > `Passwords & app logins`.
 2. Under *Add credentials*, choose app `Airsonic`, encoder `Decodable` (`encrypted-AES-GCM`), and enter your password twice.
 3. Save. Token authentication now works for that account.
 
 You can then delete the old hashed credential if you want only one password on the account. Credentials are **immutable**: an existing hashed credential cannot be converted to a decodable one in place, because the server cannot read the password back out of a hash. It has to be replaced by a new credential. (The encoder dropdown on an existing credential only offers alternatives when the credential is already decodable, for exactly this reason.)
 
-Administrators can make this the default for every new credential by unchecking *"Use non-decodable passwords wherever possible"* under `Settings` > `Credentials` > *Admin Controls*.
+Administrators can make this the default for every new credential by unchecking *"Use non-decodable passwords wherever possible"* under `Settings` > `Users & sign-in` > *How passwords are stored*.
 
 #### What you are trading away
 
@@ -794,7 +786,7 @@ See also [issue #195](https://github.com/kagemomiji/airsonic-advanced/issues/195
 
 With a cue sheet containing multiple tracks, playing any track other than the last causes the client to run on into the following track without stopping.
 
-Check `Settings` > `Transcoding` > `Downsample command` and add the split option `%S` at the beginning of the command.
+Check `Settings` > `Streaming` > `Server commands` > `Downsample command` and add the split option `%S` at the beginning of the command.
 
 Before:
 

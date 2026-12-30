@@ -49,6 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -91,7 +92,6 @@ public class SettingsServiceTestCase {
         Files.createDirectories(airsonicHome);
         ConfigurationPropertiesService.reset();
         cueConfig.setEnabled(true);
-        cueConfig.setHideIndexedFiles(true);
         settingsService = newSettingsService();
     }
 
@@ -207,6 +207,12 @@ public class SettingsServiceTestCase {
         assertTrue(settingsService.isLdapAutoShadowing());
         assertFalse(settingsService.getEnableCueIndexing());
         assertFalse(settingsService.getHideVirtualTracks());
+    }
+
+    @Test
+    public void migratedKeysAreNotInUse() {
+        // a key that is mapped to itself would be deleted at every start if obsolete keys are not retained
+        SettingsService.getMigratedPropertyKeys().forEach((key, target) -> assertNotEquals(key, target));
     }
 
     @Test

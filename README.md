@@ -37,27 +37,37 @@ Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airso
   - Protection against SSRF, log injection, XSS, path traversal and mass assignment.
   - A Content-Security-Policy with per-request script nonces.
   - Login errors no longer reveal whether a username exists.
-  - Status and actuator endpoints are admin-only.
-  - Music folder and playlist permissions are enforced everywhere, including streaming, downloads, shares, the play queue and websockets.
+  - Status and actuator endpoints are admin-only, and so are all server settings.
+  - Only administrators can view, change, clone or delete another user's players.
+  - Music folder and playlist permissions are enforced everywhere, including streaming, downloads, shares, the play queue, ratings and websockets.
   - Limits on cover art sizes, API result counts and DLNA/UPnP message sizes guard against a single request exhausting memory.
   - JWT URL verification is fixed.
   - Legacy crypto methods are removed.
   - Admin password:
-    - A random admin password is generated on first start, and the login page shows where to find it.
+    - A random admin password is generated on first start, and the login page shows where to find it. You can also choose it yourself with `AIRSONIC_ADMIN_PASSWORD`.
     - Password hashes are upgraded safely, and credentials that apps need for token authentication are kept.
 - **A rebuilt web interface.**
   - A single-page shell replaces the old iframe frameset.
   - The layout works on phones and tablets.
   - Themes are based on CSS variables. A button in the top bar switches between the new light and dark themes without interrupting playback, and an *Automatic* theme follows your device's setting.
   - Native dialogs and popovers replace jQuery UI and the old tooltip library.
+  - The song that is playing is highlighted in song lists across the interface, and rating a song or album no longer reloads the page.
+  - New profile pictures, and refreshed play, queue and rating icons.
   - Accessibility is improved.
+- **Simpler settings.**
+  - Settings are grouped into two rows, *Personal* and *Server*, with related options together on one page. Old bookmarks still work.
+  - A save bar shows which sections have unsaved changes, and can undo them.
+  - File types, ignored articles and shortcuts are edited as lists of chips instead of long lines of text.
+  - The user page explains each permission in plain words, and shows when each user last played something, their devices, playlists and share links, and how much they streamed.
+  - Share links and uploads have their own page, where you can share the files you just uploaded.
 - **A redesigned play queue.** It now sits in a side panel above a persistent player bar. You can filter, select and reorder tracks, and drag music into the queue or into playlists. Seeking works from your device's media controls.
 - **Smart playlists.** Save the shuffle play filters, such as starred songs you haven't played in 6 months, as a playlist that updates itself every day, or start from a ready-made one such as "Recently added" or "Never played". You can change the filters later. Subsonic apps see them as normal playlists.
+- **Playlists and mixes together.** Playlists and shuffle mixes are two tabs of one page. The genre filter offers the library's 100 most-used genres, so it stays quick on large libraries.
 - **Playlist tidy-up.** Find duplicate and missing songs in a playlist, and replace missing ones with another copy from your library.
 - **A new status page.** It shows transfer history over 7 to 365 days and live streams with their bitrate. Admins also get system, storage, service, cache and scheduled-task details, plus recent log warnings and errors. All of this comes from one efficient endpoint.
 - **Better Subsonic and OpenSubsonic API support.**
   - New: `getOpenSubsonicExtensions`, `getVideoInfo`, `getCaptions`, and lyrics read from tags embedded in audio files.
-  - Optional limits on artist and album lists, for apps that can't cope with very large libraries (`Settings` > `Advanced`).
+  - Optional limits on artist and album lists, for apps that can't cope with very large libraries (`Settings` > `Streaming`).
   - Failed API calls are logged with credentials removed, which makes app problems easier to diagnose.
   - Apps that ask for a newer minor API version are accepted.
   - Fixed: cover art requested by album ID, starred albums in `search3`, album play counts, seeking in iOS apps such as play:Sub, and `/stream` errors for unknown IDs.
@@ -65,9 +75,9 @@ Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airso
   - CUE sheets that span several audio files are indexed correctly, and the source file no longer appears next to its tracks.
   - Songs tagged with several genres show up under each one, in the web interface, apps, DLNA and Sonos.
   - Files come back after a rescan when a disconnected drive or network share returns.
-  - Cover art whose image file is gone is removed during scans, or on demand under `Settings` > `Media folders`.
+  - Cover art whose image file is gone is removed during scans, or on demand under `Settings` > `Library`.
   - Plays are counted only once a meaningful part of a song has been streamed, so apps that just probe a file no longer inflate the numbers.
-  - Lyrics come from LRC files and embedded tags, with a working online search for songs that have neither.
+  - Lyrics come from LRC files and embedded tags, with a working online search for songs that have neither. You can also search again to replace lyrics that are wrong.
 - **Performance and reliability.**
   - Much faster artist, album and song lists for apps on very large libraries, thanks to bulk database queries.
   - Shuffling a large folder no longer hangs the interface.
@@ -79,7 +89,7 @@ Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airso
   - Bursts of playlist-folder changes are handled without slowdowns.
   - Leftover transcoding temp files are cleaned up automatically.
   - Fixes for podcasts, resuming from bookmarks, resource leaks, MariaDB transcoding and expired sessions.
-- **Tooling and docs.** The test suite passes on all supported databases. Edge and stable release workflows are fixed, Renovate, CodeQL and Snyk run in CI, and Docker images can be built on demand. The documentation is consolidated into [Advanced Topics](docs/ADVANCED.md).
+- **Tooling and docs.** The test suite passes on all supported databases. Edge and stable release workflows are fixed, Renovate, CodeQL, Snyk and Trivy run in CI, and Docker images can be built on demand. The documentation is consolidated into [Advanced Topics](docs/ADVANCED.md).
 
 Features
 --------
@@ -186,19 +196,19 @@ Getting started
 
 ### Default admin account
 
-On first install (including Docker) an `admin` account is created automatically. Unless you set the password explicitly via the `AIRSONIC_ADMIN_PASSWORD` environment variable before the first startup, a strong random password is generated and shown in the console/docker logs. Change it afterwards under `Settings` > `Users`.
+On first install (including Docker) an `admin` account is created automatically. Unless you set the password explicitly via the `AIRSONIC_ADMIN_PASSWORD` environment variable before the first startup, a strong random password is generated and shown in the console/docker logs. Change it afterwards under `Settings` > `Users & sign-in`.
 
 See the [First start guide](docs/ADVANCED.md#first-start) for recommended setup steps (running as a dedicated user, creating accounts, adding media folders).
 
 ### Media folders
 
-Airsonic organizes your music according to how it is organized on disk (not by embedded tags, although tags are read for presentation and search). It is recommended that music folders are organized in an **"artist/album/song"** manner. Add folders under `Settings` > `Media folders`. See [how media is categorized](docs/ADVANCED.md#categorization-rules).
+Airsonic organizes your music according to how it is organized on disk (not by embedded tags, although tags are read for presentation and search). It is recommended that music folders are organized in an **"artist/album/song"** manner. Add folders under `Settings` > `Library`. See [how media is categorized](docs/ADVANCED.md#categorization-rules).
 
 ### Third-party apps and token authentication
 
 Most Subsonic-compatible apps (DSub, Substreamer, play:Sub, Ultrasonic, ...) log in with **token authentication**, which requires the server to store your password in a reversible format. Airsonic-Neo hashes new passwords by default, so a freshly created account cannot use token auth until you give it a decodable credential — the app reports *"Wrong username or password"* even though the same credentials work in the web UI.
 
-The fix is either to switch the app to password authentication (over HTTPS) or to add a decodable credential under `Settings` > `Credentials`. See [Token authentication](docs/ADVANCED.md#token-authentication) for the full explanation and both procedures.
+The fix is either to switch the app to password authentication (over HTTPS) or to add a decodable credential under `Settings` > `Passwords & app logins`. See [Token authentication](docs/ADVANCED.md#token-authentication) for the full explanation and both procedures.
 
 Documentation
 -------------

@@ -265,9 +265,6 @@ public class SettingsService {
     private static final String LOCALES_FILE = "/org/airsonic/player/i18n/locales.txt";
     private static final String THEMES_FILE = "/org/airsonic/player/theme/themes.txt";
 
-    // deprecated property
-    private static final String KEY_HIDE_INDEXED_FILES = "HideIndexedFiles";
-
     private static final Logger LOG = LoggerFactory.getLogger(SettingsService.class);
 
     private List<Theme> themes;
@@ -321,7 +318,6 @@ public class SettingsService {
         keyMaps.put("IgnoreFileTimestamps", KEY_FULL_SCAN);
         keyMaps.put("MediaScannerParallelism", "AIRSONIC_SCAN_PARALLELISM");
 
-        keyMaps.put(KEY_HIDE_INDEXED_FILES, KEY_HIDE_VIRTUAL_TRACKS);
         return keyMaps;
     }
 
