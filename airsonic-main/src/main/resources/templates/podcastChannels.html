@@ -712,7 +712,7 @@
 <div class="tableSpacer"></div>
 <h3 th:text="#{podcastreceiver.newestepisodes}"></h3>
 
-<table class="music indent hover nowrap stripe compact" id="newestPodcastTable" style="width: 100%; margin-top: 5px;"></table>
+<table class="music indent hover nowrap stripe compact" id="newestPodcastTable" data-song-rows="mediaFile.id" style="width: 100%; margin-top: 5px;"></table>
 
 <th:block th:if="${model.user.podcastRole}">
     <div class="tableSpacer"></div>

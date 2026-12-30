@@ -21,6 +21,16 @@
     --link: #333333;
     --link-hover: #696969;
     --warning: #e7238b;
+    --row-playing: #C9D3E8;
+    --row-playing-hover: #B9C6E0;
+    --row-playing-fg: #333333;
+    /* The play and add images have an opaque background, which would show as a box on a tint. */
+    --row-buttons: transparent;
+}
+
+/* Lets the color of the row through the opaque background of the images. */
+table.music .currently-playing img[src*="icons/sonic/"] {
+    mix-blend-mode: multiply;
 }
 
 /* The secondary background colour, light blue, primary theme colour. */

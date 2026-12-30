@@ -26,6 +26,11 @@
     --warning: #AA1F15;
 }
 
+/* The gray row icons of the light themes are too faint on these row colors. */
+table.music img[src*="icons/default_light/"]:not([src*="/ratingOn"]):not([src*="/ratingHalf"]) {
+    filter: brightness(0.6);
+}
+
 /* The primary background colour, light gray. Images used to force background on left frame headings and playlist. */
 .bgcolor1, table.music tr:nth-of-type(even) {
     background-image: url( "../icons/coolandclean/list_heading.png" );

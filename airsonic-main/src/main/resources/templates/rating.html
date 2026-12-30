@@ -1,6 +1,7 @@
 
 <!--/*
-Creates HTML for displaying the rating stars.
+Creates HTML for displaying the rating stars. Unless they are read only, the page showing them needs an
+action setRating, which finds the album and the rating in the data-id and data-rating of the link.
 PARAMETERS
   id: Album ID. May be null if readonly.
   readonly: Whether rating can be changed.
@@ -9,22 +10,22 @@ PARAMETERS
 <th:block th:fragment="rating(id, readOnly, rating)">
     <th:block th:each="i: ${#numbers.sequence(1, 5)}">
 
-        <th:block th:if="${rating ge (i * 10)}">
+        <th:block th:if="${rating gt (i * 10) - 3}">
             <th:block th:replace="~{::star(${themes?.get('ratingOnImage') ?: 'icons/default_light/ratingOn.svg'}, ${i})}" />
         </th:block>
         <th:block th:if="${rating ge (i*10) - 7 and rating le (i*10) - 3}">
             <th:block th:replace="~{::star(${themes?.get('ratingHalfImage') ?: 'icons/default_light/ratingHalf.svg'}, ${i})}" />
         </th:block>
-        <th:block th:if="${rating le (i * 10) -3}">
+        <th:block th:if="${rating lt (i * 10) - 7}">
               <th:block th:replace="~{::star(${themes?.get('ratingOffImage') ?: 'icons/default_light/ratingOff.svg'}, ${i})}" />
         </th:block>
 
-        <th:block remove="all">
+        <th:block th:remove="all">
             <th:block th:fragment="star(url ,i)">
                 <img th:if="${readOnly == true}" th:src="${url}"
                       style="margin-right:-3px;height:18px;" alt=""
                       th:title="|#{rating.rating} ${(rating ?: 0)/10}|">
-                <a th:unless="${readOnly == true}" th:href="@{/setRating(id=${id}, action='rating', rating=${i})}">
+                <a th:unless="${readOnly == true}" href="#" data-on-click="setRating" th:data-id="${id}" th:data-rating="${i}">
                     <img th:src="${url}" style="margin-right:-3px;height:18px" alt="" th:title="|#{rating.rating} ${i}|">
                 </a>
             </th:block>
@@ -34,7 +35,7 @@ PARAMETERS
     </th:block>
 
     <th:block th:if="${readOnly != true}">
-            &nbsp;| <a th:href="@{/setRating(id=${id},action=rating,rating=0)}">
+            &nbsp;| <a href="#" data-on-click="setRating" th:data-id="${id}" data-rating="0">
         <img th:src="${themes?.get('clearRatingImage') ?: 'icons/default_light/remove.svg'}" alt="" th:title="#{rating.clearrating}" style="margin-right:5px;height:18px">
     </a>
     </th:block>

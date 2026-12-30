@@ -209,7 +209,7 @@
             <th class="fit center" th:text="#{top.status}"></th>
             <th class="truncate left" th:text="#{sharesettings.description}"></th>
         </tr>
-        <tr th:each="episode: ${command.episodes}">
+        <tr th:each="episode: ${command.episodes}" th:data-song-id="${episode.mediaFile?.id}">
             <input type="hidden" th:field="${command.episodes[__${episodeStat.index}__].id}" form="form-selected"/>
             <input type="hidden" th:field="${command.episodes[__${episodeStat.index}__].status}" form="form-selected"/>
 

@@ -91,7 +91,7 @@
         </tr>
         <th:block th:each="match,loopStatus:${command.songs}">
 
-            <tr class="songRow" th:style="${loopStatus.count > 10 ? 'display:none' : ''}" th:data-media-ids="${command.user.streamRole and !command.partyModeEnabled ? match.id : null}">
+            <tr class="songRow" th:data-song-id="${match.id}" th:style="${loopStatus.count > 10 ? 'display:none' : ''}" th:data-media-ids="${command.user.streamRole and !command.partyModeEnabled ? match.id : null}">
                     <th:block th:replace="~{playButtons :: buttons(id=${match.id},
                             playEnabled=${command.user.streamRole and !command.partyModeEnabled},
                             addEnabled=${command.user.downloadRole and !command.partyModeEnabled},

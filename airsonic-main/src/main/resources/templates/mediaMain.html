@@ -371,7 +371,7 @@
             function getRatings() {
                 var urlBase = /*[[@{/ratingJsp}]]*/ 'ratingJsp';
                 if (mediaDir.averageRating && mediaDir.averageRating > 0) {
-                    $.get(urlBase + '?readOnly=true&rating=' + mediaDir.averageRating, data => {
+                    $.get(urlBase + '?readOnly=true&rating=' + Math.round(mediaDir.averageRating), data => {
                         $('#avgRating').html(data);
                         $('#avgRating').prepend(Icons.svg('users', {'class': 'icon-sm'})).show();
                     });
@@ -382,6 +382,14 @@
                 $.get(urlBase + '?readOnly=false&id=' + mediaDir.id + '&rating=' + mediaDir.userRating, data => {
                     $('#userRating').html(data);
                 });
+            }
+
+            function ratingsCallback(ratings) {
+                if (mediaDir && mediaDir.id === ratings.id) {
+                    mediaDir.userRating = ratings.userRating;
+                    mediaDir.averageRating = ratings.averageRating;
+                    getRatings();
+                }
             }
 
             function updatePlayCountData() {
@@ -912,6 +920,9 @@
                     },
                     "/user/queue/settings/viewAsList": function(msg) {
                         viewChangedCallback(JSON.parse(msg.body));
+                    },
+                    "/user/queue/rate/mediafile/rating": function(msg) {
+                        ratingsCallback(JSON.parse(msg.body));
                     }
                 }
                 let showArtistInfo = /*[[${model.showArtistInfo}]]*/ true;
@@ -1234,6 +1245,9 @@
                 viewAsList: () => setViewAsList(true),
                 viewAsGrid: () => setViewAsList(false),
                 toggleDirectoryStar: () => toggleMediaDirStar(!mediaDir.starred),
+                setRating(link) {
+                    StompClient.send("/app/rate/mediafile/rating", JSON.stringify({id: Number(link.dataset.id), rating: Number(link.dataset.rating)}));
+                },
                 playAll: playAll,
                 playRandom: playRandom,
                 addAll: addAll,
@@ -1336,7 +1350,7 @@
 
 <div class="tableSpacer"></div>
 
-<table id="filesTable" data-drag-media class="music indent hover nowrap stripe compact" th:classappend="${model.visibility.headerVisible != true?'hide-table-header':''}" style="width: 100%;">
+<table id="filesTable" data-drag-media data-song-rows="id" class="music indent hover nowrap stripe compact" th:classappend="${model.visibility.headerVisible != true?'hide-table-header':''}" style="width: 100%;">
 </table>
 
 <label for="moreActions" class="visually-hidden" th:text="#{main.more.selection}">More actions</label>
@@ -1387,7 +1401,7 @@
     <tr><td style="height: 100%"></td></tr>
 </table>
 
-<table id="artistTopSongsTable" data-drag-media class="music indent hover nowrap stripe compact hide-table-header" style="width: 100%;">
+<table id="artistTopSongsTable" data-drag-media data-song-rows="id" class="music indent hover nowrap stripe compact hide-table-header" style="width: 100%;">
 </table>
 
 <dialog id="mediaMain-select-playlist" class="page-dialog">

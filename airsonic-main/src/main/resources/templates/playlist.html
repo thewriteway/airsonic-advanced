@@ -687,7 +687,7 @@
 
 <div style="height:0.7em;clear:both"></div>
 
-<table class="music indent hover nowrap stripe compact" th:classappend="${model.visibility.headerVisible != true?'hide-table-header':''}" id="playlistMusic" style="cursor: pointer; width: 100%;">
+<table class="music indent hover nowrap stripe compact" th:classappend="${model.visibility.headerVisible != true?'hide-table-header':''}" id="playlistMusic" data-song-rows="id" style="cursor: pointer; width: 100%;">
 </table>
 
 <div th:if="${model.songsEditAllowed}" id="moreactions" style="white-space:nowrap;">

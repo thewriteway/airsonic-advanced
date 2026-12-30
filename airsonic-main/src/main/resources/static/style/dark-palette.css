@@ -25,6 +25,17 @@ img[src*="icons/default_light/"]:not([src$=".png"]):not([src$=".gif"]) {
     filter: invert(1) brightness(1.37);
 }
 
+/* Colored icons: inverting would change their hue, so they have dark versions instead. */
+img[src*="icons/default_light/ratingOn.svg"]:not([src$=".png"]):not([src$=".gif"]) {
+    content: url("../icons/default_dark/ratingOn.svg");
+    filter: none;
+}
+
+img[src*="icons/default_light/ratingHalf.svg"]:not([src$=".png"]):not([src$=".gif"]) {
+    content: url("../icons/default_dark/ratingHalf.svg");
+    filter: none;
+}
+
 /* The wordmark of the default logo is dark. */
 img[src*="icons/default_light/logo.png"] {
     content: url("../icons/default_dark/logo_light.png");

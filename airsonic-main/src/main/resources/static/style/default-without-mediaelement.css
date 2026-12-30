@@ -37,6 +37,9 @@
     --row-hover: #D9D9D9;
     --row-playing: #98aacd;
     --row-playing-hover: #879bc5;
+    --row-playing-fg: var(--fg);
+    /* Tint of the buttons of a row, on top of the row's own color. */
+    --row-buttons: color-mix(in srgb, var(--fg) 5%, transparent);
 
     /* Push buttons. */
     --button-bg: white;
@@ -170,8 +173,26 @@ table.dataTable.hover tbody tr:hover, table.dataTable.display tbody tr:hover {
     background-color: var(--row-hover);
 }
 
+table.music tbody tr.currently-playing,
 table.music.dataTable tbody tr.currently-playing {
     background-color: var(--row-playing);
+    /* some themes have an image on every row, which would hide the color */
+    background-image: none;
+}
+
+table.music tr.currently-playing:not(.selected) .detail,
+table.music tr.currently-playing:not(.selected) a {
+    color: var(--row-playing-fg);
+}
+
+table.music tr.currently-playing .songTitle {
+    font-weight: bold;
+}
+
+/* The gray icons of the light themes are too faint on the color of the playing row. */
+.currently-playing img[src*="icons/default_light/"]:not([src*="/rating"]),
+.currently-playing img[src*="icons/default_light/ratingOff"] {
+    filter: brightness(0.45);
 }
 
 table.music.dataTable tbody tr.currently-playing:hover {
@@ -400,6 +421,24 @@ th.rightalign, td.rightalign {
 
 th.centeralign, td.centeralign {
     text-align: center;
+}
+
+/*
+ * The buttons of a row (star, play, add, checkbox, ...) are set apart from its details, which can
+ * only be dragged: a light tint on top of the row's own color, and a line where the two meet. It goes
+ * by neighbors, as columns can be hidden and reordered.
+ */
+table.music .not-draggable {
+    background-color: var(--row-buttons);
+}
+
+table.music .not-draggable + :not(.not-draggable),
+table.music :not(.not-draggable) + .not-draggable {
+    border-left: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+}
+
+table.music .not-draggable + :not(.not-draggable) {
+    padding-left: 10px !important;
 }
 
 a {

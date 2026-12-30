@@ -12,6 +12,11 @@
     --bg2: #FFFFFF;
 }
 
+/* Lets the color of the row through the opaque background of the images. */
+table.music img[src*="icons/sonic_white/"] {
+    mix-blend-mode: multiply;
+}
+
 /* Background colour for selected header, log etc. */
 .headerSelected {
     background-color: #FFFFFF;

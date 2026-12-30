@@ -96,12 +96,13 @@ public class PlayQueue {
     }
 
     /**
-     * Returns all music files in the playlist.
+     * Returns all music files in the playlist, as they are now: a copy, so that callers can go through it while
+     * other threads change the playlist.
      *
      * @return All music files in the playlist.
      */
-    public List<MediaFile> getFiles() {
-        return files;
+    public synchronized List<MediaFile> getFiles() {
+        return new ArrayList<>(files);
     }
 
     /**

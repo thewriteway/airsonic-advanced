@@ -1105,6 +1105,9 @@
                         previous.classList.remove("currently-playing");
                         previous.removeAttribute("aria-current");
                     }
+                    // the song tables of the pages show it too; internet radio sources are not songs
+                    var song = this.internetRadioEnabled ? null : this.songs[this.currentSongIndex];
+                    NowPlaying.set(song ? song.id : null);
                     var row = this.rowAt(this.currentSongIndex);
                     if (row) {
                         row.classList.add("currently-playing");

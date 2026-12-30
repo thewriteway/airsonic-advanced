@@ -82,7 +82,7 @@
     <table class="music indent">
         <th:block th:each="song:${model.songs}">
 
-            <tr th:data-media-ids="${model.user.streamRole and !model.partyModeEnabled ? song.id : null}">
+            <tr th:data-song-id="${song.id}" th:data-media-ids="${model.user.streamRole and !model.partyModeEnabled ? song.id : null}">
                 <th:block th:replace="~{playButtons::buttons(
                     id=${song.id},
                     playEnabled=${model.user.streamRole and !model.partyModeEnabled},

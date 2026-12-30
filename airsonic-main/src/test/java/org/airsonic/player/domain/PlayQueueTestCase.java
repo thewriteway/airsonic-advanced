@@ -29,6 +29,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -246,6 +248,26 @@ public class PlayQueueTestCase {
         // out-of-range positions append instead of throwing
         playQueue.addFilesAt(Arrays.<MediaFile>asList(new TestMediaFile("A")), 99);
         assertPlaylistEquals(playQueue, 4, "A", "B", "D", "E", "C", "F", "A");
+    }
+
+    /**
+     * The files are read (e.g. to broadcast the queue) while other requests change the queue, so what has been
+     * returned must not change afterwards.
+     */
+    @Test
+    public void testGetFilesIsNotAffectedByLaterChanges() {
+        PlayQueue playQueue = createPlaylist(0, "A", "B", "C");
+        List<MediaFile> files = playQueue.getFiles();
+        Iterator<MediaFile> iterator = files.iterator();
+        assertEquals("A", iterator.next().getName());
+
+        playQueue.addFiles(true, new TestMediaFile("D"));
+        playQueue.removeFileAt(0);
+
+        assertEquals("B", iterator.next().getName());
+        assertEquals("C", iterator.next().getName());
+        assertThat(files).extracting(MediaFile::getName).containsExactly("A", "B", "C");
+        assertPlaylistEquals(playQueue, 0, "B", "C", "D");
     }
 
     @Test
