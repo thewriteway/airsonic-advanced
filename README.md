@@ -10,6 +10,16 @@ Airsonic-Neo
 ![Forks](https://shieldcn.dev/github/forks/thewriteway/airsonic-advanced)
 ![Commits](https://shieldcn.dev/github/commits/thewriteway/airsonic-advanced)
 [![CodeQL](https://github.com/thewriteway/airsonic-advanced/actions/workflows/codeql.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/codeql.yml)
+[![Edge build](https://github.com/thewriteway/airsonic-advanced/actions/workflows/edge.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/edge.yml)
+[![Trivy scan](https://github.com/thewriteway/airsonic-advanced/actions/workflows/trivy_scan.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/trivy_scan.yml)
+[![Snyk Security](https://github.com/thewriteway/airsonic-advanced/actions/workflows/snyk-security.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/snyk-security.yml)
+[![Quality gate](https://shieldcn.dev/sonar/quality-gate/thewriteway_airsonic-advanced.svg)](https://sonarcloud.io/dashboard?id=thewriteway_airsonic-advanced)
+[![License](https://shieldcn.dev/github/license/thewriteway/airsonic-advanced.svg)](LICENSE.txt)
+[![Last commit](https://shieldcn.dev/github/last-commit/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/commits/main)
+[![Contributors](https://shieldcn.dev/github/contributors/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/graphs/contributors)
+![Java](https://shieldcn.dev/badge/Java-25%2B-ED8B00.svg?logo=openjdk)
+![Spring Boot](https://shieldcn.dev/badge/Spring%20Boot-4.2-6DB33F.svg?logo=springboot)
+[![Docker](https://shieldcn.dev/badge/Docker-amd64%20%7C%20arm64-2496ED.svg?logo=docker)](https://github.com/thewriteway/airsonic-advanced/pkgs/container/airsonic-advanced)
 
 Airsonic is a free, web-based media streamer providing ubiquitous access to your music. Use it to share your music with friends, or to listen to your own music while at work. You can stream to multiple players simultaneously, for instance to one player in your kitchen and another in your living room.
 
@@ -22,7 +32,7 @@ Highlights of this fork
 
 Compared with [kagemomiji/airsonic-advanced](https://github.com/kagemomiji/airsonic-advanced), this fork adds:
 
-- **A modern platform.** It runs on Spring Boot 4.1 and Java 25 or later, and is tested on JDK 25. Jackson 3 handles JSON and jUPnP replaces the unmaintained Cling for DLNA/UPnP. Caffeine replaces Ehcache for caching, and outbound requests share one pooled HTTP client. Libraries are kept current, including Lucene, CXF, Liquibase and Logback. Docker images run on Java 25 and are built for both x86-64 and ARM64.
+- **A modern platform.** It runs on Spring Boot 4.2 and Java 25 or later, and is tested on JDK 25. Jackson 3 handles JSON and jUPnP replaces the unmaintained Cling for DLNA/UPnP. Caffeine replaces Ehcache for caching, and outbound requests share one pooled HTTP client. Libraries are kept current, including Lucene, CXF, Liquibase and Logback. Docker images run on Java 25 and are built for both x86-64 and ARM64.
 - **Security hardening.**
   - Protection against SSRF, log injection, XSS, path traversal and mass assignment.
   - A Content-Security-Policy with per-request script nonces.
