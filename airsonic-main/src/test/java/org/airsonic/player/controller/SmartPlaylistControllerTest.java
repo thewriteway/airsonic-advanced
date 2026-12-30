@@ -18,6 +18,7 @@
  */
 package org.airsonic.player.controller;
 
+import org.airsonic.player.domain.Genre;
 import org.airsonic.player.domain.MusicFolder;
 import org.airsonic.player.domain.Playlist;
 import org.airsonic.player.domain.SmartPlaylistRule;
@@ -101,12 +102,15 @@ class SmartPlaylistControllerTest {
         SmartPlaylistRule rule = SmartPlaylistRule.builder(50).years(1990, 1999).musicFolderId(4).build();
         when(smartPlaylistService.getRule(playlist)).thenReturn(Optional.of(rule));
         when(mediaFolderService.getMusicFoldersForUser("owner")).thenReturn(List.of(folder));
+        List<Genre> genres = List.of(new Genre("Rock", 5, 1));
+        when(mediaFileService.getTopGenres()).thenReturn(genres);
 
         Map<String, Object> model = editPage();
 
         assertEquals(Map.of("size", "50", "year", "1990 1999", "musicFolderId", "4"), model.get("values"));
         assertEquals(Map.of("year", "1990 \u2013 1999", "musicFolderId", "?"), model.get("labels"));
         assertEquals(List.of(folder), model.get("musicFolders"));
+        assertEquals(genres, model.get("genres"));
     }
 
     @Test

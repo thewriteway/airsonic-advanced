@@ -192,11 +192,7 @@
         </a>
         <a class="shell-nav-item" th:href="@{/playlists}" target="main">
             <img th:src="${themes?.get('playlistImage') ?: 'icons/default_light/playlist.svg'}" alt="">
-            <span class="topHeader" th:utext="#{left.playlists}">Playlists</span>
-        </a>
-        <a class="shell-nav-item" th:href="@{/mixes}" target="main">
-            <img th:src="${themes?.get('shuffleImage') ?: 'icons/default_light/shuffle.svg'}" alt="">
-            <span class="topHeader" th:utext="#{top.mixes}"></span>
+            <span class="topHeader" th:text="#{left.playlists} + ' &amp; ' + #{mixes.title}">Playlists</span>
         </a>
         <a class="shell-nav-item" th:href="@{/podcastChannels}" target="main">
             <img th:src="${themes?.get('podcastLargeImage') ?: 'icons/default_light/podcast.svg'}" alt="">

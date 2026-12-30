@@ -74,10 +74,7 @@
 </head>
 <body class="mainframe bgcolor1" data-page="mixes">
 
-<h1>
-    <img th:src="${themes?.get('shuffleImage') ?: 'icons/default_light/shuffle.svg'}" alt=""/>
-    <span style="vertical-align: middle" th:text="#{mixes.title}"></span>
-</h1>
+<th:block th:replace="~{playlistTabs :: tabs('mixes')}" />
 
 <th:block th:if="${model.user.streamRole}">
     <h2>

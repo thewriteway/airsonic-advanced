@@ -12,6 +12,10 @@
             border-width: thin;
             padding: 0.25em 1em 0.25em 1em;
         }
+        /* shown once the script has set up the table and its columns */
+        #filesTable:not(.dataTable) thead, #artistTopSongsTable:not(.dataTable) thead {
+            display: none;
+        }
         .headerNotSelected, .starSong, .playSong, .addSongNext, .addSongLast {
             cursor: pointer;
         }
@@ -523,11 +527,10 @@
                           className: "fit not-draggable songIndex centeralign",
                           defaultContent: "<input type='checkbox'>"
                         },
-                        { data: "trackNumber", className: "detail fit", visible: /*[[${model.visibility.trackNumberVisible}]]*/ true, title: /*[[#{personalsettings.tracknumber}]]*/ "track" },
-                        { data: "discNumber", className: "detail fit", visible: /*[[${model.visibility.discNumberVisible}]]*/ true, title: /*[[#{personalsettings.discnumber}]]*/ "disc" },
+                        { data: "trackNumber", className: "detail fit", visible: /*[[${model.visibility.trackNumberVisible}]]*/ true },
+                        { data: "discNumber", className: "detail fit", visible: /*[[${model.visibility.discNumberVisible}]]*/ true },
                         { data: "title",
                           className: "detail songTitle truncate",
-                          title: /*[[#{edittags.songtitle}]]*/ "title",
                           render: function(title, type, row) {
                               if (type == "display" && title != null) {
                                   return $("<span>", {title: title, alt: title, text: title})[0].outerHTML;
@@ -538,7 +541,6 @@
                         { data: "album",
                           className: "detail truncate",
                           visible: /*[[${model.visibility.albumVisible}]]*/ true,
-                          title: /*[[#{personalsettings.album}]]*/ "album",
                           render: function(album, type, row) {
                               if (type == "display" && album != null) {
                                   return $("<span>", {title: album, alt: album, text: album})[0].outerHTML;
@@ -549,7 +551,6 @@
                         { data: "artist",
                           className: "detail truncate",
                           visible: /*[[${model.visibility.artistVisible}]]*/ false,
-                          title: /*[[#{personalsettings.artist}]]*/ "artist",
                           render: function(artist, type) {
                               if (type == "display" && artist != null) {
                                   return $("<span>", {title: artist, alt: artist, text: artist})[0].outerHTML;
@@ -560,7 +561,6 @@
                         { data: "albumArtist",
                           className: "detail truncate",
                           visible: /*[[${model.visibility.albumArtistVisible}]]*/ false,
-                          title: /*[[#{personalsettings.albumartist}]]*/ "AlbumArtist",
                           render: function(artist, type) {
                               if (type == "display" && artist != null) {
                                   return $("<span>", {title: artist, alt: artist, text: artist})[0].outerHTML;
@@ -571,7 +571,6 @@
                         { data: "genre",
                           className: "detail truncate",
                           visible: /*[[${model.visibility.genreVisible}]]*/ true,
-                          title: /*[[#{personalsettings.genre}]]*/ "genre",
                           render: function(genre, type) {
                               if (type == "display" && genre != null) {
                                   return $("<span>", {title: genre, alt: genre, text: genre})[0].outerHTML;
@@ -579,13 +578,12 @@
                               return genre;
                           }
                         },
-                        { data: "year", className: "detail fit rightalign", visible: /*[[${model.visibility.yearVisible}]]*/ true, title: /*[[#{personalsettings.year}]]*/ "year" },
-                        { data: "format", className: "detail fit rightalign", visible: /*[[${model.visibility.formatVisible}]]*/ true, title: /*[[#{personalsettings.format}]]*/ "format" },
-                        { data: "fileSize", className: "detail fit rightalign", visible: /*[[${model.visibility.fileSizeVisible}]]*/ true, title: /*[[#{personalsettings.filesize}]]*/ "size" },
+                        { data: "year", className: "detail fit rightalign", visible: /*[[${model.visibility.yearVisible}]]*/ true },
+                        { data: "format", className: "detail fit rightalign", visible: /*[[${model.visibility.formatVisible}]]*/ true },
+                        { data: "fileSize", className: "detail fit rightalign", visible: /*[[${model.visibility.fileSizeVisible}]]*/ true },
                         { data: "duration",
                           className: "detail fit rightalign",
                           visible: /*[[${model.visibility.durationVisible}]]*/ false,
-                          title: /*[[#{personalsettings.duration}]]*/ "duration",
                           render: function(data, type, row) {
                               if (type == "display" && data != null) {
                                   return formatDuration(Math.round(data));
@@ -593,12 +591,11 @@
                               return data;
                           }
                         },
-                        { data: "bitRate", className: "detail fit rightalign", visible: /*[[${model.visibility.bitRateVisible}]]*/ true, title: /*[[#{personalsettings.bitrate}]]*/ "bitrate" },
-                    { data: "playCount", className: "detail fit rightalign", visible: /*[[${model.visibility.playCountVisible}]]*/ true, title: /*[[#{personalsettings.playcount}]]*/ "playcount" },
+                        { data: "bitRate", className: "detail fit rightalign", visible: /*[[${model.visibility.bitRateVisible}]]*/ true },
+                    { data: "playCount", className: "detail fit rightalign", visible: /*[[${model.visibility.playCountVisible}]]*/ true },
                         { data: "lastPlayed",
                           className: "detail fit rightalign",
                           visible: /*[[${model.visibility.lastPlayedVisible}]]*/ false,
-                          title: /*[[#{personalsettings.lastplayed}]]*/ "lastplayed",
                           render: function(data, type, row) {
                               if (data != null) {
                                   if (type == "display") {
@@ -612,7 +609,6 @@
                         { data: "lastScanned",
                           className: "detail fit rightalign",
                           visible: /*[[${model.visibility.lastScannedVisible}]]*/ true,
-                          title: /*[[#{personalsettings.lastscanned}]]*/ "lastscanned",
                           render: function(data, type, row) {
                               if (data != null) {
                                   if (type == "display") {
@@ -626,7 +622,6 @@
                         { data: "created",
                           className: "detail fit rightalign",
                           visible: /*[[${model.visibility.createdVisible}]]*/ false,
-                          title: /*[[#{personalsettings.created}]]*/ "created",
                           render: function(data, type, row) {
                               if (data != null) {
                                   if (type == "display") {
@@ -640,7 +635,6 @@
                         { data: "changed",
                           className: "detail fit rightalign",
                           visible: /*[[${model.visibility.changedVisible}]]*/ false,
-                          title: /*[[#{personalsettings.changed}]]*/ "changed",
                           render: function(data, type, row) {
                               if (data != null) {
                                   if (type == "display") {
@@ -654,7 +648,6 @@
                         { data: "entryType",
                           className: "detail fit rightalign truncate",
                           visible: /*[[${model.visibility.entryTypeVisible}]]*/ true,
-                          title: /*[[#{personalsettings.entrytype}]]*/ "entrytype",
                           render: function(entryType, type, row) {
                               if (type == "display" && entryType != null) {
                                   var media = entryType.toLowerCase();
@@ -1351,6 +1344,35 @@
 <div class="tableSpacer"></div>
 
 <table id="filesTable" data-drag-media data-song-rows="id" class="music indent hover nowrap stripe compact" th:classappend="${model.visibility.headerVisible != true?'hide-table-header':''}" style="width: 100%;">
+    <!--/* one cell per column of the script, in the same order */-->
+    <thead>
+        <tr>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th th:text="#{personalsettings.tracknumber}">track</th>
+            <th th:text="#{personalsettings.discnumber}">disc</th>
+            <th th:text="#{edittags.songtitle}">title</th>
+            <th th:text="#{personalsettings.album}">album</th>
+            <th th:text="#{personalsettings.artist}">artist</th>
+            <th th:text="#{personalsettings.albumartist}">AlbumArtist</th>
+            <th th:text="#{personalsettings.genre}">genre</th>
+            <th th:text="#{personalsettings.year}">year</th>
+            <th th:text="#{personalsettings.format}">format</th>
+            <th th:text="#{personalsettings.filesize}">size</th>
+            <th th:text="#{personalsettings.duration}">duration</th>
+            <th th:text="#{personalsettings.bitrate}">bitrate</th>
+            <th th:text="#{personalsettings.playcount}">playcount</th>
+            <th th:text="#{personalsettings.lastplayed}">lastplayed</th>
+            <th th:text="#{personalsettings.lastscanned}">lastscanned</th>
+            <th th:text="#{personalsettings.created}">created</th>
+            <th th:text="#{personalsettings.changed}">changed</th>
+            <th th:text="#{personalsettings.entrytype}">entrytype</th>
+        </tr>
+    </thead>
 </table>
 
 <label for="moreActions" class="visually-hidden" th:text="#{main.more.selection}">More actions</label>
@@ -1402,6 +1424,20 @@
 </table>
 
 <table id="artistTopSongsTable" data-drag-media data-song-rows="id" class="music indent hover nowrap stripe compact hide-table-header" style="width: 100%;">
+    <!--/* one cell per column of the script, in the same order */-->
+    <thead>
+        <tr>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th th:text="#{edittags.songtitle}">title</th>
+            <th th:text="#{personalsettings.album}">album</th>
+            <th th:text="#{personalsettings.artist}">artist</th>
+            <th th:text="#{personalsettings.duration}">duration</th>
+        </tr>
+    </thead>
 </table>
 
 <dialog id="mediaMain-select-playlist" class="page-dialog">

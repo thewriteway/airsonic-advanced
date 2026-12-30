@@ -87,7 +87,7 @@ public class SmartPlaylistController {
         map.put("playlist", playlist);
         map.put("values", SmartPlaylistForm.valuesOf(rule));
         map.put("labels", labels);
-        map.put("genres", mediaFileService.getGenres(false));
+        map.put("genres", mediaFileService.getTopGenres());
         map.put("currentYear", LocalDate.now(ZoneId.systemDefault()).getYear());
         // the songs are picked from the folders of the owner, also if an administrator changes the rule
         map.put("musicFolders", mediaFolderService.getMusicFoldersForUser(playlist.getUsername()));

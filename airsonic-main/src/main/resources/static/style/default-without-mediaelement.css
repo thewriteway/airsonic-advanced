@@ -566,7 +566,7 @@ img {
     vertical-align: middle;
 }
 
-/* The tabs of the settings pages: one labelled row for the user, one for the server. */
+/* The tabs of the settings pages (one labelled row for the user, one for the server) and of the playlists and mixes pages. */
 .settings-tabs {
     margin: 0.75em 0 1em 0;
     padding-bottom: 0.4em;

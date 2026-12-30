@@ -1,0 +1,17 @@
+<!--/* The heading and tabs of the playlists and mixes pages, which share one item in the top menu. cat is the page shown. */-->
+<th:block th:fragment="tabs(cat)">
+    <h1>
+        <img th:src="${themes?.get('playlistImage') ?: 'icons/default_light/playlist.svg'}" alt="">
+        <span id="playlistTabs" style="vertical-align: middle" th:text="#{left.playlists} + ' &amp; ' + #{mixes.title}"></span>
+    </h1>
+    <div class="settings-tabs">
+        <nav class="settings-tabs-row" aria-labelledby="playlistTabs">
+            <div class="settings-tabs-links">
+                <a th:href="@{/playlists}" th:class="${cat eq 'playlists'} ? 'headerSelected' : 'header'"
+                   th:attr="aria-current=${cat eq 'playlists' ? 'page' : null}" th:text="#{left.playlists}"></a>
+                <a th:href="@{/mixes}" th:class="${cat eq 'mixes'} ? 'headerSelected' : 'header'"
+                   th:attr="aria-current=${cat eq 'mixes' ? 'page' : null}" th:text="#{mixes.title}"></a>
+            </div>
+        </nav>
+    </div>
+</th:block>

@@ -392,10 +392,7 @@
 </head>
 <body class="mainframe bgcolor1" data-page="playlists">
 
-<h1 style="padding-bottom: 1em">
-    <img th:src="${themes?.get('playlistImage') ?: 'icons/default_light/playlist.svg'}" alt="">
-    <span style="vertical-align: middle" th:text="#{left.playlists}"></span>
-</h1>
+<th:block th:replace="~{playlistTabs :: tabs('playlists')}" />
 
 <div style="float:right;padding-right:1em">
     <img id="viewAsList" th:src="${themes?.get('viewAsListImage') ?: 'icons/default_light/view_as_list.svg'}" alt="" class="headerSelected" style="margin-right:8px;cursor:pointer" data-on-click="viewAsList"/>

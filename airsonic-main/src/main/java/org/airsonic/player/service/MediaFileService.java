@@ -60,6 +60,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Direction;
@@ -102,6 +103,9 @@ import java.util.stream.Stream;
 public class MediaFileService {
 
     private static final Logger LOG = LoggerFactory.getLogger(MediaFileService.class);
+
+    /** The number of genres offered in lists to choose from. */
+    static final int MAX_GENRE_CHOICES = 100;
 
     @Autowired
     private SecurityService securityService;
@@ -584,6 +588,16 @@ public class MediaFileService {
     public List<Genre> getGenres(boolean sortByAlbum) {
         Sort sort = sortByAlbum ? Sort.by("albumCount") : Sort.by("songCount");
         return genreRepository.findAll(sort.and(Sort.by(Direction.ASC, "name")));
+    }
+
+    /**
+     * Returns the genres with the most songs, for lists to choose from. A big library can have thousands of
+     * genres, and a page that offers all of them is slow to load.
+     *
+     * @return At most {@link #MAX_GENRE_CHOICES} genres, those with the most songs first.
+     */
+    public List<Genre> getTopGenres() {
+        return genreRepository.findAllByOrderBySongCountDescNameAsc(Limit.of(MAX_GENRE_CHOICES));
     }
 
     /**

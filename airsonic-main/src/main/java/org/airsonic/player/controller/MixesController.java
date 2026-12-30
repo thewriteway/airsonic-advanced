@@ -73,7 +73,7 @@ public class MixesController {
         ModelAndView result = new ModelAndView();
         result.addObject("model", map);
         map.put("user", user);
-        map.put("genres", mediaFileService.getGenres(false));
+        map.put("genres", mediaFileService.getTopGenres());
         map.put("currentYear", LocalDate.now(ZoneId.systemDefault()).getYear());
         map.put("musicFolders", musicFolders);
         map.put("clientSidePlaylist", player.isExternalWithPlaylist() || player.isWeb());
