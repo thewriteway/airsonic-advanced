@@ -43,6 +43,14 @@
         return pages.has(name);
     }
 
+    /** Whether two URLs are the same page, which can be reached with and without the .view suffix. */
+    function samePage(url, other) {
+        var path = function (value) {
+            return resolve(value).pathname.replace(/\.view$/, "");
+        };
+        return Boolean(other) && path(url) === path(other);
+    }
+
     function isLoginPage(url) {
         return resolve(url).pathname === resolve(config.base + "login").pathname;
     }
@@ -134,6 +142,7 @@
      * and right before navigating away.
      */
     var SCROLL_SAVE_DELAY = 200;
+    var RELOAD_SCROLL_KEY = "shell.reloadScroll";
 
     Region.prototype.scheduleScrollSave = function () {
         clearTimeout(this.scrollSave);
@@ -215,7 +224,8 @@
     /**
      * @param url the URL to load
      * @param options method and body for form submissions, history: "push" (default for the
-     *        history region), "replace" or "none", scroll: position to restore (back/forward)
+     *        history region), "replace" or "none", scroll: position to restore (back/forward),
+     *        keepScroll: position to restore if a form submission leads back to the same page
      */
     Region.prototype.load = function (url, options) {
         options = options || {};
@@ -257,6 +267,9 @@
                     openInHiddenFrame(url);
                 }
                 return null;
+            }
+            if (typeof options.keepScroll === "number" && response.redirected && samePage(response.url, this.url)) {
+                options.scroll = options.keepScroll;
             }
             return response.text().then((html) => {
                 if (sequence === this.sequence) {
@@ -500,6 +513,8 @@
             var enctype = (submitter && submitter.getAttribute("formenctype")) || form.enctype;
             submission.region.load(submission.url.href, {
                 method: "POST",
+                // a form shown again with errors is not a redirect, and starts at the top
+                keepScroll: submitter && submitter.hasAttribute("data-keep-scroll") ? submission.region.element.scrollTop : undefined,
                 body: enctype === "multipart/form-data" ? data : new URLSearchParams(data)
             });
         }
@@ -529,6 +544,19 @@
         link.remove();
     }
 
+    /** Reloads the application with a page in the main region, keeping its scroll position. */
+    function reloadApplication(page) {
+        sessionStorage.setItem(RELOAD_SCROLL_KEY, JSON.stringify({page: page, scroll: regions.get("main").element.scrollTop}));
+        window.location.assign("index.view?main=" + encodeURIComponent(page));
+    }
+
+    /** The scroll position left by reloadApplication, once and only for the page it reloaded. */
+    function takeReloadScroll(src) {
+        var saved = JSON.parse(sessionStorage.getItem(RELOAD_SCROLL_KEY) || "null");
+        sessionStorage.removeItem(RELOAD_SCROLL_KEY);
+        return saved && samePage(src, saved.page) ? saved.scroll : undefined;
+    }
+
     function init() {
         hiddenFrame = document.getElementById("shell-hidden");
         exposeLinkColor();
@@ -554,7 +582,7 @@
         regions.forEach(function (region) {
             var src = region.element.dataset.shellSrc;
             if (src) {
-                region.load(src, {history: "replace"});
+                region.load(src, {history: "replace", scroll: region.history ? takeReloadScroll(src) : undefined});
             }
         });
     }
@@ -564,7 +592,8 @@
         isPage: isPage,
         navigate: function (url) {
             return regions.get("main").navigate(url);
-        }
+        },
+        reloadApplication: reloadApplication
     };
 
     if (document.readyState === "loading") {

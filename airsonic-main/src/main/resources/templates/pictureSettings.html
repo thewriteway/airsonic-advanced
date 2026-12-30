@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.toLanguageTag()}"><head>
+    <title th:text="#{settingsheader.title}">Settings</title>
+    <th:block th:replace="~{head :: common_head}" />
+    <th:block th:replace="~{jquery}" />
+    <script type="text/javascript" th:src="@{/script/utils.js}"></script>
+    <script type="text/javascript">
+        Page.define("pictureSettings", function (page) {
+            if (page.root.dataset.reloadApplication === "true") {
+                // the change also shows outside this page: reload the whole application
+                Page.reloadApplication("pictureSettings.view");
+            }
+        });
+    </script>
+</head>
+
+<body class="mainframe bgcolor1 settings-page" data-page="pictureSettings" th:data-reload-application="${settings_reload == true}">
+
+<th:block th:replace="~{settingsHeader::tabs(cat='picture',toast=${settings_toast})}" />
+
+<form method="post" th:action="@{/pictureSettings.view}" th:object="${command}">
+
+    <p style="padding-top:1em">
+        <th:block th:each="avatar:*{avatars}">
+            <span style="white-space:nowrap;">
+                <input type="radio" id="avatar" th:id="|avatar${avatar.id}|" th:field="*{avatarId}" th:value="${avatar.id}"/>
+                <label for="avatar" th:for="|avatar${avatar.id}|">
+                    <img th:src="@{/avatar.view(id=${avatar.id})}" th:alt="${avatar.name}" th:width="${avatar.width}" th:height="${avatar.height}" style="padding-right:2em;padding-bottom:1em"/></label>
+            </span>
+        </th:block>
+    </p>
+    <p>
+        <input type="radio" id="noAvatar" th:field="*{avatarId}" th:value="-1"/>
+        <label for="noAvatar" th:text="#{personalsettings.avatar.none}"></label>
+    </p>
+    <p>
+        <input type="radio" id="customAvatar" th:field="*{avatarId}" th:value="-2"/>
+        <label for="customAvatar"><span th:text="#{personalsettings.avatar.custom}"></span>
+            <th:block th:if="${!#strings.isEmpty(command.customAvatar)}">
+                <img th:src="@{/avatar.view(username=*{user.username}, forceCustom=true)}"
+                     th:alt="*{customAvatar.name}" th:width="*{customAvatar.width}" th:height="*{customAvatar.height}" style="padding-right:2em"/>
+            </th:block>
+        </label>
+    </p>
+
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
+</form>
+
+<form method="post" enctype="multipart/form-data" th:action="@{/avatarUpload}">
+    <table role="presentation">
+        <tr>
+            <td style="padding-right:1em"><label for="file" th:text="#{personalsettings.avatar.changecustom}"></label></td>
+            <td style="padding-right:1em"><input type="file" id="file" name="file" size="40"/></td>
+            <td style="padding-right:1em"><input type="submit" th:value="#{personalsettings.avatar.upload}"/></td>
+        </tr>
+    </table>
+</form>
+
+<p class="detail" style="text-align:right" th:utext="#{personalsettings.avatar.courtesy}">
+</p>
+
+</body></html>

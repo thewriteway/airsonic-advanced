@@ -45,9 +45,9 @@ public class SettingsController {
     @GetMapping
     protected ModelAndView handleRequestInternal(HttpServletRequest request) {
 
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
 
-        // Redirect to music folder settings if admin.
+        // Administrators start with the server settings.
         String view = user.isAdminRole() ? "musicFolderSettings" : "personalSettings";
 
         return new ModelAndView(new RedirectView(view));

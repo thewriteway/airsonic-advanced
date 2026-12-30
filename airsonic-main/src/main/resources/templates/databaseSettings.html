@@ -81,9 +81,46 @@
 </head>
 <body class="mainframe bgcolor1 settings-page" data-page="databaseSettings">
 
-<th:block th:replace="~{settingsHeader::header(cat='database',toast=${settings_toast})}" />
+<th:block th:replace="~{settingsHeader::tabs(cat='database',toast=${settings_toast})}" />
 
 <form th:action="@{/databaseSettings.view}" th:object="${command}" method="post">
+   <th:block th:if="*{backuppable}">
+    <h2 th:text="#{databasesettings.autodbbackup}"></h2>
+    <table>
+      <tr>
+        <td th:text="#{databasesettings.dbbackupschedule}"></td>
+
+        <td>
+          <select th:field="*{dbBackupInterval}" style="width:20em">
+              <option value="-1" th:text="#{podcastsettings.interval.manually}"></option>
+              <option value="1" th:text="#{podcastsettings.interval.hourly}"></option>
+              <option value="24" th:text="#{podcastsettings.interval.daily}"></option>
+              <option value="168" th:text="#{podcastsettings.interval.weekly}"></option>
+              <option value="720" th:text="#{podcastsettings.interval.monthly}"></option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td th:text="#{podcastsettings.keep}"></td>
+
+        <td>
+          <select th:field="*{dbBackupRetentionCount}" style="width:20em">
+              <option value="-1" th:text="#{databasesettings.keep.all}" ></option>
+              <option value="1" th:text="#{databasesettings.keep.one}"></option>
+              <option th:each="count: ${ {2, 3, 4, 5, 10, 20, 30, 50, 100, 500, 1000} }"
+                    th:value="${count}" th:text="#{databasesettings.keep.many(${count})}"></option>
+
+          </select>
+        </td>
+      </tr>
+    </table>
+   </th:block>
+   <th:block th:if="*{!backuppable}">
+    <input type="hidden" th:field="*{dbBackupInterval}"/>
+    <input type="hidden" th:field="*{dbBackupRetentionCount}"/>
+   </th:block>
+
+    <h2 th:text="#{databasesettings.section.connection}"></h2>
     <p th:utext="#{databasesettings.moreinfo}"></p>
 
     <table style="white-space:nowrap" class="indent">
@@ -158,49 +195,10 @@
 
     <p class="warning" th:text="#{databasettings.restartRequired}"></p>
 
-   <th:block th:if="*{backuppable}">
-    <p th:text="#{databasesettings.autodbbackup}"></p>
-    <table>
-      <tr>
-        <td th:text="#{databasesettings.dbbackupschedule}"></td>
-
-        <td>
-          <select th:field="*{dbBackupInterval}" style="width:20em">
-              <option value="-1" th:text="#{podcastsettings.interval.manually}"></option>
-              <option value="1" th:text="#{podcastsettings.interval.hourly}"></option>
-              <option value="24" th:text="#{podcastsettings.interval.daily}"></option>
-              <option value="168" th:text="#{podcastsettings.interval.weekly}"></option>
-              <option value="720" th:text="#{podcastsettings.interval.monthly}"></option>
-          </select>
-        </td>
-      </tr>
-      <tr>
-        <td th:text="#{podcastsettings.keep}"></td>
-
-        <td>
-          <select th:field="*{dbBackupRetentionCount}" style="width:20em">
-              <option value="-1" th:text="#{databasesettings.keep.all}" ></option>
-              <option value="1" th:text="#{databasesettings.keep.one}"></option>
-              <option th:each="count: ${ {2, 3, 4, 5, 10, 20, 30, 50, 100, 500, 1000} }"
-                    th:value="${count}" th:text="#{databasesettings.keep.many(${count})}"></option>
-
-          </select>
-        </td>
-      </tr>
-    </table>
-   </th:block>
-   <th:block th:if="*{!backuppable}">
-    <input type="hidden" th:field="*{dbBackupInterval}"/>
-    <input type="hidden" th:field="*{dbBackupRetentionCount}"/>
-   </th:block>
-
-    <p>
-        <input type="submit" th:value="#{common.save}" style="margin-right:0.3em">
-        <a th:href="@{/nowPlaying.view}"><input type="button" th:value="#{common.cancel}"></a>
-    </p>
-
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
 </form>
 
+<h2 th:text="#{databasesettings.section.move}"></h2>
 <div style="display:table;">
   <div style="display:table-row;">
     <div th:if="${command.backuppable}" style="display:table-cell; padding:0.5em;">
@@ -234,7 +232,6 @@
   </div>
   <div id="progressBars"></div>
 </div>
-
 
 </body>
 </html>

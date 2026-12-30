@@ -194,6 +194,10 @@
             <img th:src="${themes?.get('playlistImage') ?: 'icons/default_light/playlist.svg'}" alt="">
             <span class="topHeader" th:utext="#{left.playlists}">Playlists</span>
         </a>
+        <a class="shell-nav-item" th:href="@{/mixes}" target="main">
+            <img th:src="${themes?.get('shuffleImage') ?: 'icons/default_light/shuffle.svg'}" alt="">
+            <span class="topHeader" th:utext="#{top.mixes}"></span>
+        </a>
         <a class="shell-nav-item" th:href="@{/podcastChannels}" target="main">
             <img th:src="${themes?.get('podcastLargeImage') ?: 'icons/default_light/podcast.svg'}" alt="">
             <span class="topHeader" th:utext="#{top.podcast}">Podcast</span>
@@ -202,17 +206,18 @@
             <img th:src="${themes?.get('bookmarkImage') ?: 'icons/default_light/bookmark.svg'}" alt="">
             <span class="topHeader" th:utext="#{top.bookmarks}">Bookmarks</span>
         </a>
-        <a class="shell-nav-item" th:if="${model.user.settingsRole}" th:href="@{/settings}" target="main">
+        <a class="shell-nav-item" th:if="${model.user.shareRole or model.user.settingsRole or model.user.uploadRole}" th:href="@{/shares}" target="main">
+            <img th:src="${themes?.get('shareImage') ?: 'icons/default_light/share.svg'}" alt="">
+            <span class="topHeader" th:with="shares=${model.user.shareRole or model.user.settingsRole}"
+                  th:text="${shares and model.user.uploadRole} ? #{shares.title} : (${shares} ? #{shares.title.share} : #{shares.title.upload})"></span>
+        </a>
+        <a class="shell-nav-item" th:if="${model.user.adminRole or model.user.settingsRole}" th:href="@{/settings}" target="main">
             <img th:src="${themes?.get('settingsImage') ?: 'icons/default_light/settings.svg'}" alt="">
             <span class="topHeader" th:utext="#{top.settings}">Settings</span>
         </a>
         <a class="shell-nav-item" th:href="@{/status}" target="main">
             <img th:src="${themes?.get('statusImage') ?: 'icons/default_light/status.svg'}" alt="">
             <span class="topHeader" th:utext="#{top.status}">Status</span>
-        </a>
-        <a class="shell-nav-item" th:href="@{/more}" target="main">
-            <img th:src="${themes?.get('moreImage') ?: 'icons/default_light/more.svg'}" alt="">
-            <span class="topHeader" th:utext="#{top.more}">More</span>
         </a>
         <a class="shell-nav-item" th:href="@{/help}" target="main">
             <img th:src="${themes?.get('helpImage') ?: 'icons/default_light/help.svg'}" alt="">
@@ -229,11 +234,17 @@
         </form>
 
         <div class="shell-topbar-end">
-            <a class="shell-nav-item" th:href="@{/personalSettings}" target="main">
+            <a th:if="${model.user.settingsRole}" class="shell-nav-item" target="main"
+               th:href="@{/personalSettings}" th:title="#{accounttab.title}">
                 <img th:if="${model.showAvatar}" th:src="@{/avatar(username=${model.user.username})}" th:alt="#{status.user}" width="30" height="30">
                 <img th:unless="${model.showAvatar}" th:src="${themes?.get('userImage') ?: 'icons/default_light/user.svg'}" th:alt="#{status.user}">
                 <span class="topHeader" th:text="${model.user.username}"></span>
             </a>
+            <span th:unless="${model.user.settingsRole}" class="shell-nav-item">
+                <img th:if="${model.showAvatar}" th:src="@{/avatar(username=${model.user.username})}" th:alt="#{status.user}" width="30" height="30">
+                <img th:unless="${model.showAvatar}" th:src="${themes?.get('userImage') ?: 'icons/default_light/user.svg'}" th:alt="#{status.user}">
+                <span class="topHeader" th:text="${model.user.username}"></span>
+            </span>
             <button type="button" id="themeToggle" class="shell-nav-item shell-nav-button" data-on-click="toggleTheme"
                     th:data-light-sheet="@{/style/default.css}" th:data-dark-sheet="@{/style/dark.css}">
                 <i data-icon="moon"></i>

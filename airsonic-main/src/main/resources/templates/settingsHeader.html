@@ -1,38 +1,49 @@
-<th:block th:fragment="header">
-    <th:block th:if="${toast}">
-        <script type="text/javascript" th:inline="javascript">
-            $().toastmessage("showSuccessToast", /*[[#{common.settingssaved}]]*/ "Settings saved");
-        </script>
-    </th:block>
+<!--/*
+  The heading and tabs of all settings pages. The settings of the user and those of the server,
+  which only administrators may open, are two rows, so that both can be seen from every page.
+*/-->
+<th:block th:fragment="toast(shown)">
+    <script th:if="${shown}" type="text/javascript" th:inline="javascript">
+        $().toastmessage("showSuccessToast", /*[[#{common.settingssaved}]]*/ "Settings saved");
+    </script>
+</th:block>
 
-<!--    th:with="tokens=${ {'random', 'newest', 'starred', 'highest', 'frequent', 'recent', 'decade', 'genre', 'alphabetical'} }"-->
-<!--    <c:set var="categories" value="${param.restricted ? 'personal credentials player share' : 'musicFolder general advanced personal credentials user player share dlna sonos transcoding internetRadio podcast database'}"/>-->
+<!--/*
+  The save bar at the end of a form, which saves all sections of the form and stays in view while it
+  is scrolled (saveBar.js). errors tells whether the form is shown again because of invalid values;
+  form is the id of the form if the bar is outside of it, or null. A local variable saveLabel
+  replaces the text of the button.
+*/-->
+<div th:fragment="save(errors, form)" class="save-bar" th:data-errors="${errors}"
+     th:data-none="#{settingssave.none}" th:data-unsaved="#{settingssave.unsaved}" th:data-changed="#{settingssave.changed('{0}')}"
+     th:data-mark="#{settingssave.mark}" th:data-lost="#{settingssave.lost('{0}')}">
+    <output class="save-bar-text"></output>
+    <input type="submit" th:value="${saveLabel != null} ? ${saveLabel} : #{common.save}" th:attr="form=${form}" data-keep-scroll>
+    <button type="button" th:text="#{settingssave.undo}" hidden></button>
+</div>
+
+<th:block th:fragment="tabs(cat, toast)">
+    <th:block th:replace="~{settingsHeader::toast(${toast})}" />
     <h1>
         <img th:src="${themes?.get('settingsImage') ?: 'icons/default_light/settings.svg'}" alt=""/>
         <span style="vertical-align: middle" th:text="#{settingsheader.title}"></span>
     </h1>
-
-    <th:block th:remove="all">
-        <th:block th:fragment="links(categories)">
-            <th:block th:each="category, loopStatus: ${categories}">
-                <th:block th:unless="${loopStatus.first && ((loopStatus.count -1) % 7 == 0) }">&nbsp;|&nbsp;</th:block>
-                <th:block th:if="${(loopStatus.count gt 1) && ((loopStatus.count -1) % 7 == 0) }"></h2><h2 style="white-space: normal"></th:block>
-
-                <span th:if="${cat eq category}" class="headerSelected" th:utext="#{settingsheader.__${category}__}"></span>
-                <span th:unless="${cat eq category}" class="header" ><a th:href="|${category}Settings|" th:utext="#{settingsheader.__${category}__}"></a></span>
-
-            </th:block>
-        </th:block>
-    </th:block>
-
-    <h2 style="white-space: normal">
-    <th:block th:if="${restricted}" >
-        <th:block th:replace="~{::links(${ {'personal', 'credentials', 'player', 'share'} })}" />
-    </th:block>
-    <th:block th:unless="${restricted}" >
-        <th:block th:replace="~{::links(${ {'musicFolder', 'general', 'advanced', 'personal', 'credentials', 'user', 'player', 'share', 'dlna', 'sonos', 'transcoding', 'internetRadio', 'podcast', 'database'} })}" />
-    </th:block>
-    </h2>
-
-    <p></p>
+    <div class="settings-tabs">
+        <nav th:if="${settingsAllowed == true}" class="settings-tabs-row" aria-labelledby="personalTabs">
+            <span id="personalTabs" class="settings-tabs-label" th:text="#{settingstab.group.personal}"></span>
+            <div class="settings-tabs-links">
+                <a th:each="tab : ${ {'personal', 'column', 'service', 'player', 'credentials', 'picture'} }"
+                   th:href="@{|/${tab}Settings|}" th:class="${tab eq cat} ? 'headerSelected' : 'header'"
+                   th:attr="aria-current=${tab eq cat ? 'page' : null}" th:text="${#messages.msg('accounttab.' + tab)}"></a>
+            </div>
+        </nav>
+        <nav th:if="${serverSettingsAllowed == true}" class="settings-tabs-row" aria-labelledby="serverTabs">
+            <span id="serverTabs" class="settings-tabs-label" th:text="#{settingstab.group.server}"></span>
+            <div class="settings-tabs-links">
+                <a th:each="tab : ${ {'musicFolder', 'user', 'transcoding', 'network', 'general', 'database'} }"
+                   th:href="@{|/${tab}Settings|}" th:class="${tab eq cat} ? 'headerSelected' : 'header'"
+                   th:attr="aria-current=${tab eq cat ? 'page' : null}" th:text="${#messages.msg('settingstab.' + tab)}"></a>
+            </div>
+        </nav>
+    </div>
 </th:block>

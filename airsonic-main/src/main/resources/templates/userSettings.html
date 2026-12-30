@@ -18,16 +18,60 @@
                 }
             }
 
+            function enableLdapFields() {
+                $("#ldapTable").toggle($("input[type=checkbox][name=ldapEnabled]").is(":checked"));
+            }
+
+            function showNote(id, shown) {
+                var note = document.getElementById(id);
+                if (note) {
+                    note.textContent = shown ? note.dataset.text : "";
+                }
+            }
+
+            function check(boxes, checked) {
+                boxes.filter(function (box) {
+                    return box.checked !== checked;
+                }).forEach(function (box) {
+                    box.checked = checked;
+                    box.dispatchEvent(new Event("change", {bubbles: true}));
+                });
+            }
+
             Page.define("userSettings", function (page) {
+                var form = page.find("#userForm");
+
+                function folders() {
+                    return Array.from(form.querySelectorAll("input[name=allowedMusicFolderIds]"));
+                }
+
+                /** Tells when the choices leave the user unable to play, or with nothing to play. */
+                function updateNotes() {
+                    showNote("cannotPlay", !form.elements.streamRole.checked);
+                    showNote("noFolders", !folders().some(function (folder) {
+                        // managing podcasts includes their folders
+                        return folder.checked || (form.elements.podcastRole.checked && folder.dataset.podcast === "true");
+                    }));
+                }
 
                 page.actions({
                     enablePasswordChangeFields: enablePasswordChangeFields,
+                    enableLdapFields: enableLdapFields,
+                    allowListening() {
+                        check([form.elements.streamRole, form.elements.settingsRole].concat(folders()), true);
+                    },
+                    selectFolders(link) {
+                        check(folders(), link.dataset.select === "all");
+                    },
                     selectUser(select) {
                         Page.navigate("userSettings.view?userIndex=" + (select.selectedIndex - 1));
                     }
                 });
 
                 enablePasswordChangeFields();
+                enableLdapFields();
+                page.listen(form, "change", updateNotes);
+                updateNotes();
                 if (page.root.dataset.reloadLeft === "true") {
                     Page.loadRegion("left", "left");
                 }
@@ -38,8 +82,9 @@
 
 <body class="mainframe bgcolor1 settings-page" data-page="userSettings" th:data-reload-left="${settings_reload == true}">
 
-<th:block th:replace="~{settingsHeader::header(cat='user',toast=${settings_toast})}" />
+<th:block th:replace="~{settingsHeader::tabs(cat='user',toast=${settings_toast})}" />
 
+<h2 th:text="#{usersettings.section.users}"></h2>
 <table class="indent">
     <tr>
         <td><b><label for="userSelector" th:text="#{usersettings.title}">User</label></b></td>
@@ -47,104 +92,75 @@
             <select id="userSelector" name="username" data-on-change="selectUser">
                 <option value="" th:text="|-- #{usersettings.newuser} --|">-- New User --</option>
                 <option th:each="user:${command.users}"
-                        th:text="${user.username}" th:selected="${user.username eq command.username}"
+                        th:text="${user.username eq currentUsername} ? #{usersettings.you(${user.username})} : ${user.username}"
+                        th:selected="${!command.newUser and user.username eq command.username}"
                         th:value="${user.username}"></option>
             </select>
+        </td>
+        <td th:unless="${command.newUser}">
+            <a class="forward" th:href="@{/userSettings.view(userIndex=-1)}" th:text="#{usersettings.create}"></a>
         </td>
     </tr>
 </table>
 
-<p/>
-
-<form method="post" th:action="@{/userSettings.view}" th:object="${command}">
-        <table>
-            <tr th:style="*{currentUser ? 'display:none' : ''}">
-                <td><input type="checkbox" th:field="*{adminRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('adminRole')}" th:text="#{usersettings.admin}"></label></td>
-                <td class="warning"><form:errors path="adminRole"/></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{settingsRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('settingsRole')}" th:text="#{usersettings.settings}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{streamRole}" class="checkbox" /></td>
-                <td><label th:for="${#ids.prev('streamRole')}" th:text="#{usersettings.stream}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{jukeboxRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('jukeboxRole')}" th:text="#{usersettings.jukebox}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{downloadRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('downloadRole')}" th:text="#{usersettings.download}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{uploadRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('uploadRole')}" th:text="#{usersettings.upload}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{shareRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('shareRole')}" th:text="#{usersettings.share}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{coverArtRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('coverArtRole')}" th:text="#{usersettings.coverart}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{commentRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('commentRole')}" th:text="#{usersettings.comment}"></label></td>
-            </tr>
-            <tr>
-                <td><input type="checkbox" th:field="*{podcastRole}" class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('podcastRole')}" th:text="#{usersettings.podcast}"></label></td>
-            </tr>
-        </table>
-
-    <th:block th:if="*{!#lists.isEmpty(allMusicFolders)}">
-        <h2 th:text="#{usersettings.folderaccess}"></h2>
-
-        <table>
-            <tr th:each="musicFolder, itemStat:*{allMusicFolders}">
-                <td><input type="checkbox" th:field="*{allowedMusicFolderIds}" th:value="${musicFolder.id}" 
-                           class="checkbox"/></td>
-                <td><label th:for="${#ids.prev('allowedMusicFolderIds')}" style="padding-right:1.5em" th:text="${musicFolder.name}"></label></td>
-                <td><label th:for="${#ids.prev('allowedMusicFolderIds')}" style="padding-right:1.5em" th:text="${musicFolder.path}"></label></td>
-            </tr>
-        </table>
+<form id="userForm" method="post" th:action="@{/userSettings.view}" th:object="${command}">
+    <h2 th:text="*{newUser} ? #{usersettings.newuser} : *{username}"></h2>
+    <th:block th:if="*{newUser}">
+        <p class="detail" th:text="#{usersettings.newuser.help}"></p>
+        <p>
+            <button type="button" data-on-click="allowListening" th:text="#{usersettings.listener}"></button>
+            <span class="detail" th:text="#{usersettings.listener.help}"></span>
+        </p>
     </th:block>
 
-    <table class="indent">
-        <tr>
-            <td th:text="#{playersettings.maxbitrate}"></td>
-            <td>
-                <select th:field="*{transcodeSchemeName}" style="width:8em">
-                    <option th:each="transcodeSchemeHolder:*{transcodeSchemeHolders}"
-                            th:value="${transcodeSchemeHolder.name}" th:text="${transcodeSchemeHolder.description}"></option>
-                </select>
-            </td>
-            <td><th:block th:replace="~{helpToolTip((topic=transcode))}" /></td>
-            <td th:if="*{!transcodingSupported}" class="warning" th:text="#{playersettings.notranscoder}"></td>
-        </tr>
-    </table>
+    <dl th:if="${overview != null}" class="user-overview">
+        <div th:if="${overview.since != null}"
+             th:with="date=${#temporals.format(overview.since, 'LONG')},
+                      age=${overview.age.years > 0} ? #{usersettings.overview.years(${overview.age.years})}
+                          : (${overview.age.months > 0} ? #{usersettings.overview.months(${overview.age.months})}
+                          : #{usersettings.overview.days(${overview.age.days})})">
+            <dt th:text="#{usersettings.overview.since}"></dt>
+            <dd>
+                <span th:text="${overview.sinceExact} ? ${date} : #{usersettings.overview.atleast(${date})}"
+                      th:title="${overview.sinceExact} ? null : #{usersettings.overview.atleast.help}"></span>
+                <span class="detail" th:text="${age}"></span>
+            </dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.lastplayed}"></dt>
+            <dd th:text="${overview.lastPlayed != null} ? ${#temporals.format(overview.lastPlayed, 'MEDIUM')} : #{usersettings.overview.never}"></dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.signin}"></dt>
+            <dd th:text="*{ldapAuthenticated} ? #{usersettings.section.ldap} : #{usersettings.password}"></dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.players}"></dt>
+            <dd th:text="${overview.players}"></dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.playlists}"></dt>
+            <dd th:text="${overview.playlists}"></dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.shares}"></dt>
+            <dd th:text="${overview.shares}"></dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.streamed}"></dt>
+            <dd th:text="${overview.streamed}"></dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.downloaded}"></dt>
+            <dd th:text="${overview.downloaded}"></dd>
+        </div>
+        <div>
+            <dt th:text="#{usersettings.overview.uploaded}"></dt>
+            <dd th:text="${overview.uploaded}"></dd>
+        </div>
+    </dl>
 
-    <table th:if="*{!newUser and !admin and !currentUser}" class="indent">
-        <tr>
-            <td><input type="checkbox" name="deleteUser" id="delete" class="checkbox"/></td>
-            <td><label for="delete" th:text="#{usersettings.delete}"></label></td>
-            <td class="warning" th:errors="*{deleteUser}"></td>
-        </tr>
-    </table>
-
-    <table th:if="*{ldapEnabled and !admin}">
-        <tr>
-            <td><input type="checkbox" name="ldapAuthenticated" id="ldapAuthenticated" class="checkbox"
-                       data-on-change="enablePasswordChangeFields"/></td>
-            <td><label for="ldapAuthenticated" th:text="#{usersettings.ldap}"></label></td>
-            <td><th:block th:replace="~{helpToolTip((topic=ldap))}" /></td>
-        </tr>
-    </table>
-
+    <h3 th:text="#{usersettings.group.account}"></h3>
     <th:block th:if="*{newUser}">
         <div style="display:none"><input name="newUser" th:value="${command.newUser}" /></div>
         <table class="indent">
@@ -203,8 +219,343 @@
         </table>
     </th:block>
 
-    <input type="submit" th:value="#{common.save}" style="margin-top:1.5em;margin-right:0.3em">
-    <a th:href='@{/nowPlaying.view}'><input type="button" th:value="#{common.cancel}" style="margin-top:1.5em"></a>
+    <table th:if="*{ldapEnabled and !admin}">
+        <tr>
+            <td><input type="checkbox" name="ldapAuthenticated" id="ldapAuthenticated" class="checkbox"
+                       data-on-change="enablePasswordChangeFields"/></td>
+            <td><label for="ldapAuthenticated" th:text="#{usersettings.ldap}"></label></td>
+            <td><th:block th:replace="~{helpToolTip((topic=ldap))}" /></td>
+        </tr>
+    </table>
+
+    <h3 th:text="#{usersettings.group.permissions}"></h3>
+    <fieldset class="permissions">
+        <legend th:text="#{usersettings.group.listening}"></legend>
+        <div th:replace="~{::permission(field='streamRole',label=#{usersettings.stream},help=#{usersettings.stream.help})}"></div>
+        <div th:replace="~{::permission(field='downloadRole',label=#{usersettings.download},help=#{usersettings.download.help})}"></div>
+        <div th:replace="~{::permission(field='jukeboxRole',label=#{usersettings.jukebox},help=#{usersettings.jukebox.help})}"></div>
+        <output id="cannotPlay" class="access-note" th:data-text="#{usersettings.note.cannotplay}"></output>
+    </fieldset>
+    <fieldset class="permissions">
+        <legend th:text="#{usersettings.group.contributing}"></legend>
+        <div th:replace="~{::permission(field='commentRole',label=#{usersettings.comment},help=#{usersettings.comment.help})}"></div>
+        <div th:replace="~{::permission(field='coverArtRole',label=#{usersettings.coverart},help=#{usersettings.coverart.help})}"></div>
+        <div th:replace="~{::permission(field='uploadRole',label=#{usersettings.upload},help=#{usersettings.upload.help})}"></div>
+        <div th:replace="~{::permission(field='podcastRole',label=#{usersettings.podcast},help=#{usersettings.podcast.help})}"></div>
+        <div th:replace="~{::permission(field='shareRole',label=#{usersettings.share},help=#{usersettings.share.help})}"></div>
+    </fieldset>
+    <fieldset class="permissions">
+        <legend th:text="#{usersettings.group.administration}"></legend>
+        <div th:replace="~{::permission(field='settingsRole',label=#{usersettings.settings},help=#{usersettings.settings.help})}"></div>
+        <div th:style="*{currentUser ? 'display:none' : ''}">
+            <div th:replace="~{::permission(field='adminRole',label=#{usersettings.admin},help=#{usersettings.admin.help})}"></div>
+        </div>
+        <span class="warning" th:errors="*{adminRole}"></span>
+    </fieldset>
+
+    <h3 th:text="#{usersettings.folderaccess}"></h3>
+    <th:block th:if="*{!#lists.isEmpty(allMusicFolders)}">
+        <p class="detail" th:text="#{usersettings.folderaccess.help}"></p>
+        <p th:if="*{#lists.size(allMusicFolders) > 1}">
+            <button type="button" class="link-button" data-on-click="selectFolders" data-select="all" th:text="#{usersettings.folderaccess.all}"></button> |
+            <button type="button" class="link-button" data-on-click="selectFolders" data-select="none" th:text="#{usersettings.folderaccess.none}"></button>
+        </p>
+        <div th:each="musicFolder:*{allMusicFolders}" class="permission">
+            <input type="checkbox" id="folder" th:id="|folder${musicFolder.id}|" th:field="*{allowedMusicFolderIds}" th:value="${musicFolder.id}" class="checkbox"
+                   th:data-podcast="${musicFolder.type.name() == 'PODCAST'}"/>
+            <label for="folder" th:for="|folder${musicFolder.id}|">
+                <span th:text="${musicFolder.name}"></span>
+                <span class="detail" th:text="${musicFolder.path}"></span>
+            </label>
+        </div>
+        <output id="noFolders" class="access-note" th:data-text="#{usersettings.note.nofolders}"></output>
+    </th:block>
+    <p th:if="*{#lists.isEmpty(allMusicFolders)}" class="detail" th:text="#{usersettings.folderaccess.missing}"></p>
+
+    <h3 th:text="#{usersettings.group.quality}"></h3>
+    <table class="indent">
+        <tr>
+            <td><label for="transcodeSchemeName" th:text="#{playersettings.maxbitrate}"></label></td>
+            <td>
+                <select id="transcodeSchemeName" th:field="*{transcodeSchemeName}" style="width:8em">
+                    <option th:each="transcodeSchemeHolder:*{transcodeSchemeHolders}"
+                            th:value="${transcodeSchemeHolder.name}" th:text="${transcodeSchemeHolder.description}"></option>
+                </select>
+            </td>
+            <td><th:block th:replace="~{helpToolTip((topic=transcode))}" /></td>
+            <td th:if="*{!transcodingSupported}" class="warning" th:text="#{playersettings.notranscoder}"></td>
+        </tr>
+    </table>
+
+    <table th:if="*{!newUser and !admin and !currentUser}" class="indent">
+        <tr>
+            <td><input type="checkbox" name="deleteUser" id="delete" class="checkbox"/></td>
+            <td><label for="delete" th:text="#{usersettings.delete}"></label></td>
+            <td class="warning" th:errors="*{deleteUser}"></td>
+        </tr>
+    </table>
+
+    <th:block th:with="saveLabel=*{newUser} ? #{usersettings.create} : #{common.save}">
+        <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
+    </th:block>
 </form>
+
+<form method="post" th:action="@{/userSettings/signIn}" th:object="${signIn}">
+    <h2 th:text="#{usersettings.section.signin}"></h2>
+    <table style="white-space:nowrap" class="indent">
+        <tr>
+            <td><label for="sessionDuration" th:text="#{generalsettings.sessionduration}"></label></td>
+            <td>
+                <input id="sessionDuration" th:field="*{sessionDuration}" size="15em"/>
+                <th:block th:replace="~{helpToolTip((topic=sessionduration))}" />
+            </td>
+        </tr>
+    </table>
+    <table class="indent">
+        <tr>
+            <td colspan="2">
+                <input type="checkbox" id="captchaEnabled" th:field="*{captchaEnabled}"/>
+                <label for="captchaEnabled" th:text="#{advancedsettings.enableCaptcha}"></label>
+                <th:block th:replace="~{helpToolTip(topic=captcha)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="recaptchaSiteKey" th:text="#{advancedsettings.recaptchaSiteKey}"></label></td>
+            <td>
+                <input id="recaptchaSiteKey" th:field="*{recaptchaSiteKey}" size="50"/>
+                <th:block th:replace="~{helpToolTip(topic=recaptchaSiteKey)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="recaptchaSecretKey" th:text="#{advancedsettings.recaptchaSecretKey}"></label></td>
+            <td>
+                <input id="recaptchaSecretKey" th:field="*{recaptchaSecretKey}" size="50"/>
+                <th:block th:replace="~{helpToolTip(topic=recaptchaSecretKey)}" />
+            </td>
+        </tr>
+    </table>
+
+    <h2 th:text="#{usersettings.section.ldap}"></h2>
+    <table class="indent"><tr><td>
+        <input type="checkbox" id="ldapEnabled" th:field="*{ldapEnabled}" data-on-change="enableLdapFields"/>
+        <label for="ldapEnabled" th:text="#{advancedsettings.ldapenabled}">Enable LDAP authentication</label>
+        <th:block th:replace="~{helpToolTip(topic=ldap)}" />
+    </td></tr></table>
+
+    <table class="indent" id="ldapTable" style="padding-left:2em;padding-bottom: 1em">
+        <tr>
+            <td><label for="ldapUrl" th:text="#{advancedsettings.ldapurl}"></label></td>
+            <td colspan="3">
+                <input id="ldapUrl" th:field="*{ldapUrl}" size="70"/>
+                <th:block th:replace="~{helpToolTip(topic=ldapurl)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="ldapSearchFilter" th:text="#{advancedsettings.ldapsearchfilter}"></label></td>
+            <td colspan="3">
+                <input id="ldapSearchFilter" th:field="*{ldapSearchFilter}" size="70"/>
+                <th:block th:replace="~{helpToolTip(topic=ldapsearchfilter)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="ldapManagerDn" th:utext="#{advancedsettings.ldapmanagerdn}"></label></td>
+            <td>
+                <input id="ldapManagerDn" th:field="*{ldapManagerDn}" size="20"/>
+            </td>
+            <td><label for="ldapManagerPassword" th:text="#{advancedsettings.ldapmanagerpassword}"></label></td>
+            <td>
+                <input id="ldapManagerPassword" type="password" th:field="*{ldapManagerPassword}" autocomplete="new-password" size="20"/>
+                <th:block th:replace="~{helpToolTip(topic=ldapmanagerdn)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td colspan="5">
+                <input type="checkbox" id="ldapAutoShadowing" th:field="*{ldapAutoShadowing}" cssClass="checkbox"/>
+                <label for="ldapAutoShadowing" th:text="#{advancedsettings.ldapautoshadowing(*{brand})}"></label>
+                <th:block th:replace="~{helpToolTip(topic=ldapautoshadowing)}" />
+            </td>
+        </tr>
+    </table>
+
+    <p class="warning" th:text="#{advancedsettings.ldapRequiresRestart}"></p>
+
+    <h2 th:text="#{usersettings.section.email}"></h2>
+    <p class="detail" style="white-space:normal" th:text="#{usersettings.section.email.description}"></p>
+    <table class="indent">
+        <tr>
+            <td><label for="smtpFrom" th:text="#{advancedsettings.smtpFrom}"></label></td>
+            <td>
+                <input id="smtpFrom" th:field="*{smtpFrom}" size="50"/>
+                <th:block th:replace="~{helpToolTip(topic=smtpFrom)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="smtpServer" th:text="#{advancedsettings.smtpServer}"></label></td>
+            <td>
+                <input id="smtpServer" th:field="*{smtpServer}" size="50"/>
+                <th:block th:replace="~{helpToolTip(topic=smtpServer)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="smtpPort" th:text="#{advancedsettings.smtpPort}"></label></td>
+            <td>
+                <input id="smtpPort" th:field="*{smtpPort}" size="5"/>
+                <th:block th:replace="~{helpToolTip(topic=smtpPort)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="smtpEncryption" th:text="#{advancedsettings.smtpEncryption}"></label></td>
+            <td>
+                <select id="smtpEncryption" th:field="*{smtpEncryption}" style="width:8em">
+                    <option value="None" th:text="#{advancedsettings.smtpEncryption.none}"></option>
+                    <option value="STARTTLS" th:text="#{advancedsettings.smtpEncryption.starttls}"></option>
+                    <option value="SSL/TLS" th:text="#{advancedsettings.smtpEncryption.ssl}"></option>
+                </select>
+                <th:block th:replace="~{helpToolTip(topic=smtpEncryption)}" />
+            </td>
+        </tr>
+
+        <tr>
+            <td><label for="smtpUser" th:text="#{advancedsettings.smtpUser}"></label></td>
+            <td>
+                <input id="smtpUser" th:field="*{smtpUser}" size="20"/>
+                <label for="smtpPassword" th:text="#{advancedsettings.smtpPassword}"></label>
+                <input type="password" id="smtpPassword" th:field="*{smtpPassword}" autocomplete="new-password" size="20"/>
+                <th:block th:replace="~{helpToolTip(topic=smtpCredentials)}" />
+            </td>
+        </tr>
+    </table>
+
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
+</form>
+
+<h2 th:text="#{usersettings.section.passwords}"></h2>
+  <form method="post" th:action="@{/userSettings/passwords}" th:object="${adminControls}">
+
+    <table style="white-space:nowrap" class="indent">
+      <tr><th colspan=4 style="text-align:left" th:text="#{credentialsettings.systemchecks}"></th></tr>
+      <tr th:if="*{legacyCredsPresent == true}">
+        <td>
+          <span th:text="*{legacyCredsPresent == true}"></span>
+          <span th:text="#{credentialsettings.legacycredspresent}"></span>
+          <th:block th:replace="~{helpToolTip((topic=credentialslegacypasswords))}" />
+        </td>
+        <td>
+          <button name="migrateLegacyCredsToNonLegacyDefault" value="true" data-keep-scroll th:text="#{credentialsettings.adminmigratelegacytononlegacydefault}"></button>
+        </td>
+        <td>
+          <button name="migrateLegacyCredsToNonLegacyDecodableOnly" value="true" data-keep-scroll th:text='#{credentialsettings.adminmigratelegacytononlegacydecodableonly}'></button>
+        </td>
+      </tr>
+      <tr th:if="*{openCredsPresent == true}">
+        <td colspan=4 class="warning" th:text="#{credentialsettings.opencredspresent}"></td>
+      </tr>
+      <tr th:if="*{defaultAdminCredsPresent == true}">
+        <td colspan=4 class="warning"  th:text="#{credentialsettings.defaultadmincredspresent}"></td>
+      </tr>
+    </table>
+
+    <table style="white-space:nowrap" class="indent">
+      <tr><th style="text-align:left" th:text="#{credentialsettings.encoders}"></th></tr>
+      <tr>
+        <td><label for="nonDecodableEncoder" th:text="#{credentialsettings.nondecodableencoder}"></label></td>
+        <td>
+          <select id="nonDecodableEncoder" th:field="*{nonDecodableEncoder}" style="width:12em">
+            <th:block th:each="migratableType:${nonDecodableEncoders}"
+              th:with="displayLabelValue=${encoderAliases[migratableType] != null ? encoderAliases[migratableType] : migratableType}">
+              <option th:if="${migratableType != nonDecodableEncoder}"
+                      th:value="${migratableType}"
+                      th:selected="${migratableType == adminControls.nonDecodableEncoder}"
+                      th:text="${displayLabelValue}"></option>
+              <option th:if="${migratableType == nonDecodableEncoder}"
+                      th:selected="${migratableType == adminControls.nonDecodableEncoder}" th:value="${migratableType}" th:text="${displayLabelValue}"></option>
+            </th:block>
+          </select>
+        </td>
+        <td>
+          <button name="nonDecodableEncoderChanged" value="true" data-keep-scroll th:text="#{common.save}"></button>
+        </td>
+        <td class="warning" th:errors="*{nonDecodableEncoder}">
+        </td>
+      </tr>
+      <tr>
+        <td><label for="decodableEncoder" th:text="#{credentialsettings.decodableencoder}"></label></td>
+        <td>
+          <select id="decodableEncoder" th:field="*{decodableEncoder}" style="width:12em">
+            <th:block th:each="migratableType:${decodableEncoders}"
+              th:with="displayLabelValue=${encoderAliases[migratableType] != null ? encoderAliases[migratableType] : migratableType}">
+                <option th:if="${migratableType != decodableEncoder}"
+                        th:value="${migratableType}" th:text="${displayLabelValue}"
+                        th:selected="${#strings.equalsIgnoreCase(#strings.toString(migratableType), adminControls.decodableEncoder)}"></option>
+                <option th:if="${migratableType == decodableEncoder}"
+                        th:selected="${#strings.equalsIgnoreCase(#strings.toString(migratableType), adminControls.decodableEncoder)}"
+                        th:value="|${migratableType} ${adminControls.decodableEncoder}|" th:text="${displayLabelValue}"></option>
+            </th:block>
+          </select>
+        </td>
+        <td>
+          <button name="decodableEncoderChanged" value="true" data-keep-scroll th:text="#{common.save}"></button>
+        </td>
+        <td class="warning" th:errors="*{decodableEncoder}">
+        </td>
+      </tr>
+      <tr>
+        <td><label for="preferNonDecodable" th:text="#{credentialsettings.prefernondecodablepasswords}"></label></td>
+        <td style="text-align:center;">
+          <input type="checkbox" id="preferNonDecodable" th:field="*{preferNonDecodable}" />
+        </td>
+        <td>
+          <button name="nonDecodablePreferenceChanged" value="true" data-keep-scroll th:text="#{common.save}"></button>
+        </td>
+      </tr>
+
+      <tr><td>&nbsp;</td></tr>
+
+      <tr><th style="text-align:left">Keys</th></tr>
+      <tr><td colspan=3 th:text="#{credentialsettings.keepkeyssafe}"></td></tr>
+      <tr>
+        <td><label for="jwtKey">JWT Key</label></td>
+        <td>
+          <input id="jwtKey" th:field="*{jwtKey}" style="width:15em" class="sensitive blur"/>
+          <th:block th:replace="~{helpToolTip((topic=credentialsjwtkey))}" />
+        </td>
+        <td>
+          <button name="jwtKeyChanged" value="true" data-keep-scroll th:text="#{common.save}"></button>
+        </td>
+      </tr>
+      <tr>
+        <td><label for="encryptionKey">Encryption Key Password</label></td>
+        <td>
+          <input id="encryptionKey" th:field="*{encryptionKey}" style="width:15em" class="sensitive blur"/>
+          <th:block th:replace="~{helpToolTip((topic=credentialsencryptionkey))}" />
+        </td>
+        <td>
+          <button name="encryptionKeyChanged" value="true" data-keep-scroll th:text="#{common.save}"></button>
+        </td>
+      </tr>
+      <tr>
+        <td>Encryption Key Salt</td>
+        <td colspan=2 style="font-size:90%;" class="sensitive blur" th:text="*{encryptionKeySalt}"></td>
+      </tr>
+    </table>
+  </form>
+
+<th:block th:remove="all">
+    <div th:fragment="permission(field, label, help)" class="permission">
+        <input type="checkbox" id="permission" th:id="${field}" th:field="*{__${field}__}" class="checkbox"/>
+        <label for="permission" th:for="${field}">
+            <span th:text="${label}"></span>
+            <span class="detail" th:text="${help}"></span>
+        </label>
+    </div>
+</th:block>
 
 </body></html>

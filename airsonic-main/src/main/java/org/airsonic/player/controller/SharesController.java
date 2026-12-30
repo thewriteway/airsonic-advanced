@@ -28,7 +28,6 @@ import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.SecurityService;
 import org.airsonic.player.service.ShareService;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.ServletRequestUtils;
@@ -44,33 +43,51 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
- * Controller for the page used to administrate the set of shared media.
+ * Controller for the "Share &amp; upload" page: the shares of the user, and uploading music.
  *
  * @author Sindre Mehus
  */
 @Controller
-@RequestMapping({"/shareSettings", "/shareSettings.view"})
-public class ShareSettingsController {
+@RequestMapping({"/shares", "/shares.view"})
+public class SharesController {
 
-    @Autowired
-    private ShareService shareService;
-    @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private MediaFileService mediaFileService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
+    private final ShareService shareService;
+    private final SecurityService securityService;
+    private final MediaFileService mediaFileService;
+    private final MediaFolderService mediaFolderService;
+    private final UploadDirectoryResolver uploadDirectoryResolver;
 
+    public SharesController(ShareService shareService, SecurityService securityService,
+            MediaFileService mediaFileService, MediaFolderService mediaFolderService,
+            UploadDirectoryResolver uploadDirectoryResolver) {
+        this.shareService = shareService;
+        this.securityService = securityService;
+        this.mediaFileService = mediaFileService;
+        this.mediaFolderService = mediaFolderService;
+        this.uploadDirectoryResolver = uploadDirectoryResolver;
+    }
 
     @GetMapping
     public String doGet(HttpServletRequest request, Model model) {
 
+        User user = securityService.requireCurrentUser(request);
+        boolean sharesAllowed = request.isUserInRole(User.Role.SHARE.name()) || request.isUserInRole(User.Role.SETTINGS.name());
+        boolean uploadAllowed = request.isUserInRole(User.Role.UPLOAD.name());
+
         Map<String, Object> map = new HashMap<>();
-        map.put("shareInfos", getShareInfos(request));
-        map.put("user", securityService.getCurrentUser(request));
+        map.put("user", user);
+        map.put("sharesAllowed", sharesAllowed);
+        map.put("uploadAllowed", uploadAllowed);
+        if (sharesAllowed) {
+            map.put("shareInfos", getShareInfos(request));
+        }
+        if (uploadAllowed) {
+            map.put("uploadDirectory", uploadDirectoryResolver.resolve(user));
+            map.put("uploadOpen", !sharesAllowed || request.getParameter("upload") != null);
+        }
 
         model.addAttribute("model", map);
-        return "shareSettings";
+        return "shares";
     }
 
     @PostMapping
@@ -79,11 +96,11 @@ public class ShareSettingsController {
 
         redirectAttributes.addFlashAttribute("settings_toast", true);
 
-        return "redirect:shareSettings.view";
+        return "redirect:shares.view";
     }
 
     private void handleParameters(HttpServletRequest request) {
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         for (Share share : shareService.getSharesForUser(user)) {
             int id = share.getId();
 
@@ -116,7 +133,7 @@ public class ShareSettingsController {
 
     private List<ShareInfo> getShareInfos(HttpServletRequest request) {
         List<ShareInfo> result = new ArrayList<>();
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         List<MusicFolder> musicFolders = mediaFolderService.getMusicFoldersForUser(user.getUsername());
 
         for (Share share : shareService.getSharesForUser(user)) {

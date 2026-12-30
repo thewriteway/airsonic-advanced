@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.toLanguageTag()}"><head>
+    <title th:text="#{settingsheader.title}">Settings</title>
+    <th:block th:replace="~{head :: common_head}" />
+    <th:block th:replace="~{jquery}" />
+    <script type="text/javascript" th:src="@{/script/utils.js}"></script>
+    <script type="text/javascript">
+        Page.define("columnSettings", function (page) {
+            if (page.root.dataset.reloadApplication === "true") {
+                // the change also shows outside this page: reload the whole application
+                Page.reloadApplication("columnSettings.view");
+            }
+        });
+    </script>
+</head>
+
+<body class="mainframe bgcolor1 settings-page" data-page="columnSettings" th:data-reload-application="${settings_reload == true}">
+
+<th:block th:replace="~{settingsHeader::tabs(cat='column',toast=${settings_toast})}" />
+
+<form method="post" th:action="@{/columnSettings.view}" th:object="${command}">
+    <p class="detail" style="white-space:normal" th:text="#{columnsettings.description}"></p>
+    <table class="indent">
+        <tr>
+            <th style="padding:0 0.5em 0.5em 0;text-align:left;" th:text="#{personalsettings.display}"></th>
+            <th style="padding:0 0.5em 0.5em 0.5em;text-align:center;" th:text="#{personalsettings.browse}"></th>
+            <th style="padding:0 0 0.5em 0.5em;text-align:center;" th:text="#{personalsettings.playlist}"></th>
+            <th style="padding:0 0 0.5em 0.5em;text-align:center;" th:text="#{personalsettings.playqueue}"></th>
+            <th style="padding:0 0 0.5em 0.5em">
+                <th:block th:replace="~{helpToolTip((topic=visibility))}" />
+            </th>
+        </tr>
+        <tr th:each="column : ${ {'header', 'trackNumber', 'discNumber', 'artist', 'albumArtist', 'album', 'genre', 'year',
+                                'bitRate', 'duration', 'format', 'fileSize', 'playCount', 'lastPlayed', 'lastScanned',
+                                'created', 'changed', 'entryType'} }"
+            th:with="name=${#messages.msg('personalsettings.' + #strings.toLowerCase(column))}">
+            <td th:text="${name}"></td>
+            <td style="text-align:center" th:each="list : ${ {'main', 'playlist', 'playqueue'} }">
+                <!--/* the type of an entry is only known while browsing */-->
+                <input th:if="${list == 'main' or column != 'entryType'}" type="checkbox" class="checkbox"
+                       th:field="*{__${list}__Visibility.__${column}__Visible}"
+                       aria-label="Show" th:aria-label="|${name}: ${#messages.msg('personalsettings.' + (list == 'main' ? 'browse' : list))}|"/>
+            </td>
+        </tr>
+    </table>
+
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
+</form>
+
+</body></html>

@@ -91,6 +91,6 @@ public class RandomPlayQueueController {
         Player player = playerService.getPlayer(request, response, username);
         playQueueService.addRandomCriteria(player, shouldAddToPlaylist, criteria, autoRandom != null);
 
-        return "redirect:more.view";
+        return "redirect:mixes.view";
     }
 }

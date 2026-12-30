@@ -25,8 +25,6 @@ import org.airsonic.player.command.InternetRadioCommand.InternetRadioDTO;
 import org.airsonic.player.service.InternetRadioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,13 +43,6 @@ public class InternetRadioSettingsController {
     @Autowired
     private InternetRadioService internetRadioService;
 
-    @GetMapping
-    public String doGet(Model model) {
-
-        model.addAttribute("command", new InternetRadioCommand(internetRadioService.getAllInternetRadios()));
-        return "internetRadioSettings";
-    }
-
     @PostMapping
     public String doPost(@ModelAttribute InternetRadioCommand command, RedirectAttributes redirectAttributes) {
 
@@ -60,8 +51,9 @@ public class InternetRadioSettingsController {
             redirectAttributes.addFlashAttribute("settings_toast", true);
             redirectAttributes.addFlashAttribute("settings_reload", true);
         }
-        redirectAttributes.addFlashAttribute("error", error);
-        return "redirect:internetRadioSettings.view";
+        redirectAttributes.addFlashAttribute("radioError", error);
+        redirectAttributes.addFlashAttribute("radioOpen", true);
+        return "redirect:musicFolderSettings.view";
     }
 
     private String handleParameters(InternetRadioCommand command) {

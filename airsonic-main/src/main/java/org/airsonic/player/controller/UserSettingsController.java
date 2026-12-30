@@ -60,6 +60,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static java.util.stream.Collectors.toSet;
@@ -73,20 +74,29 @@ import static java.util.stream.Collectors.toSet;
 @RequestMapping({"/userSettings", "/userSettings.view"})
 public class UserSettingsController {
 
+    private final SecurityService securityService;
+    private final SettingsService settingsService;
+    private final MediaFolderService mediaFolderService;
+    private final TranscodingService transcodingService;
+    private final AirsonicHomeConfig homeConfig;
+    private final PersonalSettingsService personalSettingsService;
+    private final UserService userService;
+    private final UserOverviewFactory userOverviewFactory;
+
     @Autowired
-    private SecurityService securityService;
-    @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private MediaFolderService mediaFolderService;
-    @Autowired
-    private TranscodingService transcodingService;
-    @Autowired
-    private AirsonicHomeConfig homeConfig;
-    @Autowired
-    private PersonalSettingsService personalSettingsService;
-    @Autowired
-    private UserService userService;
+    public UserSettingsController(SecurityService securityService, SettingsService settingsService,
+            MediaFolderService mediaFolderService, TranscodingService transcodingService,
+            AirsonicHomeConfig homeConfig, PersonalSettingsService personalSettingsService, UserService userService,
+            UserOverviewFactory userOverviewFactory) {
+        this.securityService = securityService;
+        this.settingsService = settingsService;
+        this.mediaFolderService = mediaFolderService;
+        this.transcodingService = transcodingService;
+        this.homeConfig = homeConfig;
+        this.personalSettingsService = personalSettingsService;
+        this.userService = userService;
+        this.userOverviewFactory = userOverviewFactory;
+    }
 
     private static final Logger LOG = LoggerFactory.getLogger(UserSettingsController.class);
 
@@ -96,7 +106,7 @@ public class UserSettingsController {
     }
 
     @GetMapping
-    protected String displayForm(HttpServletRequest request, Model model) throws Exception {
+    protected String displayForm(HttpServletRequest request, Model model, Locale locale) throws ServletRequestBindingException {
         UserSettingsCommand command;
         if (!model.containsAttribute("command")) {
             command = new UserSettingsCommand();
@@ -110,9 +120,8 @@ public class UserSettingsController {
                 command.setAllowedMusicFolderIds(Util.toIntArray(getAllowedMusicFolderIds(user)));
                 command.setCurrentUser(securityService.getCurrentUser(request).getUsername().equals(user.getUsername()));
             } else {
+                // nothing is allowed until the administrator chooses it
                 command.setNewUser(true);
-                command.setStreamRole(true);
-                command.setSettingsRole(true);
             }
 
         } else {
@@ -125,18 +134,23 @@ public class UserSettingsController {
         command.setLdapEnabled(settingsService.isLdapEnabled());
         command.setAllMusicFolders(mediaFolderService.getAllMusicFolders());
         model.addAttribute("command", command);
+        model.addAttribute("currentUsername", securityService.getCurrentUsername(request));
+        User shownUser = command.isNewUser() ? null : securityService.getUserByName(command.getUsername());
+        if (shownUser != null) {
+            model.addAttribute("overview", userOverviewFactory.create(shownUser, locale));
+        }
+        SignInSettingsController.addToModel(model, settingsService, securityService);
         return "userSettings";
     }
 
+    /** The user to show: the one asked for, by default the current one, or null for a new user. */
     private User getUser(HttpServletRequest request) throws ServletRequestBindingException {
         Integer userIndex = ServletRequestUtils.getIntParameter(request, "userIndex");
-        if (userIndex != null) {
-            List<User> allUsers = userService.getAllUsers();
-            if (userIndex >= 0 && userIndex < allUsers.size()) {
-                return allUsers.get(userIndex);
-            }
+        if (userIndex == null) {
+            return securityService.getCurrentUser(request);
         }
-        return null;
+        List<User> allUsers = userService.getAllUsers();
+        return userIndex >= 0 && userIndex < allUsers.size() ? allUsers.get(userIndex) : null;
     }
 
     private List<Integer> getAllowedMusicFolderIds(User user) {
@@ -168,10 +182,14 @@ public class UserSettingsController {
             }
             redirectAttributes.addFlashAttribute("settings_reload", true);
             redirectAttributes.addFlashAttribute("settings_toast", true);
+            // stay with the user, unless it was deleted
+            Integer userIndex = getUserIndex(command);
+            if (userIndex != null) {
+                redirectAttributes.addAttribute("userIndex", userIndex);
+            }
         } else {
             redirectAttributes.addFlashAttribute("command", command);
             redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.command", bindingResult);
-            redirectAttributes.addFlashAttribute("userIndex", getUserIndex(command));
         }
 
         return "redirect:userSettings.view";
@@ -195,7 +213,7 @@ public class UserSettingsController {
     public void createUser(UserSettingsCommand command) {
         User user = new User(command.getUsername(), StringUtils.trimToNull(command.getEmail()));
         user.setLdapAuthenticated(command.isLdapAuthenticated());
-        securityService.createUser(user, command.getPassword(), "Created for new user");
+        securityService.createUser(user, command.getPassword(), SecurityService.NEW_USER_CRED_COMMENT);
         updateUser(command);
     }
 

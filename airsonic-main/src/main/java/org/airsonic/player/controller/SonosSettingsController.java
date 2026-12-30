@@ -20,23 +20,15 @@ package org.airsonic.player.controller;
 
 import org.airsonic.player.service.SettingsService;
 import org.airsonic.player.service.SonosService;
-import org.airsonic.player.util.NetworkUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.ServletRequestUtils;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Controller for the page used to administer the Sonos music service settings.
@@ -47,18 +39,16 @@ import java.util.Map;
 @RequestMapping({"/sonosSettings", "/sonosSettings.view"})
 public class SonosSettingsController {
 
-    @Autowired
-    private SettingsService settingsService;
-    @Autowired
-    private SonosService sonosService;
+    private final SettingsService settingsService;
+    private final SonosService sonosService;
 
-    @GetMapping
-    public ModelAndView doGet(HttpServletRequest request, Model model) throws Exception {
-        return new ModelAndView("sonosSettings", "model", getModel(request));
+    public SonosSettingsController(SettingsService settingsService, SonosService sonosService) {
+        this.settingsService = settingsService;
+        this.sonosService = sonosService;
     }
 
     @PostMapping
-    public ModelAndView doPost(HttpServletRequest request) throws Exception {
+    public String doPost(HttpServletRequest request, RedirectAttributes redirectAttributes) {
 
         boolean sonosEnabled = ServletRequestUtils.getBooleanParameter(request, "sonosEnabled", false);
         String sonosServiceName = StringUtils.trimToNull(request.getParameter("sonosServiceName"));
@@ -72,23 +62,8 @@ public class SonosSettingsController {
         settingsService.setSonosCallbackHostAddress(Strings.CS.appendIfMissing(StringUtils.trimToNull(request.getParameter("callbackHostAddress")), "/"));
         settingsService.save();
 
-        List<String> returnCodes = sonosService.updateMusicServiceRegistration();
-
-        Map<String, Object> map = getModel(request);
-
-        map.put("returnCodes", returnCodes);
-
-        return new ModelAndView("sonosSettings", "model", map);
-    }
-
-    private Map<String, Object> getModel(HttpServletRequest request) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("sonosEnabled", settingsService.isSonosEnabled());
-        map.put("sonosServiceName", settingsService.getSonosServiceName());
-        map.put("sonosLinkMethod", settingsService.getSonosLinkMethod());
-        map.put("callbackHostAddress", settingsService.getSonosCallbackHostAddress(NetworkUtil.getBaseUrl(request)));
-        map.put("existingLinks", sonosService.getExistingSonosLinks());
-        map.put("pendingLinks", sonosService.getPendingSonosLinks());
-        return map;
+        redirectAttributes.addFlashAttribute("returnCodes", sonosService.updateMusicServiceRegistration());
+        redirectAttributes.addFlashAttribute("settings_toast", true);
+        return "redirect:networkSettings.view";
     }
 }

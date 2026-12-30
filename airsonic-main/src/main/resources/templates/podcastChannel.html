@@ -111,7 +111,7 @@
         | <span class="header"><a href="#" data-on-click="refreshChannels" th:text="#{podcastreceiver.check}"></a></span>
     </th:block>
     <th:block th:if="*{user.adminRole}">
-        | <span class="header"><a th:href="@{/podcastSettings.view}" th:text="#{podcastreceiver.settings}"></a></span>
+        | <span class="header"><a th:href="@{/podcastChannels.view(rules=open)}" th:text="#{podcastreceiver.settings}"></a></span>
     </th:block>
 </h2>
 

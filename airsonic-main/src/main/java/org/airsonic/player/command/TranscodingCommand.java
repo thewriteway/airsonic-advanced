@@ -22,6 +22,42 @@ public class TranscodingCommand {
     private Long transcodeEstimateTimePadding;
     private Long transcodeEstimateBytePadding;
     private String brand;
+    private String downloadLimit;
+    private String uploadLimit;
+    private String restArtistLimit;
+    private String restAlbumLimit;
+
+    public String getDownloadLimit() {
+        return downloadLimit;
+    }
+
+    public void setDownloadLimit(String downloadLimit) {
+        this.downloadLimit = downloadLimit;
+    }
+
+    public String getUploadLimit() {
+        return uploadLimit;
+    }
+
+    public void setUploadLimit(String uploadLimit) {
+        this.uploadLimit = uploadLimit;
+    }
+
+    public String getRestArtistLimit() {
+        return restArtistLimit;
+    }
+
+    public void setRestArtistLimit(String restArtistLimit) {
+        this.restArtistLimit = restArtistLimit;
+    }
+
+    public String getRestAlbumLimit() {
+        return restAlbumLimit;
+    }
+
+    public void setRestAlbumLimit(String restAlbumLimit) {
+        this.restAlbumLimit = restAlbumLimit;
+    }
 
     public TranscodingDTO getNewTranscoding() {
         return newTranscoding;

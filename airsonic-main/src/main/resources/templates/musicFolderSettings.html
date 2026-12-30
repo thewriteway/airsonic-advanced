@@ -36,9 +36,10 @@
 <body class="mainframe bgcolor1 settings-page" data-page="musicFolderSettings" th:data-reload-left="${settings_reload == true}">
 
 
-<th:block th:replace="~{settingsHeader::header(cat='musicFolder',toast=${settings_toast})}" />
+<th:block th:replace="~{settingsHeader::tabs(cat='musicFolder',toast=${settings_toast})}" />
 
 <form th:action="@{/musicFolderSettings}" th:object="${command}" method="post">
+    <h2 th:text="#{musicfoldersettings.section.folders}"></h2>
 <table class="indent">
     <tr>
         <th th:text="#{musicfoldersettings.name}"></th>
@@ -113,7 +114,7 @@
 
 </table>
 
-    <p class="forward"><a th:href="@{/userSettings}" th:text="#{musicfoldersettings.access}"></a></p>
+        <p class="forward"><a th:href="@{/userSettings}" th:text="#{musicfoldersettings.access}"></a></p>
     <p class="detail" style="width:60%;white-space:normal;margin-top:-10px;" th:text="#{musicfoldersettings.access.description}"></p>
     
     <div>
@@ -122,39 +123,7 @@
         <th:block th:replace="~{helpToolTip((topic=uploadsfolderpattern))}" />
     </div>
 
-    <div>
-        <span th:text="#{musicfoldersettings.excludepattern}"></span>
-        <input th:field="*{excludePatternString}" size="70"/>
-        <th:block th:replace="~{helpToolTip((topic=excludepattern))}" />
-    </div>
-
-    <div>
-        <input type="checkbox" th:field="*{ignoreSymLinks}" size="70" class="checkbox"/>
-     	<label th:for="${#ids.prev('ignoreSymLinks')}" th:text="#{musicfoldersettings.ignoresymlinks}"></label>
-    </div>
-
-    <div>
-        <input type="checkbox" th:field="*{enableCueIndexing}" size="70" class="checkbox"/>
-        <label th:for="${#ids.prev('enableCueIndexing')}" th:text="#{musicfoldersettings.enablecueindexing}"></label>
-        <th:block th:replace="~{helpToolTip((topic=enablecueindexing))}" />
-    </div>
-    <div>
-        <input type="checkbox" th:field="*{hideVirtualTracks}" size="70"/>
-        <label th:for="${#ids.prev('hideVirtualTracks')}" th:text="#{musicfoldersettings.hidevirtualtracks}"></label>
-        <th:block th:replace="~{helpToolTip((topic=hidevirtualtracks))}" />
-    </div>
-
-    <div>
-        <input type="checkbox" id="fullScan" th:field="*{fullScan}" data-on-change="updateClearFullScan"/>
-        <label for="fullScan" th:text="#{musicfoldersettings.fullscan}"></label>
-        <th:block th:replace="~{helpToolTip((topic=fullscan))}" />
-    </div>
-    <div style="margin-left:1em;">
-        <input type="checkbox" id="clearFullScanSettingAfterScan" th:field="*{clearFullScanSettingAfterScan}"/>
-        <label for="clearFullScanSettingAfterScan" th:text="#{musicfoldersettings.fullscanclear}"></label>
-        <th:block th:replace="~{helpToolTip((topic=clearfullscan))}" />
-    </div>
-
+    <h2 th:text="#{musicfoldersettings.section.scanning}"></h2>
     <div style="padding-top: 0.5em;padding-bottom: 0.3em">
         <span style="white-space: nowrap">
             <span th:text="#{musicfoldersettings.scan}"></span>
@@ -171,45 +140,150 @@
             </select>
         </span>
     </div>
-
-    <table>
-        <tr>
-            <td><div class="forward"><a href="musicFolderSettings?scanNow" th:text="#{musicfoldersettings.scannow}"></a></div></td>
-            <td><th:block th:replace="~{helpToolTip((topic=scanMediaFolders))}" /></td>
-        </tr>
-    </table>
-
-    <p th:if="*{scanning}" style="width:60%"><b th:text="#{musicfoldersettings.nowscanning}"></b></p>
-
+    <div>
+        <span th:text="#{musicfoldersettings.excludepattern}"></span>
+        <input th:field="*{excludePatternString}" size="70"/>
+        <th:block th:replace="~{helpToolTip((topic=excludepattern))}" />
+    </div>
+    <div>
+        <input type="checkbox" th:field="*{ignoreSymLinks}" size="70" class="checkbox"/>
+     	<label th:for="${#ids.prev('ignoreSymLinks')}" th:text="#{musicfoldersettings.ignoresymlinks}"></label>
+    </div>
+    <div>
+        <input type="checkbox" th:field="*{enableCueIndexing}" size="70" class="checkbox"/>
+        <label th:for="${#ids.prev('enableCueIndexing')}" th:text="#{musicfoldersettings.enablecueindexing}"></label>
+        <th:block th:replace="~{helpToolTip((topic=enablecueindexing))}" />
+    </div>
+    <div>
+        <input type="checkbox" th:field="*{hideVirtualTracks}" size="70"/>
+        <label th:for="${#ids.prev('hideVirtualTracks')}" th:text="#{musicfoldersettings.hidevirtualtracks}"></label>
+        <th:block th:replace="~{helpToolTip((topic=hidevirtualtracks))}" />
+    </div>
+    <div>
+        <input type="checkbox" id="fullScan" th:field="*{fullScan}" data-on-change="updateClearFullScan"/>
+        <label for="fullScan" th:text="#{musicfoldersettings.fullscan}"></label>
+        <th:block th:replace="~{helpToolTip((topic=fullscan))}" />
+    </div>
+    <div style="margin-left:1em;">
+        <input type="checkbox" id="clearFullScanSettingAfterScan" th:field="*{clearFullScanSettingAfterScan}"/>
+        <label for="clearFullScanSettingAfterScan" th:text="#{musicfoldersettings.fullscanclear}"></label>
+        <th:block th:replace="~{helpToolTip((topic=clearfullscan))}" />
+    </div>
     <div>
         <input type="checkbox" th:field="*{fastCache}" size="70" class="checkbox"/>
         <label th:for="${#ids.prev('fastCache')}" th:text="#{musicfoldersettings.fastcache}"></label>
     </div>
-
     <p class="detail" style="width:60%;white-space:normal;" th:text="#{musicfoldersettings.fastcache.description}"></p>
 
-    <p class="forward"><a href="musicFolderSettings.view?expunge" th:text="#{musicfoldersettings.expunge}"></a></p>
-    <p class="detail" style="width:60%;white-space:normal;margin-top:-10px;" th:text="#{musicfoldersettings.expunge.description}">
-    </p>
+    <h2 th:text="#{musicfoldersettings.section.files}"></h2>
+    <table style="white-space:nowrap" class="indent">
+        <tr>
+            <td class="chip-label" th:text="#{generalsettings.musicmask}"></td>
+            <td>
+                <div th:replace="~{chipList::editor(field='musicFileTypes',kind='types',add=#{chips.types.add},empty=#{chips.types.empty},label=#{generalsettings.musicmask},defaults=${musicFileTypesDefaults},help='musicmask')}"></div>
+            </td>
+        </tr>
+        <tr>
+            <td class="chip-label" th:text="#{generalsettings.videomask}"></td>
+            <td>
+                <div th:replace="~{chipList::editor(field='videoFileTypes',kind='types',add=#{chips.types.add},empty=#{chips.types.empty},label=#{generalsettings.videomask},defaults=${videoFileTypesDefaults},help='videomask')}"></div>
+            </td>
+        </tr>
+        <tr>
+            <td><label for="genreSeparators" th:text="#{generalsettings.genreseparators}"></label></td>
+            <td>
+                <input id="genreSeparators" th:field="*{genreSeparators}" size="8"/>
+                <th:block th:replace="~{helpToolTip((topic=genreseparators))}" />
+            </td>
+        </tr>
+        <tr>
+            <td><label for="playlistFolder" th:text="#{generalsettings.playlistfolder}"></label></td>
+            <td>
+                <input id="playlistFolder" th:field="*{playlistFolder}" size="70"/>
+                <th:block th:replace="~{helpToolTip((topic=playlistfolder))}" />
+            </td>
+        </tr>
+    </table>
 
-    <!--<div>--%>
-        <%--<form:checkbox path="organizeByFolderStructure" cssClass="checkbox" id="organizeByFolderStructure"/>--%>
-        <%--<form:label path="organizeByFolderStructure"><fmt:message key="musicfoldersettings.organizebyfolderstructure"/></form:label>--%>
-    <%--</div>--%>
+    <h2 th:text="#{musicfoldersettings.section.browsing}"></h2>
+    <table style="white-space:nowrap" class="indent">
+        <tr>
+            <td><label for="index" th:text="#{generalsettings.index}"></label></td>
+            <td>
+                <input id="index" th:field="*{index}" size="70"/>
+                <th:block th:replace="~{helpToolTip((topic=index))}" />
+            </td>
+        </tr>
+        <tr>
+            <td class="chip-label" th:text="#{generalsettings.ignoredarticles}"></td>
+            <td>
+                <div th:replace="~{chipList::editor(field='ignoredArticles',kind='words',add=#{chips.articles.add},empty=#{chips.articles.empty},label=#{generalsettings.ignoredarticles},defaults=${ignoredArticlesDefaults},help='ignoredarticles')}"></div>
+            </td>
+        </tr>
+        <tr>
+            <td class="chip-label" th:text="#{generalsettings.shortcuts}"></td>
+            <td>
+                <div th:replace="~{chipList::editor(field='shortcuts',kind='names',add=#{chips.shortcuts.add},empty=#{chips.shortcuts.empty},label=#{generalsettings.shortcuts},defaults=${shortcutsDefaults},help='shortcuts')}"></div>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            </td>
+            <td>
+                <input type="checkbox" id="sortAlbumsByYear" th:field="*{sortAlbumsByYear}"/>
+                <label for="sortAlbumsByYear" th:text="#{generalsettings.sortalbumsbyyear}"></label>
+            </td>
+        </tr>
+    </table>
 
-    <%--<p class="detail" style="width:60%;white-space:normal;">--%>
-        <%--<fmt:message key="musicfoldersettings.organizebyfolderstructure.description"/>--%>
-    <%--</p>
-    -->
+    <h2 th:text="#{musicfoldersettings.section.coverart}"></h2>
+    <table style="white-space:nowrap" class="indent">
+        <tr>
+            <td class="chip-label" th:text="#{generalsettings.coverartmask}"></td>
+            <td>
+                <div th:replace="~{chipList::editor(field='coverArtFileTypes',kind='types',add=#{chips.types.add},empty=#{chips.types.empty},label=#{generalsettings.coverartmask},defaults=${coverArtFileTypesDefaults},help='coverartmask')}"></div>
+                <p class="detail" style="white-space:normal; margin-top:0" th:text="#{generalsettings.coverartmask.order}"></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label for="coverArtSource" th:text="#{generalsettings.coverartsource}"></label></td>
+            <td>
+                <select id="coverArtSource" th:field="*{coverArtSource}" style="width:15em">
+                    <option th:value="${T(org.airsonic.player.domain.CoverArtSource).FILETAG}" th:text="#{generalsettings.coverartsource.option.filetag}"></option>
+                    <option th:value="${T(org.airsonic.player.domain.CoverArtSource).TAGFILE}" th:text="#{generalsettings.coverartsource.option.tagfile}"></option>>
+                    <option th:value="${T(org.airsonic.player.domain.CoverArtSource).FILE}" th:text="#{generalsettings.coverartsource.option.file}"></option>
+                    <option th:value="${T(org.airsonic.player.domain.CoverArtSource).TAG}" th:text="#{generalsettings.coverartsource.option.tag}"></option>
+                </select>
+                <th:block th:replace="~{helpToolTip((topic=coverartsource))}" />
+            </td>
+        </tr>
+        <tr>
+            <td><label for="coverArtQuality" th:text="#{generalsettings.coverartquality}"></label></td>
+            <td>
+                <input id="coverArtQuality" th:field="*{coverArtQuality}" size="15em"/>
+                <th:block th:replace="~{helpToolTip((topic=coverartquality))}" />
+            </td>
+        </tr>
+        <tr>
+            <td><label for="coverArtConcurrency" th:text="#{generalsettings.coverartconcurrency}"></label></td>
+            <td>
+                <input id="coverArtConcurrency" th:field="*{coverArtConcurrency}" size="15em"/>
+                <th:block th:replace="~{helpToolTip((topic=coverartconcurrency))}" />
+            </td>
+        </tr>
+    </table>
 
-    <p >
-        <input type="submit" th:value="#{common.save}" style="margin-right:0.3em">
-        <a th:href='nowPlaying'><input type="button" th:value="#{common.cancel}"></a>
-    </p>
-
+    <div th:replace="~{settingsHeader::save(errors=${#fields.hasAnyErrors()},form=null)}"></div>
 </form>
 
-<hr/>
+<h2 th:text="#{musicfoldersettings.section.maintenance}"></h2>
+<div class="forward"><a href="musicFolderSettings?scanNow" th:text="#{musicfoldersettings.scannow}"></a>
+    <th:block th:replace="~{helpToolTip((topic=scanMediaFolders))}" /></div>
+<p th:if="${command.scanning}" style="width:60%"><b th:text="#{musicfoldersettings.nowscanning}"></b></p>
+<p class="forward"><a href="musicFolderSettings.view?expunge" th:text="#{musicfoldersettings.expunge}"></a></p>
+<p class="detail" style="width:60%;white-space:normal;margin-top:-10px;" th:text="#{musicfoldersettings.expunge.description}">
+</p>
+
 <form th:action="@{/musicFolderSettings}" method="post">
     <h3 th:text="#{musicfoldersettings.missingcoverart.title}">Remove missing cover art</h3>
     <p class="detail" style="width:60%;white-space:normal;" th:text="#{musicfoldersettings.missingcoverart.description}"></p>
@@ -241,5 +315,10 @@
         <input type="submit" th:value="#{musicfoldersettings.migrate.submit}" value="Migrate" data-on-click="confirmSubmit" data-confirm="Are you sure you want to migrate matching music folder roots? This will update folder paths in the database."/>
     </div>
 </form>
+
+<details class="settings-more" th:open="${radioOpen == true or param.radio != null}">
+    <summary th:utext="#{musicfoldersettings.section.radio(${#lists.size(radioCommand.internetRadios)})}"></summary>
+    <th:block th:replace="~{radioStations :: stations}" />
+</details>
 
 </body></html>

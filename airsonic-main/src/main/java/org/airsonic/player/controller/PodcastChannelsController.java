@@ -22,7 +22,6 @@ import org.airsonic.player.domain.User;
 import org.airsonic.player.domain.UserSettings;
 import org.airsonic.player.service.PersonalSettingsService;
 import org.airsonic.player.service.SecurityService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,14 +42,20 @@ import java.util.Map;
 @RequestMapping({"/podcastChannels", "/podcastChannels.view"})
 public class PodcastChannelsController {
 
-    @Autowired
-    private PersonalSettingsService personalSettingsService;
-    @Autowired
-    private SecurityService securityService;
+    private final PersonalSettingsService personalSettingsService;
+    private final SecurityService securityService;
+    private final PodcastRulesFactory podcastRulesFactory;
+
+    public PodcastChannelsController(PersonalSettingsService personalSettingsService,
+            SecurityService securityService, PodcastRulesFactory podcastRulesFactory) {
+        this.personalSettingsService = personalSettingsService;
+        this.securityService = securityService;
+        this.podcastRulesFactory = podcastRulesFactory;
+    }
 
     @GetMapping
     protected ModelAndView handleRequestInternal(HttpServletRequest request, HttpServletResponse response) {
-        User user = securityService.getCurrentUser(request);
+        User user = securityService.requireCurrentUser(request);
         UserSettings userSettings = personalSettingsService.getUserSettings(user.getUsername());
 
         Map<String, Object> map = new HashMap<>();
@@ -61,6 +66,10 @@ public class PodcastChannelsController {
         map.put("viewAsList", userSettings.getViewAsList());
         map.put("initialPaginationSize", userSettings.getPaginationSizePlaylist());
         map.put("podcastIndexEnabled", userSettings.getPodcastIndexEnabled());
+        if (user.isAdminRole()) {
+            result.addObject("podcastRules", podcastRulesFactory.create());
+            result.addObject("podcastRulesOpen", request.getParameter("rules") != null);
+        }
         return result;
     }
 }

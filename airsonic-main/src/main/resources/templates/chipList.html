@@ -1,0 +1,37 @@
+<!--/*
+  A list of short values as chips (chipList.js). field is the name of a property of the form's
+  command that holds the list as text. Without scripts only the text field is shown.
+
+  kind:  types (file types), words, or names (which may contain spaces, and are in quotes then)
+  add:   the placeholder of the box to add a value
+  empty: what an empty list means
+*/-->
+<div th:fragment="editor(field, kind, label, add, empty, defaults, help)" class="chip-list" th:data-kind="${kind}"
+     th:data-defaults="${defaults}" th:data-remove="#{chips.remove('{0}')}">
+    <ul class="chips" th:aria-label="${label}" hidden></ul>
+    <p class="detail chip-empty" th:text="${empty}" hidden></p>
+    <input th:field="*{__${field}__}" class="chip-text" data-on-change="showChangedChips" aria-label="Values" th:aria-label="${label}" size="70" autocapitalize="none" spellcheck="false"/>
+    <div class="chip-tools" hidden>
+        <th:block th:replace="~{:: box(${label}, ${add})}" />
+        <button type="button" class="link-button" data-on-click="toggleChipText" th:data-chips="#{chips.list}" th:data-text="#{chips.text}" th:text="#{chips.text}"></button>
+        <button type="button" class="link-button" data-on-click="restoreChips" th:text="#{chips.defaults}"></button>
+        <th:block th:replace="~{helpToolTip((topic=${help}))}" />
+    </div>
+</div>
+
+<!--/* A narrow one for the cells of a table, without the extras. */-->
+<div th:fragment="cell(field, kind, label, add, empty)" class="chip-list chip-cell" th:data-kind="${kind}"
+     th:data-remove="#{chips.remove('{0}')}">
+    <ul class="chips" th:aria-label="${label}" hidden></ul>
+    <p class="detail chip-empty" th:text="${empty}" hidden></p>
+    <input th:field="*{__${field}__}" class="chip-text" data-on-change="showChangedChips" aria-label="Values" th:aria-label="${label}" size="36" autocapitalize="none" spellcheck="false"/>
+    <div class="chip-tools" hidden>
+        <th:block th:replace="~{:: box(${label}, ${add})}" />
+    </div>
+</div>
+
+<span th:fragment="box(label, add)" class="chip-add">
+    <input type="text" size="14" autocapitalize="none" autocomplete="off" spellcheck="false" data-on-keydown="chipKey" data-on-input="chipInput" aria-label="Add a value"
+           th:placeholder="${add}" th:aria-label="|${label}: ${add}|"/>
+    <button type="button" data-on-click="addChips" th:text="#{common.add}"></button>
+</span>
