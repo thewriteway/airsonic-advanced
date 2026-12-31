@@ -4,22 +4,29 @@
 -->
 Airsonic-Neo
 =================
-![Release](https://shieldcn.dev/github/release/thewriteway/airsonic-advanced)
-![Downloads](https://shieldcn.dev/github/downloads/thewriteway/airsonic-advanced.svg)
-![Stars](https://shieldcn.dev/github/stars/thewriteway/airsonic-advanced)
-![Forks](https://shieldcn.dev/github/forks/thewriteway/airsonic-advanced)
-![Commits](https://shieldcn.dev/github/commits/thewriteway/airsonic-advanced)
-[![CodeQL](https://github.com/thewriteway/airsonic-advanced/actions/workflows/codeql.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/codeql.yml)
-[![Edge build](https://github.com/thewriteway/airsonic-advanced/actions/workflows/edge.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/edge.yml)
-[![Trivy scan](https://github.com/thewriteway/airsonic-advanced/actions/workflows/trivy_scan.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/trivy_scan.yml)
-[![Snyk Security](https://github.com/thewriteway/airsonic-advanced/actions/workflows/snyk-security.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/snyk-security.yml)
-[![Quality gate](https://shieldcn.dev/sonar/quality-gate/thewriteway_airsonic-advanced.svg)](https://sonarcloud.io/dashboard?id=thewriteway_airsonic-advanced)
-[![License](https://shieldcn.dev/github/license/thewriteway/airsonic-advanced.svg)](LICENSE.txt)
-[![Last commit](https://shieldcn.dev/github/last-commit/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/commits/main)
-[![Contributors](https://shieldcn.dev/github/contributors/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/graphs/contributors)
+
+<div align="center">
+
+[![Release](https://shieldcn.dev/github/release/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/releases)
+[![Docker](https://shieldcn.dev/badge/Docker-amd64%20%7C%20arm64-2496ED.svg?logo=docker)](https://github.com/thewriteway/airsonic-advanced/pkgs/container/airsonic-advanced)
 ![Java](https://shieldcn.dev/badge/Java-25%2B-ED8B00.svg?logo=openjdk)
 ![Spring Boot](https://shieldcn.dev/badge/Spring%20Boot-4.2-6DB33F.svg?logo=springboot)
-[![Docker](https://shieldcn.dev/badge/Docker-amd64%20%7C%20arm64-2496ED.svg?logo=docker)](https://github.com/thewriteway/airsonic-advanced/pkgs/container/airsonic-advanced)
+[![License](https://shieldcn.dev/github/license/thewriteway/airsonic-advanced.svg)](LICENSE.txt)
+
+[![Edge build](https://github.com/thewriteway/airsonic-advanced/actions/workflows/edge.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/edge.yml)
+[![Quality gate](https://shieldcn.dev/sonar/quality-gate/thewriteway_airsonic-advanced.svg)](https://sonarcloud.io/dashboard?id=thewriteway_airsonic-advanced)
+[![CodeQL](https://github.com/thewriteway/airsonic-advanced/actions/workflows/codeql.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/codeql.yml)
+[![Trivy scan](https://github.com/thewriteway/airsonic-advanced/actions/workflows/trivy_scan.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/trivy_scan.yml)
+[![Snyk Security](https://github.com/thewriteway/airsonic-advanced/actions/workflows/snyk-security.yml/badge.svg)](https://github.com/thewriteway/airsonic-advanced/actions/workflows/snyk-security.yml)
+
+[![Last commit](https://shieldcn.dev/github/last-commit/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/commits/main)
+[![Commits](https://shieldcn.dev/github/commits/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/commits/main)
+[![Contributors](https://shieldcn.dev/github/contributors/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/graphs/contributors)
+[![Downloads](https://shieldcn.dev/github/downloads/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/releases)
+[![Stars](https://shieldcn.dev/github/stars/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/stargazers)
+[![Forks](https://shieldcn.dev/github/forks/thewriteway/airsonic-advanced.svg)](https://github.com/thewriteway/airsonic-advanced/forks)
+
+</div>
 
 Airsonic is a free, web-based media streamer providing ubiquitous access to your music. Use it to share your music with friends, or to listen to your own music while at work. You can stream to multiple players simultaneously, for instance to one player in your kitchen and another in your living room.
 
