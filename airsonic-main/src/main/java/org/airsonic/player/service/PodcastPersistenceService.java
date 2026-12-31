@@ -286,6 +286,8 @@ public class PodcastPersistenceService {
         if (!Files.exists(channelDir)) {
             try {
                 Files.createDirectories(channelDir);
+                // the folders of the users are cached without the podcast folder if it didn't exist then
+                mediaFolderService.clearMusicFolderCache();
             } catch (IOException e) {
                 throw new RuntimeException("Failed to create directory " + channelDir, e);
             }

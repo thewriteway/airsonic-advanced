@@ -637,7 +637,8 @@ public class SecurityService implements UserDetailsService {
         userRepository.saveAndFlush(user);
         userCredentialRepository.saveAndFlush(uc);
         mediaFolderService.setMusicFoldersForUser(user.getUsername(),
-                MusicFolder.toIdList(mediaFolderService.getAllMusicFolders()));
+                // also those that don't exist on disk (yet), such as the podcast folder at the first start
+                MusicFolder.toIdList(mediaFolderService.getAllMusicFolders(true, true)));
         String safeUsername = StringUtil.sanitizeForLog(user.getUsername());
         LOG.info("Created user {}", safeUsername);
     }

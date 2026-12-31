@@ -36,6 +36,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -164,6 +165,24 @@ class MediaFolderServiceTest {
         // caching test
         mediaFolderService.getMusicFoldersForUser(TEST_USER_NAME);
         verify(userRepository).findByUsername(TEST_USER_NAME);
+    }
+
+    /** An account may be older than the podcast folder, so the folder isn't always among the stored ones. */
+    @Test
+    void testPodcastRoleIncludesPodcastFolder() {
+        MusicFolder podcastFolder = mediaFolderService.getAllMusicFolders().stream()
+                .filter(f -> f.getType() == Type.PODCAST).findFirst().orElseThrow();
+        assertEquals(List.of(), mediaFolderService.getMusicFoldersForUser(TEST_USER_NAME));
+
+        User user = userRepository.findById(TEST_USER_NAME).get();
+        user.setRoles(Set.of(User.Role.PODCAST));
+        userRepository.save(user);
+        mediaFolderService.clearMusicFolderCache();
+        assertEquals(List.of(podcastFolder), mediaFolderService.getMusicFoldersForUser(TEST_USER_NAME));
+
+        // not twice if it is stored as well
+        mediaFolderService.setMusicFoldersForUser(TEST_USER_NAME, List.of(podcastFolder.getId()));
+        assertEquals(List.of(podcastFolder), mediaFolderService.getMusicFoldersForUser(TEST_USER_NAME));
     }
 
     @Test

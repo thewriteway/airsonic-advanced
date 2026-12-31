@@ -62,7 +62,7 @@ public class SecurityServiceTestCase {
         when(settingsService.getDecodablePasswordEncoder()).thenReturn("encrypted-AES-GCM");
         when(userRepository.saveAndFlush(any(User.class))).thenReturn(null);
         when(userCredentialRepository.saveAndFlush(any(UserCredential.class))).thenReturn(null);
-        when(mediaFolderService.getAllMusicFolders()).thenReturn(List.of(new MusicFolder()));
+        when(mediaFolderService.getAllMusicFolders(true, true)).thenReturn(List.of(new MusicFolder()));
 
         // when
         securityService.createGuestUserIfNotExists();

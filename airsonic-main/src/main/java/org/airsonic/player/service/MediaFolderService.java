@@ -26,8 +26,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
@@ -86,6 +88,10 @@ public class MediaFolderService {
 
     /**
      * Returns all music folders a user have access to. Non-existing and disabled folders are not included.
+     * <p>
+     * The podcast role includes access to the podcast folders. That must not depend on the folders stored for the user,
+     * as an account may be older than the podcast folder.
+     *
      * @param username Username to get music folders for.
      * @return Possibly empty list of music folders.
      */
@@ -94,8 +100,12 @@ public class MediaFolderService {
         return cachedMusicFoldersPerUser.computeIfAbsent(username, u -> {
             return userRepository.findByUsername(u)
                 .map(user -> {
-                    return user.getMusicFolders()
-                        .stream()
+                    Stream<MusicFolder> podcastFolders = user.isPodcastRole()
+                        ? getAllMusicFolders().stream().filter(folder -> folder.getType() == Type.PODCAST)
+                        : Stream.empty();
+                    Set<Integer> ids = new HashSet<>();
+                    return Stream.concat(user.getMusicFolders().stream(), podcastFolders)
+                        .filter(folder -> ids.add(folder.getId()))
                         .filter(folder -> folder.isEnabled() && !folder.isDeleted() && Files.exists(folder.getPath()))
                         .collect(Collectors.toList());
                 })
