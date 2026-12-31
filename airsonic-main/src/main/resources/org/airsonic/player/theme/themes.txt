@@ -63,6 +63,3 @@ slick "Slick" default_dark
 hicon "High Contrast" default
 hiconi "High Contrast (Inverted)" default_dark
 hitech "High-Tech" default_dark
-
-# BUUF Theme by Fractal Systems - Based on icons by Paul Davey aka Mattahan. All rights reserved.
-buuftheme "BUUF Theme" default_dark
