@@ -147,12 +147,45 @@ public class PodcastManagementService {
      * @return the created channel
      */
     public PodcastChannel createChannel(String url) {
+        return createChannel(url, null);
+    }
+
+    /**
+     * Create a channel from the given url
+     *
+     * @param url      the url to create the channel from
+     * @param username the user whose podcast page tells why if the podcast can't be added, or null for none
+     * @return the created channel, or null if the url is not valid
+     */
+    public PodcastChannel createChannel(String url, String username) {
         PodcastChannel channel = podcastPersistenceService.createChannel(url);
-        if (channel != null) {
-            // a feed that cannot be fetched or parsed would otherwise stay behind as an untitled, broken channel
-            refreshAndFinish(channel, true, true);
+        if (channel == null) {
+            sendCreationFailure(username, url, "This is not a valid address");
+            return null;
         }
+        refreshAndFinish(channel, true, () -> {
+            // a feed that cannot be fetched or parsed would otherwise stay behind as an untitled, broken channel
+            LOG.warn("Removing podcast channel {} ({}) because its feed could not be loaded", channel.getId(), channel.getUrl());
+            PodcastChannel failed = podcastPersistenceService.getChannel(channel.getId());
+            deleteChannel(channel.getId());
+            sendCreationFailure(username, url, failed == null ? null : failed.getErrorMessage());
+        });
         return channel;
+    }
+
+    private void sendCreationFailure(String username, String url, String reason) {
+        if (username != null) {
+            asyncWebSocketClient.sendToUser(username, "/queue/podcasts/failed", new CreationFailure(url, reason));
+        }
+    }
+
+    /**
+     * Tells the podcast page that a podcast was not added.
+     *
+     * @param url    the address the user entered
+     * @param reason why, or null if it is not known
+     */
+    public record CreationFailure(String url, String reason) {
     }
 
     /**
@@ -173,15 +206,17 @@ public class PodcastManagementService {
      * @param downloadEpisodes if true, download episodes
      */
     public void refreshChannels(final List<PodcastChannel> channels, final boolean downloadEpisodes) {
-        channels.forEach(channel -> refreshAndFinish(channel, downloadEpisodes, false));
+        channels.forEach(channel -> refreshAndFinish(channel, downloadEpisodes, null));
     }
 
-    private void refreshAndFinish(PodcastChannel channel, boolean downloadEpisodes, boolean deleteOnFailure) {
+    /**
+     * @param onFailure what to do if the feed can't be loaded, or null to keep the channel and mark it as failed
+     */
+    private void refreshAndFinish(PodcastChannel channel, boolean downloadEpisodes, Runnable onFailure) {
         podcastRefresher.refresh(channel.getId(), downloadEpisodes).whenComplete((result, x) -> {
             if (x != null || !Boolean.TRUE.equals(result)) {
-                if (deleteOnFailure) {
-                    LOG.warn("Removing podcast channel {} ({}) because its feed could not be loaded", channel.getId(), channel.getUrl());
-                    deleteChannel(channel.getId());
+                if (onFailure != null) {
+                    onFailure.run();
                 } else if (x != null) {
                     LOG.error("Failed to refresh channel {}", channel.getId(), x);
                     podcastPersistenceService.setChannelError(channel, x.getMessage());

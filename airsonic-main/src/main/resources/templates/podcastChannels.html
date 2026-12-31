@@ -73,6 +73,8 @@
 
           Page.define("podcastChannels", function (page) {
               var podcasts = [];
+              // the details of a podcast may arrive after the message that it was deleted
+              var deletedIds = new Set();
               var searchResults = [];
               var newestPodcasts = [];
                   var viewAsList = /*[[${model.viewAsList}]]*/ false;
@@ -522,13 +524,18 @@
 
                 page.subscribe({
                     '/topic/podcasts/deleted': function(msg) {
-                        deletedPodcastCallback(JSON.parse(msg.body));
+                        var id = JSON.parse(msg.body);
+                        deletedIds.add(id);
+                        deletedPodcastCallback(id);
                     },
                     '/topic/podcasts/updated': function(msg) {
                         updatedPodcastCallback(JSON.parse(msg.body));
                     },
                     '/user/queue/podcasts/channel': function(msg) {
                         getPodcastCallback(JSON.parse(msg.body));
+                    },
+                    '/user/queue/podcasts/failed': function(msg) {
+                        creationFailedCallback(JSON.parse(msg.body));
                     },
                     '/user/queue/podcasts/search': function(msg) {
                         searchCallback(JSON.parse(msg.body));
@@ -574,12 +581,26 @@
                 newestPodcastTable.ajax.reload().columns.adjust();
               }
               function getPodcastCallback(podcast) {
+                if (deletedIds.has(podcast.id)) {
+                    return;
+                }
                 deletedPodcastCallback(podcast.id);
                 podcasts.push(podcast);
                 podcastsTable.ajax.reload().columns.adjust();
                 generateThumb(podcast, 30);
                 // reload podcast names
                 newestPodcastTable.ajax.reload().columns.adjust();
+              }
+
+              function creationFailedCallback(failure) {
+                var message = /*[[#{podcastreceiver.addfailed}]]*/ "{0}: {1}";
+                $().toastmessage("showToast", {
+                    type: "error",
+                    sticky: true,
+                    text: message
+                        .replace("{0}", () => escapeHtml(failure.url || ""))
+                        .replace("{1}", () => escapeHtml(failure.reason || /*[[#{podcastreceiver.addfailed.unknown}]]*/ ""))
+                });
               }
 
               function searchCallback(results) {

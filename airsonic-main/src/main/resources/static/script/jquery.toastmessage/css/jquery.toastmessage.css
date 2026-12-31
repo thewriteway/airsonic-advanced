@@ -30,6 +30,8 @@
 .toast-item p {
     text-align: left;
     margin-left: 50px;
+    margin-right: 24px;
+    overflow-wrap: anywhere;
 }
 
 .toast-item-close {

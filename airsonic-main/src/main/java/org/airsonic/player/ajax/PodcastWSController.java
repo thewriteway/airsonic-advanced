@@ -42,10 +42,15 @@ public class PodcastWSController {
         return podcastPersistenceService.getAllChannels().stream().map(this::wrap).collect(toList());
     }
 
+    /**
+     * @return the channel, or null (nothing is sent) if it no longer exists: a new one is removed again right after its
+     *         last update if its feed can't be loaded
+     */
     @MessageMapping("channel")
     @SendToUser(broadcast = false)
     public PodcastChannelInfo getPodcastChannel(Integer channelId) {
-        return wrap(podcastPersistenceService.getChannel(channelId));
+        PodcastChannel channel = podcastPersistenceService.getChannel(channelId);
+        return channel == null ? null : wrap(channel);
     }
 
     private PodcastChannelInfo wrap(PodcastChannel channel) {
@@ -57,7 +62,7 @@ public class PodcastWSController {
     @MessageMapping("create")
     public void createChannel(Principal principal, String url) {
         checkPodcastRole(principal);
-        podcastManagementService.createChannel(StringUtils.trimToNull(url));
+        podcastManagementService.createChannel(StringUtils.trimToNull(url), principal.getName());
     }
 
     @MessageMapping("delete")

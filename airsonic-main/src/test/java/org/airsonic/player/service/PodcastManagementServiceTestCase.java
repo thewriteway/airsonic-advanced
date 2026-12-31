@@ -208,6 +208,32 @@ public class PodcastManagementServiceTestCase {
     }
 
     @Test
+    void testCreateChannelTellsUserWhyFeedCannotBeLoaded() {
+        PodcastChannel failed = new PodcastChannel("http://example.com/feed");
+        failed.setErrorMessage("The server was not found");
+        when(mockedChannel.getId()).thenReturn(5);
+        when(podcastPersistenceService.createChannel("http://example.com/feed")).thenReturn(mockedChannel);
+        when(podcastRefresher.refresh(5, true)).thenReturn(CompletableFuture.completedFuture(false));
+        when(podcastPersistenceService.getChannel(5)).thenReturn(failed);
+
+        podcastManagementService.createChannel("http://example.com/feed", "listener");
+
+        verify(podcastPersistenceService).deleteChannel(5);
+        verify(asyncWebSocketClient).sendToUser("listener", "/queue/podcasts/failed",
+                new PodcastManagementService.CreationFailure("http://example.com/feed", "The server was not found"));
+    }
+
+    @Test
+    void testCreateChannelTellsUserAboutInvalidAddress() {
+        when(podcastPersistenceService.createChannel("no address")).thenReturn(null);
+
+        podcastManagementService.createChannel("no address", "listener");
+
+        verify(asyncWebSocketClient).sendToUser("listener", "/queue/podcasts/failed",
+                new PodcastManagementService.CreationFailure("no address", "This is not a valid address"));
+    }
+
+    @Test
     void testCreateChannelKeepsChannelWhenFeedLoads() {
         when(mockedChannel.getId()).thenReturn(5);
         when(podcastPersistenceService.createChannel("http://example.com/feed")).thenReturn(mockedChannel);

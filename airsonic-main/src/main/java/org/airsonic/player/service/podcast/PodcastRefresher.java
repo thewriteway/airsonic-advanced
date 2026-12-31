@@ -23,7 +23,6 @@ import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.util.Timeout;
-import org.jdom2.Document;
 import org.jdom2.Element;
 import org.jdom2.JDOMException;
 import org.jdom2.Namespace;
@@ -35,8 +34,13 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Service;
 
+import javax.net.ssl.SSLException;
+
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -61,6 +65,8 @@ public class PodcastRefresher {
 
     private static final DateTimeFormatter ALTERNATIVE_RSS_DATE_FORMAT = DateTimeFormatter
             .ofPattern("[E, ]d MMM y HH:mm[:ss] z");
+
+    private static final String NOT_A_FEED = "The address does not lead to a podcast feed";
 
     @Autowired
     private PodcastPersistenceService podcastPersistenceService;
@@ -101,14 +107,7 @@ public class PodcastRefresher {
         method.setConfig(HttpClientConfig.responseTimeout(Timeout.ofMinutes(10)));
         method.addHeader("User-Agent", "Airsonic/" + versionService.getLocalVersion());
         try {
-            Document document = httpClient.execute(method, response -> {
-                try (InputStream in = response.getEntity().getContent()) {
-                    return createSAXBuilder().build(in);
-                } catch (JDOMException e) {
-                    throw new IOException("Failed to parse RSS feed " + channel.getUrl(), e);
-                }
-            });
-            Element channelElement = document.getRootElement().getChild("channel");
+            Element channelElement = httpClient.execute(method, PodcastRefresher::readFeed);
 
             podcastPersistenceService.updateChannelByElement(channel, channelElement);
             asyncWebSocketClient.send("/topic/podcasts/updated", channel.getId());
@@ -116,7 +115,7 @@ public class PodcastRefresher {
             refreshEpisodes(channel, channelElement.getChildren("item"));
         } catch (Exception x) {
             LOG.warn("Failed to get/parse RSS file for Podcast channel {}", channel.getUrl(), x);
-            podcastPersistenceService.setChannelError(channel, PodcastUtil.getErrorMessage(x));
+            podcastPersistenceService.setChannelError(channel, describeFailure(x));
             asyncWebSocketClient.send("/topic/podcasts/updated", channel.getId());
             return CompletableFuture.completedFuture(false);
         }
@@ -126,6 +125,40 @@ public class PodcastRefresher {
             asyncWebSocketClient.send("/topic/podcasts/updated", channel.getId());
         }
         return CompletableFuture.completedFuture(true);
+    }
+
+    /**
+     * Returns the channel element of the feed.
+     *
+     * @throws IOException if there is no usable feed, with a message for the user
+     */
+    static Element readFeed(ClassicHttpResponse response) throws IOException {
+        if (response.getCode() >= HttpStatus.SC_CLIENT_ERROR) {
+            throw new IOException("The server answered with error " + response.getCode());
+        }
+        if (response.getEntity() == null) {
+            throw new IOException(NOT_A_FEED);
+        }
+        try (InputStream in = response.getEntity().getContent()) {
+            Element channelElement = createSAXBuilder().build(in).getRootElement().getChild("channel");
+            if (channelElement == null) {
+                throw new IOException(NOT_A_FEED);
+            }
+            return channelElement;
+        } catch (JDOMException e) {
+            throw new IOException(NOT_A_FEED + ", or the feed has errors", e);
+        }
+    }
+
+    /** Tells the user why a feed could not be loaded. The log has the details. */
+    static String describeFailure(Exception x) {
+        return switch (x) {
+            case UnknownHostException e -> "The server was not found";
+            case SSLException e -> "The server has no valid certificate for a secure connection";
+            case SocketException e -> "The server could not be reached";
+            case SocketTimeoutException e -> "The server did not answer in time";
+            default -> PodcastUtil.getErrorMessage(x);
+        };
     }
 
     private String formatDuration(String duration) {

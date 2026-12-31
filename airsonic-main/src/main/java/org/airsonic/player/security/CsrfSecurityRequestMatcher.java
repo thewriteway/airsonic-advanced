@@ -1,5 +1,6 @@
 package org.airsonic.player.security;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RegexRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -25,7 +26,9 @@ public class CsrfSecurityRequestMatcher implements RequestMatcher {
 
     public CsrfSecurityRequestMatcher() {
         this.whiteListedMatchers = Arrays.asList(
-            new RegexRequestMatcher("/rest/.*\\.view(\\?.*)?", "POST"),
+            // the Subsonic API: apps send their credentials with every call, and may use POST (formPost extension) with or
+            // without the .view suffix
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/rest/**"),
             new RegexRequestMatcher("/search(?:\\.view)?", "POST"),
             PathPatternRequestMatcher.withDefaults().matcher("/websocket/**")
             // websockets are protected by stomp headers
