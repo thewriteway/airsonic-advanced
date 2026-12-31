@@ -31,7 +31,7 @@ public class PlayQueueInputStream extends InputStream {
     public int read() throws IOException {
         byte[] b = new byte[1];
         int n = read(b);
-        return n == -1 ? -1 : b[0];
+        return n == -1 ? -1 : b[0] & 0xFF;
     }
 
     @Override

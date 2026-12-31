@@ -25,6 +25,7 @@ import org.airsonic.player.domain.PlayQueue;
 import org.airsonic.player.domain.PlayQueue.RepeatStatus;
 import org.airsonic.player.domain.Player;
 import org.airsonic.player.domain.SavedPlayQueue;
+import org.airsonic.player.domain.UserSettings;
 import org.airsonic.player.repository.SavedPlayQueueRepository;
 import org.airsonic.player.service.websocket.AsyncWebSocketClient;
 import org.junit.jupiter.api.AfterEach;
@@ -70,6 +71,11 @@ class PlayQueueServiceTest {
     private MediaFileService mediaFileService;
     @Mock
     private SavedPlayQueueRepository savedPlayQueueRepository;
+
+    @Mock
+    private SecurityService securityService;
+    @Mock
+    private PersonalSettingsService personalSettingsService;
 
     @InjectMocks
     private PlayQueueService playQueueService;
@@ -280,6 +286,53 @@ class PlayQueueServiceTest {
             // nothing to start, so no skip message is sent to the player
             assertEquals(-1, info.getStartPlayerAt());
             verify(webSocketClient, never()).sendToUser(anyString(), eq("/queue/playqueues/1/skip"), any(), any());
+        }
+
+        @Test
+        void testFilesFromForbiddenFoldersAreNotQueued() {
+            MediaFile allowed = song(1);
+            MediaFile forbidden = song(2);
+            when(securityService.isFolderAccessAllowed(allowed, "testuser")).thenReturn(true);
+            when(securityService.isFolderAccessAllowed(forbidden, "testuser")).thenReturn(false);
+            when(mediaFileService.getMediaFile(1)).thenReturn(allowed);
+            when(mediaFileService.getMediaFile(2)).thenReturn(forbidden);
+            when(mediaFileService.getDescendantsOf(allowed, true)).thenReturn(List.of(allowed));
+            when(mediaFileService.getDescendantsOf(forbidden, true)).thenReturn(List.of(forbidden));
+
+            playQueueService.add(mockedPlayer, List.of(1, 2), null, false, true);
+            assertEquals(List.of(allowed), playQueue.getFiles());
+
+            when(mediaFileService.getRandomSongsForParent(forbidden, 5)).thenReturn(List.of(forbidden, allowed));
+            playQueueService.playRandom(mockedPlayer, 2, 5, null);
+            assertEquals(List.of(allowed), playQueue.getFiles());
+
+            when(personalSettingsService.getUserSettings("testuser")).thenReturn(new UserSettings("testuser"));
+            playQueueService.playMediaFile(mockedPlayer, 2, null);
+            assertTrue(playQueue.getFiles().isEmpty());
+        }
+
+        @Test
+        void testSavedQueueIsLoadedWithoutForbiddenFiles() {
+            MediaFile allowed = song(1);
+            MediaFile forbidden = song(2);
+            when(securityService.isFolderAccessAllowed(allowed, "testuser")).thenReturn(true);
+            when(securityService.isFolderAccessAllowed(forbidden, "testuser")).thenReturn(false);
+            when(mediaFileService.checkLastModified(any())).thenAnswer(i -> i.getArgument(0));
+            SavedPlayQueue saved = new SavedPlayQueue("testuser");
+            saved.setMediaFiles(List.of(forbidden, allowed));
+            when(savedPlayQueueRepository.findByUsername("testuser")).thenReturn(Optional.of(saved));
+
+            playQueueService.loadSavedPlayQueue(mockedPlayer, null);
+
+            assertEquals(List.of(allowed), playQueue.getFiles());
+        }
+
+        private static MediaFile song(int id) {
+            MediaFile file = new MediaFile();
+            file.setId(id);
+            file.setPath(id + ".mp3");
+            file.setMediaType(MediaFile.MediaType.MUSIC);
+            return file;
         }
 
         @Test

@@ -37,7 +37,6 @@ import org.airsonic.player.util.FileUtil;
 import org.airsonic.player.util.NetworkUtil;
 import org.airsonic.player.util.PodcastUtil;
 import org.airsonic.player.util.StringUtil;
-import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.jdom2.Element;
 import org.jdom2.Namespace;
@@ -179,7 +178,7 @@ public class PodcastPersistenceService {
             return channel;
         }
         String channelTitle = StringUtil.removeMarkup(element.getChildTextTrim("title"));
-        MediaFile mediaFile = createChannelDirectory(channelTitle);
+        MediaFile mediaFile = createChannelDirectory(channel, channelTitle);
         channel.setTitle(channelTitle);
         channel.setDescription(StringUtil.removeMarkup(element.getChildTextTrim("description")));
         channel.setImageUrl(PodcastUtil.sanitizeUrl(getChannelImageUrl(element), false));
@@ -266,9 +265,10 @@ public class PodcastPersistenceService {
      * Create channel directory
      *
      * @param channel Channel to create directory for
+     * @param channelTitle Title to name the directory after
      * @return MediaFile for channel directory
      */
-    private MediaFile createChannelDirectory(String channelTitle) {
+    private MediaFile createChannelDirectory(PodcastChannel channel, String channelTitle) {
         MusicFolder podcastFolder = mediaFolderService.getAllMusicFolders().stream()
                 .filter(f -> f.getType() == Type.PODCAST).findFirst().orElse(null);
 
@@ -276,8 +276,10 @@ public class PodcastPersistenceService {
             throw new RuntimeException("The podcasts directory " + podcastFolder + " isn't enabled or writeable.");
         }
 
-        String relativeChannelDir = channelTitle != null ? StringUtil.fileSystemSafe(channelTitle)
-                : RandomStringUtils.insecure().nextAlphanumeric(10);
+        // without a usable title, a name of its own that stays the same on every refresh: an empty one (or ".") would
+        // make the folder of all podcasts the channel's, to be deleted with it
+        String safeTitle = StringUtils.trimToEmpty(channelTitle == null ? null : StringUtil.fileSystemSafe(channelTitle));
+        String relativeChannelDir = safeTitle.isEmpty() || ".".equals(safeTitle) ? "channel-" + channel.getId() : safeTitle;
 
         Path channelDir = podcastFolder.getPath().resolve(relativeChannelDir);
 
@@ -577,7 +579,8 @@ public class PodcastPersistenceService {
                     }
                 });
             MediaFile mediaFile = channel.getMediaFile();
-            if (mediaFile != null) {
+            // channels without a title used to get the folder of all podcasts, which must stay
+            if (mediaFile != null && !isMusicFolderRoot(mediaFile)) {
                 FileUtil.delete(mediaFile.getFullPath());
                 mediaFileService.delete(mediaFile);
             }
@@ -585,6 +588,11 @@ public class PodcastPersistenceService {
             return true;
         }).orElse(false);
 
+    }
+
+    private static boolean isMusicFolderRoot(MediaFile mediaFile) {
+        MusicFolder folder = mediaFile.getFolder();
+        return folder != null && folder.getPath().normalize().equals(mediaFile.getFullPath().normalize());
     }
 
     /**

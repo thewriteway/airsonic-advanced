@@ -60,6 +60,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static org.airsonic.player.service.sonos.SonosServiceRegistration.AuthenticationType;
 
@@ -414,6 +416,15 @@ public class SonosService implements SonosSoap {
         return playlist != null && !playlist.isSmart() && playlistService.isWriteAllowed(playlist, getUsername());
     }
 
+    /** The songs of a playlist that Sonos is shown, see {@link SonosHelper#forPlaylist}; its indexes count only these. */
+    private static final Predicate<MediaFile> SHOWN_IN_PLAYLIST = song -> song.isPresent() && song.isAudio();
+
+    /** The position in the whole playlist to insert at, for an index sent by Sonos (-1 or past the end: at the end). */
+    private static int toPlaylistPosition(List<MediaFile> songs, int index) {
+        List<Integer> shownPositions = PlaylistService.positionsOf(songs, SHOWN_IN_PLAYLIST);
+        return index < 0 || index >= shownPositions.size() ? songs.size() : shownPositions.get(index);
+    }
+
     private void addItemToPlaylist(int playlistId, String id, int index) {
         if (StringUtils.isBlank(id)) {
             return;
@@ -434,12 +445,8 @@ public class SonosService implements SonosSoap {
                 }
             }
         }
-        List<MediaFile> existingSongs = playlistService.getFilesInPlaylist(playlistId);
-        if (index == -1) {
-            index = existingSongs.size();
-        }
-
-        existingSongs.addAll(index, newSongs);
+        List<MediaFile> existingSongs = new ArrayList<>(playlistService.getFilesInPlaylist(playlistId, true));
+        existingSongs.addAll(toPlaylistPosition(existingSongs, index), newSongs);
         playlistService.setFilesInPlaylist(playlistId, existingSongs);
         playlistService.broadcastFileChange(playlistId, false, true);
     }
@@ -451,20 +458,24 @@ public class SonosService implements SonosSoap {
             if (isSongsWriteAllowed(playlistId)) {
 
                 SortedMap<Integer, MediaFile> indexToSong = new ConcurrentSkipListMap<>();
-                List<MediaFile> songs = playlistService.getFilesInPlaylist(playlistId);
+                List<MediaFile> songs = playlistService.getFilesInPlaylist(playlistId, true);
+                List<Integer> shownPositions = PlaylistService.positionsOf(songs, SHOWN_IN_PLAYLIST);
+                int target = toPlaylistPosition(songs, to);
                 for (int i = 0; i < songs.size(); i++) {
                     indexToSong.put(i, songs.get(i));
                 }
 
                 List<MediaFile> movedSongs = new ArrayList<>();
                 for (Integer i : parsePlaylistIndices(from)) {
-                    movedSongs.add(indexToSong.remove(i));
+                    if (i < shownPositions.size()) {
+                        movedSongs.add(indexToSong.remove(shownPositions.get(i)));
+                    }
                 }
 
                 List<MediaFile> updatedSongs = new ArrayList<>();
-                updatedSongs.addAll(indexToSong.headMap(to).values());
+                updatedSongs.addAll(indexToSong.headMap(target).values());
                 updatedSongs.addAll(movedSongs);
-                updatedSongs.addAll(indexToSong.tailMap(to).values());
+                updatedSongs.addAll(indexToSong.tailMap(target).values());
 
                 playlistService.setFilesInPlaylist(playlistId, updatedSongs);
                 playlistService.broadcastFileChange(playlistId, false, true);
@@ -478,8 +489,12 @@ public class SonosService implements SonosSoap {
         if (id.startsWith(ID_PLAYLIST_PREFIX)) {
             int playlistId = Integer.parseInt(id.replace(ID_PLAYLIST_PREFIX, ""));
             if (isSongsWriteAllowed(playlistId)) {
-                SortedSet<Integer> indicesToRemove = parsePlaylistIndices(indices);
-                List<MediaFile> songs = playlistService.getFilesInPlaylist(playlistId);
+                List<MediaFile> songs = playlistService.getFilesInPlaylist(playlistId, true);
+                List<Integer> shownPositions = PlaylistService.positionsOf(songs, SHOWN_IN_PLAYLIST);
+                Set<Integer> indicesToRemove = parsePlaylistIndices(indices).stream()
+                        .filter(i -> i < shownPositions.size())
+                        .map(shownPositions::get)
+                        .collect(Collectors.toSet());
                 List<MediaFile> updatedSongs = new ArrayList<>();
                 for (int i = 0; i < songs.size(); i++) {
                     if (!indicesToRemove.contains(i)) {

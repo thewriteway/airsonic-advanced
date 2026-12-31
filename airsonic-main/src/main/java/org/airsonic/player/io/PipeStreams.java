@@ -159,7 +159,7 @@ public class PipeStreams {
             byte[] b = new byte[1];
             int result = read(b);
 
-            return result == -1 ? -1 : b[0];
+            return result == -1 ? -1 : b[0] & 0xFF;
         }
 
         @Override

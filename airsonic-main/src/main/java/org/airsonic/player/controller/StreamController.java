@@ -71,6 +71,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * A controller which streams the content of a {@link PlayQueue} to a remote
@@ -193,8 +194,11 @@ public class StreamController {
 
             // roughly adjust for offset seconds
             if (expectedSize != null && expectedSize > 0 && offsetSeconds != null && offsetSeconds > 0 && file.getDuration() != null) {
-                byteOffset = Math.round(expectedSize * offsetSeconds / file.getDuration());
-                expectedSize = Math.max(0, expectedSize - byteOffset);
+                long offsetSize = Math.round(expectedSize * offsetSeconds / file.getDuration());
+                expectedSize = Math.max(0, expectedSize - offsetSize);
+                if (!isOffsetAppliedByTranscoder(parameters)) {
+                    byteOffset = offsetSize;
+                }
             }
 
             if (swr.checkNotModified(
@@ -237,11 +241,11 @@ public class StreamController {
         // expected stream length of the file being streamed, after transcoding; files are streamed one at a time
         AtomicReference<Long> expectedLength = new AtomicReference<>();
         BiConsumer<Long, MediaFile> fileEndListener = (bytesStreamed, mediaFile) -> {
-            // WEB player increments play count on the client side
+            // the web player tells itself what was played, since browsers load songs ahead: see PlayQueueService
             if (player.getTechnology() != PlayerTechnology.WEB && isPlayed(bytesStreamed, expectedLength.get())) {
                 mediaFileService.incrementPlayCount(player, mediaFile);
+                scrobble(mediaFile, player, true);
             }
-            scrobble(mediaFile, player, true);
             statusService.removeActiveLocalPlay(
                     new PlayStatus(status.getId(), mediaFile, player, status.getMillisSinceLastUpdate()));
         };
@@ -321,6 +325,15 @@ public class StreamController {
             return bytesStreamed >= expectedLength / 10;
         }
         return bytesStreamed >= MIN_PLAYED_BYTES;
+    }
+
+    /** Whether the transcoder starts at the requested time offset itself, so that no bytes must be skipped for it. */
+    static boolean isOffsetAppliedByTranscoder(TranscodingService.Parameters parameters) {
+        VideoTranscodingSettings settings = parameters.getVideoTranscodingSettings();
+        Transcoding transcoding = parameters.getTranscoding();
+        return settings != null && settings.getTimeOffset() > 0 && transcoding != null
+                && Stream.of(transcoding.getStep1(), transcoding.getStep2(), transcoding.getStep3())
+                        .anyMatch(step -> step != null && step.contains("%o"));
     }
 
     private void scrobble(MediaFile mediaFile, Player player, boolean submission) {
@@ -448,14 +461,16 @@ public class StreamController {
             throws ServletRequestBindingException {
         Integer existingWidth = file.getWidth();
         Integer existingHeight = file.getHeight();
-        Integer maxBitRate = ServletRequestUtils.getIntParameter(request, "maxBitRate");
+        // 0 means no limit; TranscodingService then falls back to the same default
+        int maxBitRate = ServletRequestUtils.getIntParameter(request, "maxBitRate", 0);
         int timeOffset = ServletRequestUtils.getIntParameter(request, "timeOffset", 0);
         double defaultDuration = file.getDuration() == null ? Double.MAX_VALUE : file.getDuration() - timeOffset;
         double duration = ServletRequestUtils.getDoubleParameter(request, "duration", defaultDuration);
 
         Dimension dim = getRequestedVideoSize(request.getParameter("size"));
         if (dim == null) {
-            dim = TranscodingService.getSuitableVideoSize(existingWidth, existingHeight, maxBitRate);
+            dim = TranscodingService.getSuitableVideoSize(existingWidth, existingHeight,
+                    maxBitRate > 0 ? maxBitRate : VideoPlayerController.DEFAULT_BIT_RATE);
         }
 
         return new VideoTranscodingSettings(dim.width, dim.height, timeOffset, duration);

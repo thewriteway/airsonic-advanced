@@ -504,7 +504,7 @@ public class TranscodingService {
                 Optional.ofNullable(videoTranscodingSettings).map(VideoTranscodingSettings::getOutputFilename).orElse(null));
 
         ProcessBuilder builder = transformTranscodingVariables(command, vars);
-        return new TranscodeInputStream(builder, in, tmpFile);
+        return new TranscodeInputStream(builder, in, tmpFile, tmpFile == null ? null : getTmpDirectory());
     }
 
     public ProcessBuilder transformTranscodingVariables(String command, Map<String, String> vars) {

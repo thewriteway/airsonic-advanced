@@ -28,7 +28,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.concurrent.TimeUnit;
 
 
 /**
@@ -46,6 +46,7 @@ public class TranscodeInputStream extends InputStream {
     private OutputStream processOutputStream;
     private Process process;
     private final Path tmpFile;
+    private final Path tmpDir;
 
     /**
      * Creates a transcoded input stream by executing an external process. If <code>in</code> is not null,
@@ -54,10 +55,12 @@ public class TranscodeInputStream extends InputStream {
      * @param processBuilder Used to create the external process.
      * @param in Data to feed to the process.  May be {@code null}.
      * @param tmpFile Temporary file to delete when this stream is closed.  May be {@code null}.
+     * @param tmpDir Directory the temporary file was created in.  Nothing outside of it is deleted.
      * @throws IOException If an I/O error occurs.
      */
-    public TranscodeInputStream(ProcessBuilder processBuilder, final InputStream in, Path tmpFile) throws IOException {
+    public TranscodeInputStream(ProcessBuilder processBuilder, final InputStream in, Path tmpFile, Path tmpDir) throws IOException {
         this.tmpFile = tmpFile;
+        this.tmpDir = tmpDir;
         String exe = processBuilder.command().isEmpty() ? "<unknown>" : processBuilder.command().get(0);
         int argCount = Math.max(0, processBuilder.command().size() - 1);
         LOG.info("Starting transcoder executable: {} (args={})", exe, argCount);
@@ -123,19 +126,30 @@ public class TranscodeInputStream extends InputStream {
         }
 
         if (tmpFile != null) {
-            // the tmp file is created by the transcoder in the system temp directory; refuse to
-            // delete anything outside of it in case the path was tampered with (javasecurity:S2083)
-            Path tmpDir = Paths.get(System.getProperty("java.io.tmpdir")).toAbsolutePath().normalize();
+            // refuse to delete anything outside of the directory for temp copies, in case the path was
+            // tampered with (javasecurity:S2083)
             Path target = tmpFile.toAbsolutePath().normalize();
-            if (!target.startsWith(tmpDir)) {
+            if (tmpDir == null || !target.startsWith(tmpDir.toAbsolutePath().normalize())) {
                 LOG.warn("Refusing to delete tmp file outside the temp directory: {}", target);
                 return;
             }
+            waitForProcess();
             try {
                 Files.deleteIfExists(target);
             } catch (IOException e) {
                 LOG.warn("Failed to delete tmp file: {}", target);
             }
+        }
+    }
+
+    /** Windows can't delete a file that a transcoder still has open, and it takes a moment to end. */
+    private void waitForProcess() {
+        try {
+            if (process != null && !process.waitFor(2, TimeUnit.SECONDS)) {
+                LOG.debug("Transcoder is still running");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }

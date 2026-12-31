@@ -21,18 +21,29 @@
 package org.airsonic.player.controller;
 
 import org.airsonic.player.config.AirsonicHomeConfig;
+import org.airsonic.player.domain.MediaFile;
+import org.airsonic.player.domain.Player;
+import org.airsonic.player.service.MediaFileService;
+import org.airsonic.player.service.PlayerService;
+import org.airsonic.player.service.SecurityService;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.awt.Dimension;
 import java.nio.file.Files;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -87,4 +98,29 @@ public class HLSControllerTestCase {
         }
     }
 
+    /** Every segment names the full segment length, since it tells the transcoder where the segment starts. */
+    @Test
+    public void testLastSegmentUsesTheSameSession() throws Exception {
+        when(homeConfig.getAirsonicHome()).thenReturn(Files.createTempDirectory("airsonicTest").toAbsolutePath());
+        MediaFileService mediaFileService = mock(MediaFileService.class);
+        PlayerService playerService = mock(PlayerService.class);
+        MediaFile video = new MediaFile();
+        video.setId(1);
+        video.setMediaType(MediaFile.MediaType.VIDEO);
+        video.setDuration(25.0);
+        Player player = new Player();
+        player.setId(3);
+        when(mediaFileService.getMediaFile(1)).thenReturn(video);
+        when(playerService.getPlayer(any(), any(), any())).thenReturn(player);
+        HLSController controller = new HLSController(playerService, mediaFileService, mock(SecurityService.class), null, null, null, null, homeConfig);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/hls/hls.m3u8");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        controller.handleHlsRequest(null, 1, request, response);
+
+        String playlist = response.getContentAsString();
+        assertEquals(3, StringUtils.countMatches(playlist, "duration=10"), playlist);
+        assertTrue(playlist.contains("#EXTINF:5,"), playlist);
+        assertTrue(playlist.contains("segmentIndex=2"), playlist);
+    }
 }

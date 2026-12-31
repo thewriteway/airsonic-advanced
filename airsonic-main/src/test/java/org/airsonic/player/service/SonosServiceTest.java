@@ -19,6 +19,7 @@
 
 package org.airsonic.player.service;
 
+import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.domain.Playlist;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -75,5 +76,43 @@ public class SonosServiceTest {
         playlist.setSmartRule(null);
         sonosService.removeFromContainer("playlist:7", "0", null);
         verify(playlistService).setFilesInPlaylist(7, List.of());
+    }
+
+    @Test
+    public void testEditsKeepMissingSongsAndUseTheIndexesSonosWasShown() {
+        MediaFile offline = song(1, false);
+        MediaFile first = song(2, true);
+        MediaFile second = song(3, true);
+        MediaFile third = song(4, true);
+        Playlist playlist = new Playlist();
+        playlist.setId(7);
+        PlaylistService playlistService = mock(PlaylistService.class);
+        when(playlistService.getPlaylist(7)).thenReturn(playlist);
+        when(playlistService.isWriteAllowed(playlist, "user")).thenReturn(true);
+        when(playlistService.getFilesInPlaylist(7, true)).thenReturn(List.of(offline, first, second, third));
+        WebServiceContext context = mock(WebServiceContext.class);
+        Principal principal = () -> "user";
+        when(context.getUserPrincipal()).thenReturn(principal);
+        SonosService sonosService = new SonosService();
+        ReflectionTestUtils.setField(sonosService, "playlistService", playlistService);
+        ReflectionTestUtils.setField(sonosService, "context", context);
+
+        sonosService.removeFromContainer("playlist:7", "1", null);
+        verify(playlistService).setFilesInPlaylist(7, List.of(offline, first, third));
+
+        // the last song to the front, then the first one to the end
+        sonosService.reorderContainer("playlist:7", "2", 0, null);
+        verify(playlistService).setFilesInPlaylist(7, List.of(offline, third, first, second));
+        sonosService.reorderContainer("playlist:7", "0", 3, null);
+        verify(playlistService).setFilesInPlaylist(7, List.of(offline, second, third, first));
+    }
+
+    private static MediaFile song(int id, boolean present) {
+        MediaFile song = new MediaFile();
+        song.setId(id);
+        song.setPath(id + ".mp3");
+        song.setMediaType(MediaFile.MediaType.MUSIC);
+        song.setPresent(present);
+        return song;
     }
 }

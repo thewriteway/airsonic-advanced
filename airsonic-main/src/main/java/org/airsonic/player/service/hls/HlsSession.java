@@ -82,6 +82,10 @@ public class HlsSession {
             Thread.sleep(SEGMENT_POLL_MILLIS);
             segment = getSegment(segmentIndex);
         }
+        if (segment == null) {
+            // the last segment only counts as complete once the process has ended, which also ends the loop
+            segment = getSegment(segmentIndex);
+        }
         if (segment != null) {
             this.LOG.debug("Segment {} produced.", segmentIndex);
         } else {

@@ -44,6 +44,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -109,6 +111,24 @@ class VideoApiTest {
                 .param("u", AIRSONIC_USER)
                 .param("p", AIRSONIC_PASSWORD)
                 .param("f", "json");
+    }
+
+    /** The segments must have URLs that exist and work without the credentials of the app. */
+    @ParameterizedTest
+    @ValueSource(strings = { "/rest/hls", "/rest/hls.view" })
+    void testHlsPlaylistHasSignedSegmentUrls(String endpoint) throws Exception {
+        video.setDuration(25.0);
+
+        String playlist = mvc.perform(restRequest(endpoint).param("id", String.valueOf(VIDEO_ID)).param("maxBitRate", "300"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        List<String> segments = playlist.lines().filter(line -> !line.startsWith("#")).toList();
+        assertEquals(3, segments.size(), playlist);
+        segments.forEach(url -> {
+            assertTrue(url.contains("/ext/hls/segment/segment.ts?"), url);
+            assertTrue(url.contains("jwt="), url);
+        });
     }
 
     @ParameterizedTest

@@ -1083,7 +1083,10 @@ public class SubsonicRESTController {
         String comment = request.getParameter("comment");
         Boolean shared = getBooleanParameter(request, "public");
 
-        List<MediaFile> songs = playlistService.getFilesInPlaylist(id);
+        // keep the songs the app was not shown (see getPlaylist): the indexes it sends do not count them
+        List<MediaFile> songs = new ArrayList<>(playlistService.getFilesInPlaylist(id, true));
+        List<Integer> shownPositions = PlaylistService.positionsOf(songs,
+            song -> song.isPresent() && securityService.isFolderAccessAllowed(song, username));
         boolean songsChanged = false;
 
         SortedSet<Integer> tmp = new TreeSet<>();
@@ -1091,7 +1094,7 @@ public class SubsonicRESTController {
             tmp.add(songIndexToRemove);
         }
         // validate before changing anything
-        if (!tmp.isEmpty() && (tmp.first() < 0 || tmp.last() >= songs.size())) {
+        if (!tmp.isEmpty() && (tmp.first() < 0 || tmp.last() >= shownPositions.size())) {
             error(request, response, ErrorCode.GENERIC, "Song index out of range for playlist " + id);
             return;
         }
@@ -1100,7 +1103,7 @@ public class SubsonicRESTController {
         List<Integer> songIndexesToRemove = new ArrayList<>(tmp);
         Collections.reverse(songIndexesToRemove);
         for (Integer songIndexToRemove : songIndexesToRemove) {
-            songs.remove(songIndexToRemove.intValue());
+            songs.remove(shownPositions.get(songIndexToRemove).intValue());
             songsChanged = true;
         }
         for (int songToAdd : getIntParameters(request, "songIdToAdd")) {
@@ -1366,7 +1369,7 @@ public class SubsonicRESTController {
     }
 
     @RequestMapping({"/hls", "/hls.view"})
-    public void hls(Authentication authentication, @RequestParam Integer id, HttpServletRequest request, HttpServletResponse response) throws Exception {
+    public void hls(Authentication authentication, @RequestParam("id") Integer id, HttpServletRequest request, HttpServletResponse response) throws Exception {
         request = wrapRequest(request);
         if (requireRole(request, response, org.airsonic.player.domain.User::isStreamRole, "play files") == null) {
             return;
@@ -2036,7 +2039,13 @@ public class SubsonicRESTController {
         }
 
         UserSettingsCommand command = new UserSettingsCommand();
-        command.setUsername(getRequiredStringParameter(request, "username"));
+        String newUsername = getRequiredStringParameter(request, "username");
+        if (securityService.getUserByName(newUsername) != null) {
+            // creating the user again would reset the existing one
+            error(request, response, ErrorCode.GENERIC, "User already exists: " + newUsername);
+            return;
+        }
+        command.setUsername(newUsername);
         command.setPassword(decrypt(getRequiredStringParameter(request, "password")));
         command.setEmail(getRequiredStringParameter(request, "email"));
         command.setLdapAuthenticated(getBooleanParameter(request, "ldapAuthenticated", false));

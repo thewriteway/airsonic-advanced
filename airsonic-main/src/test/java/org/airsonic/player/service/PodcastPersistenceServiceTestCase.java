@@ -23,6 +23,7 @@ import org.airsonic.player.repository.PodcastChannelRepository;
 import org.airsonic.player.repository.PodcastEpisodeRepository;
 import org.airsonic.player.repository.PodcastRuleRepository;
 import org.airsonic.player.service.websocket.AsyncWebSocketClient;
+import org.jdom2.input.SAXBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,9 +35,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Limit;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -474,5 +478,35 @@ public class PodcastPersistenceServiceTestCase {
 
         // Verifying the method calls
         verifyNoMoreInteractions(podcastEpisodeRepository);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"<title/>", "<title>.</title>", ""})
+    void testChannelWithoutUsableTitleGetsItsOwnFolder(String title) throws Exception {
+        MusicFolder folder = new MusicFolder(tempFolder, "podcasts", MusicFolder.Type.PODCAST, true, Instant.now());
+        when(mediaFolderService.getAllMusicFolders()).thenReturn(List.of(folder));
+        PodcastChannel channel = new PodcastChannel("http://example.org/feed");
+        ReflectionTestUtils.setField(channel, "id", 12);
+
+        podcastService.updateChannelByElement(channel, new SAXBuilder()
+                .build(new StringReader("<channel>" + title + "</channel>")).getRootElement());
+
+        verify(mediaFileService).getMediaFile("channel-12", folder);
+        assertTrue(Files.isDirectory(tempFolder.resolve("channel-12")));
+    }
+
+    @Test
+    void testDeleteChannelKeepsTheFolderOfAllPodcasts() {
+        MediaFile root = new MediaFile();
+        root.setFolder(new MusicFolder(tempFolder, "podcasts", MusicFolder.Type.PODCAST, true, Instant.now()));
+        root.setPath("");
+        when(podcastChannelRepository.findById(1)).thenReturn(Optional.of(mockedChannel));
+        when(mockedChannel.getMediaFile()).thenReturn(root);
+
+        assertTrue(podcastService.deleteChannel(1));
+
+        assertTrue(Files.exists(tempFolder));
+        verify(mediaFileService, never()).delete(any());
+        verify(podcastChannelRepository).delete(mockedChannel);
     }
 }

@@ -164,7 +164,9 @@ public class HLSController {
                             mediaFile.getWidth(), mediaFile.getHeight(), VideoPlayerController.DEFAULT_BIT_RATE)));
 
         String requestWithoutContextPath = request.getRequestURI().substring(request.getContextPath().length() + 1);
-        UriComponentsBuilder prefix = UriComponentsBuilder.fromUriString(Strings.CI.removeEnd(requestWithoutContextPath, "/hls.m3u8")); // ext/hls or hls
+        // the REST API has no URLs for the segments, and apps don't send their credentials along when they play them
+        String path = requestWithoutContextPath.startsWith("rest/") ? "ext/hls" : Strings.CI.removeEnd(requestWithoutContextPath, "/hls.m3u8");
+        UriComponentsBuilder prefix = UriComponentsBuilder.fromUriString(path); // ext/hls or hls
         String basePath = NetworkUtil.getBaseUrl(request);
         PrintWriter writer = response.getWriter();
         if (bitRates.size() > 1) {
@@ -227,11 +229,7 @@ public class HLSController {
                     .queryParam("id", id)
                     .queryParam("player", player.getId())
                     .queryParam("maxBitRate", kbps + Optional.ofNullable(bitRate.getRight()).map(d -> "@" + d.width + "x" + d.height).orElse(""));
-            if (authentication instanceof JWTAuthenticationToken) {
-                DecodedJWT token = (DecodedJWT) authentication.getDetails();
-                Instant expires = Optional.ofNullable(token).map(x -> x.getExpiresAtAsInstant()).orElse(null);
-                url = jwtSecurityService.addJWTToken(authentication.getName(), url, expires);
-            }
+            url = signExternalUrl(authentication, url);
 
             writer.print(basePath + url.toUriString());
             writer.println();
@@ -246,7 +244,7 @@ public class HLSController {
 
         for (int i = 0; i < totalDuration / SEGMENT_DURATION; i++) {
             writer.println("#EXTINF:" + SEGMENT_DURATION + ",");
-            writer.println(createStreamUrl(authentication, basePath, prefix, player, id, i, SEGMENT_DURATION, bitRate));
+            writer.println(createStreamUrl(authentication, basePath, prefix, player, id, i, bitRate));
         }
 
         long remainder = totalDuration % SEGMENT_DURATION;
@@ -254,8 +252,7 @@ public class HLSController {
             writer.println("#EXTINF:" + remainder + ",");
             writer.println(
                     createStreamUrl(authentication, basePath, prefix, player, id,
-                            (int) (totalDuration / SEGMENT_DURATION),
-                            remainder, bitRate));
+                            (int) (totalDuration / SEGMENT_DURATION), bitRate));
         }
         writer.println("#EXT-X-ENDLIST");
     }
@@ -265,7 +262,6 @@ public class HLSController {
             Player player,
             int id,
             int segmentIndex,
-            long duration,
             Pair<Integer, Dimension> bitRate) {
         UriComponentsBuilder builder = prefix.cloneBuilder()
                 .pathSegment("segment", "segment.ts")
@@ -273,16 +269,23 @@ public class HLSController {
                 .queryParam("hls", "true")
                 .queryParam("segmentIndex", segmentIndex)
                 .queryParam("player", player.getId())
-                .queryParam("duration", duration)
+                // the same for every segment, also the shorter last one: it tells where a segment starts, and a
+                // different duration would start another transcoding session
+                .queryParam("duration", SEGMENT_DURATION)
                 .queryParam("maxBitRate", bitRate.getLeft())
                 .queryParam("size", bitRate.getRight().width + "x" + bitRate.getRight().height);
 
-        if (authentication instanceof JWTAuthenticationToken) {
-            DecodedJWT token = (DecodedJWT) authentication.getDetails();
-            Instant expires = Optional.ofNullable(token).map(x -> x.getExpiresAtAsInstant()).orElse(null);
-            builder = jwtSecurityService.addJWTToken(authentication.getName(), builder, expires);
+        return basePath + signExternalUrl(authentication, builder).toUriString();
+    }
+
+    /** Signs ext/ URLs, which are used without a session; they expire with the token of the request, if it had one. */
+    private UriComponentsBuilder signExternalUrl(Authentication authentication, UriComponentsBuilder url) {
+        if (!url.cloneBuilder().build().toUriString().startsWith("ext/")) {
+            return url;
         }
-        return basePath + builder.toUriString();
+        DecodedJWT token = authentication instanceof JWTAuthenticationToken ? (DecodedJWT) authentication.getDetails() : null;
+        Instant expires = Optional.ofNullable(token).map(DecodedJWT::getExpiresAtAsInstant).orElse(null);
+        return jwtSecurityService.addJWTToken(authentication.getName(), url, expires);
     }
 
     @GetMapping("/segment/**")
@@ -302,8 +305,6 @@ public class HLSController {
         User user = securityService.getUserByName(auth.getName());
         Player player = this.playerService.getPlayer(swr.getRequest(), swr.getResponse(), user.getUsername());
         securityService.checkFolderAccess(mediaFile, user.getUsername(), auth);
-        TransferStatus status = this.statusService.createStreamStatus(player);
-        status.setMediaFile(mediaFile);
         HlsSession.Key sessionKey = new HlsSession.Key(id, playerId, maxBitRate, size, duration, audioTrack);
         HlsSession session = getOrCreateSession(sessionKey, mediaFile);
         Path segmentFile = session.waitForSegment(segmentIndex, 30000L);
@@ -311,6 +312,9 @@ public class HLSController {
             throw new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Timed out producing segment " + segmentIndex + " for media file " + id);
         }
+        // only now, since nothing would remove the status if the segment could not be produced
+        TransferStatus status = this.statusService.createStreamStatus(player);
+        status.setMediaFile(mediaFile);
         HttpHeaders headers = new HttpHeaders();
         headers.setAccessControlAllowOrigin("*");
         headers.setContentType(MediaType.parseMediaType("video/MP2T"));

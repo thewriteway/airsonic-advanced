@@ -47,7 +47,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -180,6 +182,15 @@ public class PlaylistService {
                 .filter(Objects::nonNull)
                 .filter(x -> x.isPresent() || includeNotPresent)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * The positions of the files that match, in order. Clients that are shown only a part of a playlist (songs that
+     * are missing or in folders the user may not access are left out) count positions in that part; the entry at a
+     * position n they send is at the n-th returned position of the whole playlist.
+     */
+    public static List<Integer> positionsOf(List<MediaFile> files, Predicate<MediaFile> visible) {
+        return IntStream.range(0, files.size()).filter(i -> visible.test(files.get(i))).boxed().toList();
     }
 
     @Transactional

@@ -15,12 +15,17 @@ package org.airsonic.player.controller;
 
 import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.domain.MediaFile.MediaType;
+import org.airsonic.player.domain.MusicFolder;
 import org.airsonic.player.domain.PlayQueue;
 import org.airsonic.player.domain.Player;
+import org.airsonic.player.domain.PlayerTechnology;
 import org.airsonic.player.domain.RandomSearchCriteria;
+import org.airsonic.player.domain.Transcoding;
 import org.airsonic.player.domain.TransferStatus;
 import org.airsonic.player.domain.User;
+import org.airsonic.player.domain.VideoTranscodingSettings;
 import org.airsonic.player.security.JWTAuthenticationToken;
+import org.airsonic.player.service.AudioScrobblerService;
 import org.airsonic.player.service.MediaFileService;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.SecurityService;
@@ -30,6 +35,7 @@ import org.airsonic.player.service.TranscodingService;
 import org.airsonic.player.spring.KnownLengthInputStreamResource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -40,10 +46,15 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.context.request.ServletWebRequest;
 
 import java.awt.Dimension;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -52,8 +63,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -77,6 +93,12 @@ public class StreamControllerTestCase {
     private TranscodingService transcodingService;
     @Mock
     private MediaFileService mediaFileService;
+
+    @Mock
+    private AudioScrobblerService audioScrobblerService;
+
+    @TempDir
+    private Path musicDir;
 
     @InjectMocks
     private StreamController streamController;
@@ -322,5 +344,119 @@ public class StreamControllerTestCase {
         assertFalse(StreamController.isPlayed(64 * 1024, null));
         assertTrue(StreamController.isPlayed(256 * 1024, null));
         assertFalse(StreamController.isPlayed(0, 0L));
+    }
+
+    /** Apps and playlist links need not limit the size or bit rate of a video. */
+    @Test
+    public void testVideoWithoutSizeOrBitRate() throws Exception {
+        VideoTranscodingSettings settings = streamVideo(null, null, 100.0).getVideoTranscodingSettings();
+
+        assertEquals(768, settings.getWidth());
+        assertEquals(432, settings.getHeight());
+    }
+
+    /** ffmpeg starts at the offset itself, so nothing of its output may be skipped. */
+    @Test
+    public void testVideoOffsetIsAppliedOnce() throws Exception {
+        assertTrue(StreamController.isOffsetAppliedByTranscoder(streamVideo("ffmpeg -ss %o -i %s -b %bk -", 30, 100.0)));
+        assertFalse(StreamController.isOffsetAppliedByTranscoder(streamVideo("ffmpeg -i %s -b %bk -", 30, 100.0)));
+        assertFalse(StreamController.isOffsetAppliedByTranscoder(streamVideo("ffmpeg -ss %o -i %s -b %bk -", null, 100.0)));
+        assertFalse(StreamController.isOffsetAppliedByTranscoder(streamVideo(null, 30, 100.0)));
+    }
+
+    /** Streams a video and returns the parameters it was transcoded with; the content must be delivered from its start. */
+    private TranscodingService.Parameters streamVideo(String command, Integer timeOffset, double duration) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/rest/stream");
+        if (timeOffset != null) {
+            request.setParameter("timeOffset", timeOffset.toString());
+        }
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MediaFile file = existingFile("video.avi");
+        file.setMediaType(MediaType.VIDEO);
+        file.setChanged(Instant.now());
+        file.setDuration(duration);
+        file.setWidth(1280);
+        file.setHeight(720);
+        Player player = new Player();
+        player.setUsername(User.USERNAME_ANONYMOUS);
+        player.setPlayQueue(new PlayQueue());
+        AtomicReference<TranscodingService.Parameters> used = new AtomicReference<>();
+
+        when(securityService.getCurrentUsername(request)).thenReturn(User.USERNAME_ANONYMOUS);
+        when(playerService.getPlayer(request, response, User.USERNAME_ANONYMOUS, false, true)).thenReturn(player);
+        when(mediaFileService.getMediaFile(1)).thenReturn(file);
+        when(transcodingService.getParameters(eq(file), eq(player), isNull(), isNull(), any())).thenAnswer(i -> {
+            TranscodingService.Parameters parameters = new TranscodingService.Parameters(file, i.getArgument(4));
+            if (command != null) {
+                parameters.setTranscoding(new Transcoding(null, "test", "avi", "mp4", command, null, null, true));
+            }
+            parameters.setExpectedLength(1000L);
+            parameters.setRangeAllowed(true);
+            used.set(parameters);
+            return parameters;
+        });
+        when(transcodingService.getSuffix(player, file, null)).thenReturn("mp4");
+        when(statusService.createStreamStatus(player)).thenReturn(new TransferStatus(player));
+
+        ResponseEntity<Resource> result = streamController.handleRequest(jwt(), null, null, null,
+                Optional.empty(), Optional.of(1), Optional.empty(), timeOffset == null ? null : timeOffset.doubleValue(),
+                new ServletWebRequest(request, response));
+
+        assertEquals(timeOffset == null ? 1000L : 700L, result.getBody().contentLength());
+        return used.get();
+    }
+
+    /** Songs that were only started, or probed for their metadata, are not scrobbled; web players scrobble themselves. */
+    @Test
+    public void testOnlyPlayedSongsAreScrobbled() throws Exception {
+        assertEquals(0, submissions(PlayerTechnology.EXTERNAL, 50));
+        assertEquals(1, submissions(PlayerTechnology.EXTERNAL, 1000));
+        assertEquals(0, submissions(PlayerTechnology.WEB, 1000));
+    }
+
+    /** The play queue leaves out files that do not exist. */
+    private MediaFile existingFile(String name) throws IOException {
+        if (Files.notExists(musicDir.resolve(name))) {
+            Files.createFile(musicDir.resolve(name));
+        }
+        MusicFolder folder = new MusicFolder(musicDir, "music", MusicFolder.Type.MEDIA, true, Instant.now());
+        folder.setId(1);
+        MediaFile file = new MediaFile();
+        file.setId(1);
+        file.setFolder(folder);
+        file.setPath(name);
+        return file;
+    }
+
+    private int submissions(PlayerTechnology technology, int bytesRead) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/ext/stream");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MediaFile file = existingFile("song.mp3");
+        file.setMediaType(MediaType.MUSIC);
+        file.setChanged(Instant.now());
+        Player player = new Player();
+        player.setUsername("user");
+        player.setTechnology(technology);
+        player.setPlayQueue(new PlayQueue());
+        TranscodingService.Parameters parameters = new TranscodingService.Parameters(file, null);
+        parameters.setExpectedLength(1000L);
+
+        when(securityService.getCurrentUsername(request)).thenReturn("user");
+        when(playerService.getPlayer(request, response, "user", false, true)).thenReturn(player);
+        when(mediaFileService.getMediaFile(1)).thenReturn(file);
+        when(transcodingService.getParameters(file, player, null, null, null)).thenReturn(parameters);
+        when(transcodingService.getTranscodedInputStream(parameters)).thenReturn(new ByteArrayInputStream(new byte[1000]));
+        when(transcodingService.getSuffix(player, file, null)).thenReturn("mp3");
+        when(statusService.createStreamStatus(player)).thenReturn(new TransferStatus(player));
+        clearInvocations(audioScrobblerService);
+
+        ResponseEntity<Resource> result = streamController.handleRequest(jwt(), null, null, null,
+                Optional.empty(), Optional.of(1), Optional.empty(), null, new ServletWebRequest(request, response));
+        try (InputStream in = result.getBody().getInputStream()) {
+            assertEquals(bytesRead, in.readNBytes(bytesRead).length);
+        }
+
+        return (int) mockingDetails(audioScrobblerService).getInvocations().stream()
+                .filter(i -> Boolean.TRUE.equals(i.getArgument(2))).count();
     }
 }

@@ -31,6 +31,7 @@ import org.airsonic.player.util.FileUtil;
 import org.airsonic.player.util.LambdaUtils;
 import org.airsonic.player.util.StringUtil;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,11 +57,16 @@ import java.nio.file.Path;
 import java.security.Principal;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -195,6 +201,30 @@ public class DownloadController {
     }
 
     /**
+     * The name in the zip for each of the given files or folders: the file name, with a number added where another one
+     * already has it (e.g. "01 - Intro (2).mp3"), as a zip can't hold two entries of the same name. Case is ignored,
+     * since the files are often unpacked where it makes no difference.
+     */
+    static Map<Path, String> uniqueNames(Collection<Path> paths) {
+        Map<Path, String> result = new LinkedHashMap<>();
+        Set<String> used = new HashSet<>();
+        for (Path path : paths) {
+            if (result.containsKey(path)) {
+                continue;
+            }
+            String name = path.getFileName().toString();
+            String extension = FilenameUtils.getExtension(name);
+            String suffix = extension.isEmpty() ? "" : "." + extension;
+            String candidate = name;
+            for (int i = 2; !used.add(candidate.toLowerCase(Locale.ROOT)); i++) {
+                candidate = Strings.CS.removeEnd(name, suffix) + " (" + i + ")" + suffix;
+            }
+            result.put(path, candidate);
+        }
+        return result;
+    }
+
+    /**
      * Whether {@link #zipSize(Stream)} is exact: ZipOutputStream adds zip64 records once the archive reaches 4 GiB
      * or 65535 entries.
      */
@@ -238,20 +268,22 @@ public class DownloadController {
                     changed);
         } else {
             // get a list of all paths under the tree, plus their zip names and sizes
-            Collection<Pair<Path, Pair<String, Long>>> pathsToZip = Stream
+            Map<Path, String> rootNames = uniqueNames(Stream
                     .concat(
                             selected.stream()
                                 .map(x -> Pair.of(x.getRelativePath(), x.getFolder())),
                             additionalFiles.stream().filter(Objects::nonNull))
-                    .flatMap(pf -> {
-                        MusicFolder mf = pf.getRight();
-                        Path p = mf.getPath().resolve(pf.getLeft());
-                        Path parent = p.getParent();
+                    .map(pf -> pf.getRight().getPath().resolve(pf.getLeft()))
+                    .toList());
+            Collection<Pair<Path, Pair<String, Long>>> pathsToZip = rootNames.entrySet().stream()
+                    .flatMap(root -> {
+                        Path p = root.getKey();
                         try (Stream<Path> paths = Files.walk(p)) {
                             return paths
                                     .filter(f -> !f.getFileName().toString().startsWith("."))
                                     .map(f -> {
-                                        String zipName = parent.relativize(f).toString();
+                                        String zipName = f.equals(p) ? root.getValue()
+                                                : root.getValue() + '/' + p.relativize(f).toString().replace('\\', '/');
                                         long size = 0L;
                                         if (Files.isRegularFile(f)) {
                                             size = FileUtil.size(f);
@@ -300,6 +332,7 @@ public class DownloadController {
                             zout.closeEntry();
                         }));
                     } catch (Exception e1) {
+                        // mostly a client that cancelled the download
                         LOG.debug("Error with output to zip", e1);
                     }
                 }, "DownloadControllerDatafeed").start();

@@ -207,11 +207,16 @@ class MediaFileServiceTestCase {
         player.setUsername("admin");
         player.setPlayQueue(new PlayQueue());
 
+        // only songs in folders the user may access are queued
+        List<Integer> accessBefore = MusicFolder.toIdList(mediaFolderService.getMusicFoldersForUser("admin"));
+        mediaFolderService.setMusicFoldersForUser("admin", List.of(folder.getId()));
+
         // the UI path behind "play random" on a folder: doPlay runs removeVideoFiles on the list
         // getRandomSongsForParent returns, so that list must be mutable (deployed-instance defect:
         // UnsupportedOperationException at Collections$UnmodifiableCollection.removeIf)
         assertDoesNotThrow(() -> playQueueService.playRandom(player, parent.getId(), 3, "test-session"));
 
         assertEquals(3, player.getPlayQueue().getFiles().size());
+        mediaFolderService.setMusicFoldersForUser("admin", accessBefore);
     }
 }

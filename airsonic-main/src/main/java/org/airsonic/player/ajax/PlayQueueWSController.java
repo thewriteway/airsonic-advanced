@@ -73,6 +73,18 @@ public class PlayQueueWSController {
         playQueueService.endMedia(player, mediaFileId);
     }
 
+    @MessageMapping("/scrobble")
+    public void scrobble(@DestinationVariable("playerId") Integer playerId, Integer mediaFileId, SimpMessageHeaderAccessor headers) throws Exception {
+        if (mediaFileId == null) {
+            return;
+        }
+        Player player = getPlayer(playerId, headers);
+        if (player == null) {
+            return;
+        }
+        playQueueService.scrobble(player, mediaFileId);
+    }
+
     @MessageMapping("/toggleStartStop")
     public void toggleStartStop(@DestinationVariable("playerId") Integer playerId, SimpMessageHeaderAccessor headers) throws Exception {
         Player player = getPlayer(playerId, headers);

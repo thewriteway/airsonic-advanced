@@ -35,10 +35,16 @@
                 autoBookmark: /*[(${model['autoBookmark'] ?: false})]*/ false,
                 audioBookmarkFrequency: /*[[${model['audioBookmarkFrequency']}]]*/ 10,
 
-                // Stream URL of the media being played
-                currentStreamUrl: null,
-
                 currentSongIndex: -1,
+
+                // The song being played, also after it was removed from the queue
+                currentSong: null,
+
+                // Where to go on when the song being played was removed from the queue, else null
+                resumeIndex: null,
+
+                // How long the current song was listened to in the web player, to scrobble it once
+                listened: {seconds: 0, position: null, scrobbled: false},
 
                 // Is autorepeat enabled?
                 repeatStatus: 'OFF',
@@ -180,8 +186,9 @@
                           //reset everything
                           $(".player-tech").hide();
                           pq.unsubscribePlayerSpecificCallbacks();
-                          pq.currentStreamUrl = null;
                           pq.currentSongIndex = -1;
+                          pq.currentSong = null;
+                          pq.resumeIndex = null;
 
                           //switch to new player
                           $("#playerSelector").val(player.id);
@@ -302,14 +309,14 @@
                 },
 
                 onNowPlayingChanged(nowPlayingInfo) {
-                    const nowPlayingStreamUrl = "stream?player=" + nowPlayingInfo.playerId + "&id=" + nowPlayingInfo.mediaFileId;
-                    if (nowPlayingInfo != null && nowPlayingStreamUrl != this.currentStreamUrl && nowPlayingInfo.playerId == this.player.id) {
+                    var id = nowPlayingInfo.mediaFileId;
+                    var known = this.currentSong && this.currentSong.id == id;
+                    if (!known && nowPlayingInfo.playerId == this.player.id) {
                         if (this.player.tech != 'WEB') {
-                            // matched by stream URL, so if a song is queued more than once the first occurrence is selected
-                            this.currentStreamUrl = nowPlayingInfo.streamUrl;
-                            this.currentSongIndex = this.getCurrentSongIndex();
-
-                            this.playQueueSkipCallback({index: this.currentSongIndex, offset: 0});
+                            // a song can be queued more than once: most likely it is the one after the current song
+                            var next = this.getNextSongIndex();
+                            var index = this.songs[next] && this.songs[next].id == id ? next : this.songs.findIndex(song => song.id == id);
+                            this.playQueueSkipCallback({index: index, offset: 0});
                         }
                         return true;
                     }
@@ -318,14 +325,15 @@
 
                 onEnded() {
                     this.setBookmark();
-                    var song = this.songs[this.currentSongIndex];
-                    top.StompClient.send("/app/playqueues/" + this.player.id + "/endMedia", song.id);
+                    if (this.currentSong) {
+                        top.StompClient.send("/app/playqueues/" + this.player.id + "/endMedia", this.currentSong.id);
+                    }
                     this.onNext(this.repeatStatus);
                 },
 
                 setBookmark() {
-                    if (this.autoBookmark) {
-                        var song = this.songs[this.currentSongIndex];
+                    var song = this.currentSong;
+                    if (this.autoBookmark && song) {
                         var positionMillis = Math.round(this.audioPlayer.currentTime * 1000);
                         top.StompClient.send("/app/bookmarks/set", JSON.stringify({positionMillis: positionMillis, comment: "Played on Web Player " + this.player.id, mediaFileId: song.id}));
                     }
@@ -338,6 +346,29 @@
                             this.lastProgressionBookmarkTime = position;
                             this.setBookmark();
                         }
+                    }
+                },
+
+                /**
+                 * Scrobbles the song once half of it, or four minutes, were listened to (the rule of Last.fm). The
+                 * server can't tell, as browsers load songs ahead. Seeking does not count as listening.
+                 */
+                updateListened() {
+                    var song = this.currentSong;
+                    var listened = this.listened;
+                    var position = this.audioPlayer.currentTime;
+                    var step = listened.position == null ? 0 : position - listened.position;
+                    listened.position = position;
+                    if (step > 0 && step < 5) {
+                        listened.seconds += step;
+                    }
+                    if (!song || !(song.id > 0) || listened.scrobbled) {
+                        return;
+                    }
+                    var needed = song.duration > 0 ? Math.min(song.duration / 2, 240) : 240;
+                    if (listened.seconds >= needed) {
+                        listened.scrobbled = true;
+                        top.StompClient.send("/app/playqueues/" + this.player.id + "/scrobble", song.id);
                     }
                 },
 
@@ -376,8 +407,9 @@
                             // Once playback reaches the end, go to the next song, if any.
                             $(mediaElement).on("ended", () => pq.onEnded());
                             $(mediaElement).on("timeupdate", () => pq.updateProgressionBookmark());
+                            $(mediaElement).on("timeupdate", () => pq.updateListened());
                             $(mediaElement).on("seeked", () => pq.setBookmark());
-                            $(mediaElement).on("paused", () => pq.setBookmark());
+                            $(mediaElement).on("pause", () => pq.setBookmark());
                             $(mediaElement).on("play playing pause ended emptied", () => pq.updatePlayButton());
 
                             // keep the progress shown by the OS (lock screen, media flyouts) in sync
@@ -435,8 +467,10 @@
                     if (this.songs.length == 0) {
                         return;
                     }
-                    if (this.player.tech == 'WEB' && (!this.audioPlayer.src || this.currentSongIndex == -1)) {
-                        this.onSkip(0);
+                    var removed = this.currentSongIndex == -1 && this.audioPlayer.paused !== false;
+                    if (this.player.tech == 'WEB' && (!this.audioPlayer.src || removed)) {
+                        var next = this.getNextSongIndex();
+                        this.onSkip(next < this.songs.length ? next : 0);
                     } else {
                         this.onToggleStartStop();
                     }
@@ -489,8 +523,9 @@
                     }
 
                     var song = this.songs[location.index];
-                    this.currentStreamUrl = song.streamUrl;
                     this.currentSongIndex = location.index;
+                    this.currentSong = song;
+                    this.resumeIndex = null;
                     this.updateCurrentImage();
 
                     if (this.player.tech == 'WEB') {
@@ -530,6 +565,7 @@
 
                 loadMediaElementPlayer(song, position) {
                     var player = this.audioPlayer;
+                    this.listened = {seconds: 0, position: null, scrobbled: false};
 
                     // Is this a new song?
                     if (player.src == null || !player.src.endsWith(song.streamUrl)) {
@@ -562,13 +598,14 @@
                 },
 
                 onNext(repeatStatus) {
-                    var index = this.currentSongIndex;
-                    if (this.shuffleRadioEnabled && (index + 1) >= this.songs.length) {
+                    var index = this.getNextSongIndex();
+                    if (this.shuffleRadioEnabled && index >= this.songs.length) {
                         top.StompClient.send("/app/playqueues/" + this.player.id + "/reloadsearch", "");
-                    } else if (repeatStatus == 'TRACK') {
-                        this.onSkip(index);
+                    } else if (this.songs.length == 0) {
+                        return;
+                    } else if (repeatStatus == 'TRACK' && this.currentSongIndex >= 0) {
+                        this.onSkip(this.currentSongIndex);
                     } else {
-                        index = index + 1;
                         if (repeatStatus == 'QUEUE') {
                             index = index % this.songs.length;
                         }
@@ -576,7 +613,7 @@
                     }
                 },
                 onPrevious() {
-                    this.onSkip(this.currentSongIndex - 1);
+                    this.onSkip((this.currentSongIndex >= 0 ? this.currentSongIndex : this.getNextSongIndex()) - 1);
                 },
                 onPlay(id) {
                     top.StompClient.send("/app/playqueues/" + this.player.id + "/play/mediafile", JSON.stringify({id: Array.isArray(id) ? id[0] : id}));
@@ -612,7 +649,7 @@
                     top.StompClient.send("/app/playqueues/" + this.player.id + "/add", JSON.stringify({ids: Array.isArray(id) ? id : [id]}));
                 },
                 onAddNext(id) {
-                    top.StompClient.send("/app/playqueues/" + this.player.id + "/add", JSON.stringify({ids: Array.isArray(id) ? id : [id], index: this.currentSongIndex + 1}));
+                    top.StompClient.send("/app/playqueues/" + this.player.id + "/add", JSON.stringify({ids: Array.isArray(id) ? id : [id], index: this.getNextSongIndex()}));
                 },
                 onAddPlaylist(id) {
                     top.StompClient.send("/app/playqueues/" + this.player.id + "/add/playlist", JSON.stringify({id: id}));
@@ -751,6 +788,7 @@
                 },
 
                 playQueueCallback(playQueue, initial) {
+                    var previousSongs = this.songs;
                     this.songs = playQueue.entries;
                     this.shuffleRadioEnabled = playQueue.shuffleRadioEnabled;
                     this.internetRadioEnabled = playQueue.internetRadioEnabled;
@@ -783,7 +821,7 @@
                     $("#playQueueInfo").text(info);
                     $("#queueTabCount, #queueToggleCount").text(this.songs.length > 0 ? this.songs.length : "");
 
-                    this.currentSongIndex = this.getCurrentSongIndex();
+                    this.followCurrentSong(previousSongs);
                     if (this.songs.length == 0) {
                         this.updateNowPlaying(null);
                     }
@@ -938,13 +976,77 @@
                     }
                 },
 
-                getCurrentSongIndex() {
-                    for (var i = 0, len = this.songs.length; i < len; i++) {
-                        if (this.songs[i].streamUrl == this.currentStreamUrl) {
-                            return i;
+                /** The index of the song to play after the current one, also if that was removed from the queue. */
+                getNextSongIndex() {
+                    return this.currentSongIndex >= 0 ? this.currentSongIndex + 1 : (this.resumeIndex || 0);
+                },
+
+                /**
+                 * Finds the current song again after the queue has changed. A song can be queued more than once, so
+                 * looking for it alone is not enough.
+                 */
+                followCurrentSong(previousSongs) {
+                    var current = this.currentSong;
+                    var songs = this.songs;
+                    var copies = songs.map((song, i) => i).filter(i => this.isSameSong(songs[i], current));
+                    var index = this.currentSongIndex;
+
+                    if (index < 0) {
+                        var added = !previousSongs.some(song => this.isSameSong(song, current)) && copies.length > 0;
+                        if (this.resumeIndex == null || added) {
+                            this.currentSongIndex = copies.length > 0 ? copies[0] : -1;
+                            this.resumeIndex = null;
+                        } else {
+                            this.resumeIndex = this.findResumeIndex(previousSongs, this.resumeIndex);
+                        }
+                        return;
+                    }
+
+                    var same = (i, j) => this.isSameSong(previousSongs[i], songs[j]);
+                    var shift = songs.length - previousSongs.length;
+                    var rest = previousSongs.map((song, i) => i);
+                    // nothing changed up to the current song, or from it on
+                    if (index < songs.length && rest.slice(0, index + 1).every(i => same(i, i))) {
+                        return;
+                    }
+                    if (index + shift >= 0 && rest.slice(index).every(i => same(i, i + shift))) {
+                        this.currentSongIndex = index + shift;
+                        return;
+                    }
+                    // only the current song is gone, although there may be another copy of it
+                    var removed = shift == -1 && rest.every(i => i == index || same(i, i < index ? i : i - 1));
+                    if (removed || copies.length == 0) {
+                        this.currentSongIndex = -1;
+                        this.resumeIndex = this.findResumeIndex(previousSongs, index + 1);
+                        return;
+                    }
+                    this.currentSongIndex = copies.reduce((a, b) => Math.abs(b - index) < Math.abs(a - index) ? b : a);
+                },
+
+                /** Where the songs from the given index of the previous queue on continue in the queue now. */
+                findResumeIndex(previousSongs, from) {
+                    if (from >= previousSongs.length) {
+                        // at the end: only songs added since come after it
+                        return Math.min(from, this.songs.length);
+                    }
+                    var shift = this.songs.length - previousSongs.length;
+                    for (var i = from; i < previousSongs.length; i++) {
+                        var song = previousSongs[i];
+                        var guess = i + shift;
+                        if (guess >= 0 && this.isSameSong(this.songs[guess], song)) {
+                            return guess;
+                        }
+                        var found = this.songs.findIndex(other => this.isSameSong(other, song));
+                        if (found >= 0) {
+                            return found;
                         }
                     }
-                    return -1;
+                    return this.songs.length;
+                },
+
+                /** Compares by id, as the stream URLs are absolute or not; radio sources have no id of their own. */
+                isSameSong(a, b) {
+                    return !!a && !!b && a.id == b.id && (a.id > 0 || a.streamUrl == b.streamUrl);
                 },
 
                 /* The queue list */

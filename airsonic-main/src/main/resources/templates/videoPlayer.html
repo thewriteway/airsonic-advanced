@@ -37,10 +37,11 @@
             };
             var videoPlayer = null;
 
-            function setBookmark() {
+            function setBookmark(event) {
                 if (videoModel.autoBookmark) {
                     var position = Math.round(videoPlayer.currentTime);
-                    if ((videoModel.position != (position * 1000)) && (position % videoModel.videoBookmarkFrequency == 0)) {
+                    var due = event && event.type === "pause" || position % videoModel.videoBookmarkFrequency == 0;
+                    if (videoModel.position != position * 1000 && due) {
                         videoModel.position = position * 1000;
                         StompClient.send("/app/bookmarks/set", JSON.stringify({positionMillis: videoModel.position, comment: "Played on Web Video Player", mediaFileId: videoModel.videoId}));
                     }
@@ -103,7 +104,7 @@
                     $(mediaElement).on("ended", onEnded);
                     $(mediaElement).on("timeupdate", setBookmark);
                     $(mediaElement).on("seeked", setBookmark);
-                    $(mediaElement).on("paused", setBookmark);
+                    $(mediaElement).on("pause", setBookmark);
                 }
             });
             // add dimensions to play at

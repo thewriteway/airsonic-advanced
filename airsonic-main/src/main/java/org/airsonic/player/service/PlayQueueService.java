@@ -70,6 +70,8 @@ public class PlayQueueService {
     private PersonalSettingsService personalSettingsService;
     @Autowired
     private SecurityService securityService;
+    @Autowired
+    private AudioScrobblerService audioScrobblerService;
 
     private static final Logger LOG = LoggerFactory.getLogger(PlayQueueService.class);
 
@@ -97,6 +99,11 @@ public class PlayQueueService {
             return;
         }
         mediaFileService.incrementPlayCount(player, file);
+    }
+
+    /** Called by the web player once enough of a song was played to scrobble it. */
+    public void scrobble(Player player, @Nonnull Integer mediaFileId) {
+        audioScrobblerService.register(mediaFileService.getMediaFile(mediaFileId), player.getUsername(), true, null);
     }
 
     public void toggleStartStop(Player player) {
@@ -175,7 +182,7 @@ public class PlayQueueService {
         playQueue.clear();
         for (MediaFile mediaFile : savedPlayQueue.getMediaFiles()) {
             mediaFile = mediaFileService.checkLastModified(mediaFile);
-            if (mediaFile != null) {
+            if (mediaFile != null && securityService.isFolderAccessAllowed(mediaFile, player.getUsername())) {
                 playQueue.addFiles(true, mediaFile);
             }
         }
@@ -215,10 +222,9 @@ public class PlayQueueService {
             if (queueFollowingSongs) {
                 MediaFile dir = mediaFileService.getParentOf(file);
                 songs = mediaFileService.getVisibleChildrenOf(dir, false, true);
-                if (!songs.isEmpty()) {
-                    int index = songs.indexOf(file);
-                    songs = songs.subList(index, songs.size());
-                }
+                // a hidden file is not among the children
+                int index = songs.indexOf(file);
+                songs = index == -1 ? List.of(file) : songs.subList(index, songs.size());
             } else {
                 songs = Arrays.asList(file);
             }
@@ -262,12 +268,8 @@ public class PlayQueueService {
             }
         }
 
-        // Remove non-present files and files from folders the user may not access; doPlay may remove more
-        files = files.stream()
-                .filter(MediaFile::isPresent)
-                .filter(file -> securityService.isFolderAccessAllowed(file, player.getUsername()))
-                .collect(Collectors.toCollection(ArrayList::new));
-        doPlay(player, files, null, sessionId);
+        // Remove non-present files; doPlay may remove more
+        doPlay(player, files.stream().filter(MediaFile::isPresent).toList(), null, sessionId);
     }
 
     /**
@@ -383,7 +385,18 @@ public class PlayQueueService {
         doPlay(player, similarSongs, null, sessionId);
     }
 
-    private void doPlay(Player player, List<MediaFile> files, InternetRadio radio, String sessionId) {
+    /**
+     * The files the player's user may access, as a new list. Everything that is queued must go through this: the
+     * queue hands out signed stream URLs, for which the folder is not checked again.
+     */
+    private List<MediaFile> accessibleFiles(Player player, List<MediaFile> files) {
+        return files.stream()
+                .filter(file -> securityService.isFolderAccessAllowed(file, player.getUsername()))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private void doPlay(Player player, List<MediaFile> requestedFiles, InternetRadio radio, String sessionId) {
+        List<MediaFile> files = accessibleFiles(player, requestedFiles);
         if (player.isWeb()) {
             mediaFileService.removeVideoFiles(files);
         }
@@ -398,7 +411,7 @@ public class PlayQueueService {
         List<MediaFile> files = new ArrayList<>();
         for (int id : ids) {
             MediaFile ancestor = mediaFileService.getMediaFile(id);
-            files.addAll(mediaFileService.getDescendantsOf(ancestor, true));
+            files.addAll(accessibleFiles(player, mediaFileService.getDescendantsOf(ancestor, true)));
         }
         if (removeVideoFiles) {
             mediaFileService.removeVideoFiles(files);
@@ -426,9 +439,7 @@ public class PlayQueueService {
         PlayQueue playQueue = player.getPlayQueue();
         playlistService.getReadablePlaylist(id, player.getUsername());
 
-        List<MediaFile> files = playlistService.getFilesInPlaylist(id).stream()
-                .filter(file -> securityService.isFolderAccessAllowed(file, player.getUsername()))
-                .collect(Collectors.toCollection(ArrayList::new));
+        List<MediaFile> files = accessibleFiles(player, playlistService.getFilesInPlaylist(id));
         if (removeVideoFiles) {
             mediaFileService.removeVideoFiles(files);
         }
