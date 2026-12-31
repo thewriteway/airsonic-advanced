@@ -23,7 +23,7 @@
 
     <properties>
         <!-- minimum supported Java (bytecode target and API level); enforced by maven-enforcer requireJavaVersion -->
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <docker.java.version>25</docker.java.version>
         <failOnDependencyWarning>true</failOnDependencyWarning>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -33,8 +33,11 @@
         <logback.version>1.6.8</logback.version>
         <postgresql.version>42.7.15</postgresql.version>
         <docker.container.repo>ghcr.io/thewriteway/airsonic-advanced</docker.container.repo>
-        <!-- extra JVM flags for forked test JVMs; set by JDK-specific profiles -->
-        <surefire.jdk.flags></surefire.jdk.flags>
+        <!-- extra JVM flags for forked test JVMs -->
+        <!-- JEP 471/472: Byte Buddy, used by Mockito, still calls sun.misc.Unsafe memory-access methods and
+             libraries may call restricted native methods. Allow both explicitly so tests keep working when the
+             JDK default changes from "warn" to "deny". -->
+        <surefire.jdk.flags>--sun-misc-unsafe-memory-access=allow --enable-native-access=ALL-UNNAMED</surefire.jdk.flags>
     </properties>
 
 
@@ -434,8 +437,8 @@
                             <rules>
                                 <dependencyConvergence/>
                                 <requireJavaVersion>
-                                    <version>[21,)</version>
-                                    <message>Airsonic-Neo requires JDK 21 or newer to build.</message>
+                                    <version>[25,)</version>
+                                    <message>Airsonic-Neo requires JDK 25 or newer to build.</message>
                                 </requireJavaVersion>
                             </rules>
                         </configuration>
@@ -467,18 +470,6 @@
                 <module>install/docker</module>
                 <module>integration-test</module>
             </modules>
-        </profile>
-        <profile>
-            <!-- JDK 24+ (JEP 471/472): Byte Buddy, used by Mockito, still calls sun.misc.Unsafe memory-access
-                 methods and libraries may call restricted native methods. Allow both explicitly so tests keep
-                 working when the JDK default changes from "warn" to "deny". The Unsafe flag is unknown to JDK 21. -->
-            <id>jdk24-test-flags</id>
-            <activation>
-                <jdk>[24,)</jdk>
-            </activation>
-            <properties>
-                <surefire.jdk.flags>--sun-misc-unsafe-memory-access=allow --enable-native-access=ALL-UNNAMED</surefire.jdk.flags>
-            </properties>
         </profile>
     </profiles>
 </project>

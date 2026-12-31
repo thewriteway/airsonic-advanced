@@ -45,11 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         cfg:
-          # minimum supported JDK (java.version): build and test on 21
-          - jdk: 21
-            services: {}
-            env: {}
-          # latest LTS: build and test on JDK 25 (still targeting java.version 21 bytecode)
+          # minimum supported JDK (java.version): build and test on 25
           - jdk: 25
             services: {}
             env: {}

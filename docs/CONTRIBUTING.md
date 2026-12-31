@@ -17,7 +17,7 @@ Here are a few guidelines you should follow before submitting:
 # Getting a .war
 
 Airsonic uses [Maven](https://maven.apache.org/) to manage its build process.
-You will need Maven and a JDK of **21** or later installed; the build does not
+You will need Maven and a JDK of **25** or later installed; the build does not
 ship a Maven wrapper.
 
 One dependency is not published to Maven Central (`chameleon`);
