@@ -92,6 +92,20 @@ class WebSocketRoleChecksTest {
             assertThat(controller.setTags(PRINCIPAL, data)).startsWith("Media file not found");
             verifyNoInteractions(metaDataParserFactory);
         }
+
+        @Test
+        void tagsOfACueTrackCannotBeEdited() {
+            when(securityService.getUserByName("listener")).thenReturn(user(Role.COVERART));
+            MediaFile track = new MediaFile();
+            track.setStartPosition(12.0);
+            when(mediaFileService.getMediaFile(1)).thenReturn(track);
+            when(securityService.isFolderAccessAllowed(track, "listener")).thenReturn(true);
+            TagWSController.TagData data = new TagWSController.TagData();
+            data.setMediaFileId(1);
+
+            assertThat(controller.setTags(PRINCIPAL, data)).startsWith("Tracks of a cue sheet");
+            verifyNoInteractions(metaDataParserFactory);
+        }
     }
 
     @Nested

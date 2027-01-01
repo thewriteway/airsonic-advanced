@@ -1,7 +1,9 @@
 package org.airsonic.player.controller;
 
 import org.airsonic.player.domain.Player;
+import org.airsonic.player.domain.Transcoding;
 import org.airsonic.player.domain.User;
+import org.airsonic.player.repository.TranscodingRepository;
 import org.airsonic.player.service.PlayerService;
 import org.airsonic.player.service.SecurityService;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -63,6 +66,8 @@ class SettingsAccessTest {
     private PlayerService playerService;
     @Autowired
     private SecurityService securityService;
+    @Autowired
+    private TranscodingRepository transcodingRepository;
 
     @TempDir
     private static Path tempDir;
@@ -229,6 +234,22 @@ class SettingsAccessTest {
     @WithMockUser(username = "admin", roles = {"USER", "SETTINGS", "ADMIN"})
     void administratorsManageAllPlayers() throws Exception {
         assertPlayerCanBeManaged();
+    }
+
+    @Test
+    void aClonedPlayerKeepsItsTranscodings() {
+        Player player = createPlayer(OWNER);
+        List<Transcoding> defaults = transcodingRepository.findByPlayersContaining(player);
+        assertTrue(defaults.size() > 1);
+        player.setTranscodings(List.of(defaults.get(0)));
+        playerService.updatePlayer(player);
+
+        Player clone = playerService.clonePlayer(player.getId());
+
+        for (Player p : List.of(player, clone)) {
+            assertEquals(List.of(defaults.get(0).getId()),
+                    transcodingRepository.findByPlayersContaining(p).stream().map(Transcoding::getId).toList());
+        }
     }
 
     private void assertPlayerCanBeManaged() throws Exception {

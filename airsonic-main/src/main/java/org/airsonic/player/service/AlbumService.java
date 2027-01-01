@@ -269,7 +269,7 @@ public class AlbumService {
      *
      * @param offset       Number of albums to skip.
      * @param count        Maximum number of albums to return.
-     * @param startYear    The start year.
+     * @param startYear    The start year. If it is after the end year, the latest albums come first.
      * @param endYear      The end year.
      * @param musicFolders Only return albums from these folders.
      * @return Albums in the year range.
@@ -284,7 +284,7 @@ public class AlbumService {
         OffsetBasedPageRequest pageRequest = new OffsetBasedPageRequest(offset, count, sort);
 
         return albumRepository.findByFolderInAndYearBetweenAndPresentTrue(musicFolders,
-                startYear, endYear, pageRequest);
+                Math.min(startYear, endYear), Math.max(startYear, endYear), pageRequest);
     }
 
     /**

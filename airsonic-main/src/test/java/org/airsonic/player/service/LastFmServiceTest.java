@@ -238,9 +238,10 @@ public class LastFmServiceTest {
     })
     @MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
     public void testGetSimilarSongs(int count, int expectedSize) {
+        List<MusicFolder> musicFolders = List.of(new MusicFolder());
         when(mockedArtist.getName()).thenReturn("testArtist");
-        when(mediaFileService.getSongsByArtist(0, 1000, "testArtist")).thenReturn(Arrays.asList(mockedMediaFile));
-        when(mediaFileService.getSongsByArtist(0, 1000, similarArtists.get(0))).thenReturn(Arrays.asList(new MediaFile()));
+        when(mediaFileService.getSongsByArtist(0, 1000, "testArtist", musicFolders)).thenReturn(Arrays.asList(mockedMediaFile));
+        when(mediaFileService.getSongsByArtist(0, 1000, similarArtists.get(0), musicFolders)).thenReturn(Arrays.asList(new MediaFile()));
         when(mockedLastFmArtist1.getName()).thenReturn(similarArtists.get(0));
         when(mockedLastFmArtist2.getName()).thenReturn(similarArtistsWithNotPresent.get(0));
         when(mediaFileService.getArtistByName(startsWith("artist"), any())).thenReturn(new MediaFile());
@@ -252,7 +253,7 @@ public class LastFmServiceTest {
         try (MockedStatic<Artist> mockedStaticArtist = org.mockito.Mockito.mockStatic(Artist.class)) {
             mockedStaticArtist.when(() -> Artist.getSimilar(eq("testArtist"), anyString())).thenReturn(Arrays.asList(mockedLastFmArtist1, mockedLastFmArtist2));
             mockedStaticArtist.when(() -> Artist.getInfo(eq("testArtist"), anyString())).thenReturn(mockedInfoArtist);
-            assertEquals(expectedSize, lastFmService.getSimilarSongs(mockedArtist, count, new ArrayList<MusicFolder>()).size());
+            assertEquals(expectedSize, lastFmService.getSimilarSongs(mockedArtist, count, musicFolders).size());
         }
     }
 

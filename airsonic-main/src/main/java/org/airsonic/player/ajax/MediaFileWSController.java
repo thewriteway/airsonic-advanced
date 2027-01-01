@@ -61,7 +61,10 @@ public class MediaFileWSController {
             return Map.of(CONTENT_TYPE, "accessDenied");
         }
 
-        List<MediaFile> children = getChildren(mediaFiles);
+        // the other directories may be in other music folders than the first
+        List<MediaFile> children = getChildren(mediaFiles.stream()
+                .filter(mediaFile -> securityService.isFolderAccessAllowed(mediaFile, user.getName()))
+                .toList());
 
         List<MediaFile> files = new ArrayList<>();
         List<MediaFile> subDirs = new ArrayList<>();

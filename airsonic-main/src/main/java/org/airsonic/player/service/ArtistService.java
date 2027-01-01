@@ -189,7 +189,9 @@ public class ArtistService {
         }
         return artistRepository.findById(artistId).map(artist -> {
             if (star) {
-                starredArtistRepository.save(new StarredArtist(artist, username, Instant.now()));
+                if (starredArtistRepository.findByArtistIdAndUsername(artist.getId(), username).isEmpty()) {
+                    starredArtistRepository.save(new StarredArtist(artist, username, Instant.now()));
+                }
             } else {
                 starredArtistRepository.deleteByArtistIdAndUsername(artist.getId(), username);
             }

@@ -125,6 +125,21 @@ public class MediaFolderService {
                 .collect(toList());
     }
 
+    /**
+     * Returns the ids of the folders the user may access that can't be used right now, because they are disabled or
+     * don't exist on disk (an unmounted drive). {@link #getMusicFoldersForUser(String)} leaves these out, so whoever
+     * replaces the user's folders based on that list has to add them, or the user loses access for good.
+     */
+    @Transactional(readOnly = true)
+    public Set<Integer> getUnavailableMusicFolderIdsForUser(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> user.getMusicFolders().stream()
+                        .filter(folder -> !folder.isDeleted() && (!folder.isEnabled() || !Files.exists(folder.getPath())))
+                        .map(MusicFolder::getId)
+                        .collect(Collectors.toSet()))
+                .orElseGet(Set::of);
+    }
+
     @Transactional
     public void setMusicFoldersForUser(String username, Collection<Integer> musicFolderIds) {
         List<MusicFolder> folders = musicFolderRepository.findAllById(musicFolderIds);

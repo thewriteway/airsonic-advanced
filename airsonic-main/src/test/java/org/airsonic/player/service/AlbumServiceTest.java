@@ -171,7 +171,7 @@ class AlbumServiceTest {
         assertEquals(expected, actual);
         ArgumentCaptor<OffsetBasedPageRequest> pageRequestCaptor = ArgumentCaptor
                 .forClass(OffsetBasedPageRequest.class);
-        verify(albumRepository).findByFolderInAndYearBetweenAndPresentTrue(any(), eq(startYear), eq(endYear),
+        verify(albumRepository).findByFolderInAndYearBetweenAndPresentTrue(any(), eq(Math.min(startYear, endYear)), eq(Math.max(startYear, endYear)),
                 pageRequestCaptor.capture());
         OffsetBasedPageRequest actualPageRequest = pageRequestCaptor.getValue();
 

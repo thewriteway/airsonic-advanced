@@ -65,9 +65,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -267,8 +269,14 @@ public class UploadController {
                             return fh.getArcTime();
                         }
                     }, dest -> {
-                            try (OutputStream os = Files.newOutputStream(dest)) {
-                                zip.extractFile(fh, os);
+                            try {
+                                try (OutputStream os = Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW)) {
+                                    zip.extractFile(fh, os);
+                                } catch (FileAlreadyExistsException e) {
+                                    // in a solid archive, the next entries can only be read after this one
+                                    zip.extractFile(fh, OutputStream.nullOutputStream());
+                                    throw e;
+                                }
                             } catch (RarException e) {
                                 throw new IOException(e);
                             }
@@ -321,7 +329,7 @@ public class UploadController {
                 while ((entry = zip.getNextEntry()) != null) {
                     copyEntry(file, entry, dest -> {
                         int bytesRead = -1;
-                        try (OutputStream os = Files.newOutputStream(dest)) {
+                        try (OutputStream os = Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW)) {
                             while ((bytesRead = zip.read(buffer)) != -1) {
                                 os.write(buffer, 0, bytesRead);
                             }
@@ -380,6 +388,9 @@ public class UploadController {
                 LOG.debug("Unzipped {}", toPath);
 
             }
+        } catch (FileAlreadyExistsException e) {
+            exceptions.add(toPath + ": File already exists");
+            LOG.debug("Could not unzip {}", toPath, e);
         } catch (IOException e) {
             exceptions.add(e.getMessage());
             LOG.debug("Could not unzip {}", toPath, e);

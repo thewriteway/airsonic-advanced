@@ -22,6 +22,7 @@ package org.airsonic.player.service;
 import org.airsonic.player.domain.Artist;
 import org.airsonic.player.domain.MediaFile;
 import org.airsonic.player.domain.User;
+import org.airsonic.player.domain.entity.StarredArtist;
 import org.airsonic.player.repository.ArtistRepository;
 import org.airsonic.player.repository.StarredArtistRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -283,4 +284,17 @@ public class ArtistServiceTest {
         verify(mediaFileService, times(2)).getParentOf(mockedMediaFile, true);
     }
 
+    @Test
+    public void starringAStarredArtistAgainKeepsTheStar() {
+        Artist artist = new Artist();
+        artist.setId(1);
+        when(artistRepository.findById(1)).thenReturn(Optional.of(artist));
+        when(starredArtistRepository.findByArtistIdAndUsername(1, "user")).thenReturn(Optional.empty())
+                .thenReturn(Optional.of(new StarredArtist(artist, "user", Instant.now())));
+
+        assertTrue(artistService.starOrUnstar(1, "user", true));
+        assertTrue(artistService.starOrUnstar(1, "user", true));
+
+        verify(starredArtistRepository, times(1)).save(any(StarredArtist.class));
+    }
 }

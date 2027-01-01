@@ -160,6 +160,8 @@ class AlbumApiTest {
         when(albumService.getAlbum(testAlbumId))
             .thenReturn(testAlbum);
 
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER)).thenReturn(List.of(testFolder));
+        testSong.setFolder(testFolder);
         when(mediaFileService.getSongsForAlbum("Test Artist", "Test Album"))
             .thenReturn(List.of(testSong));
 
@@ -214,6 +216,8 @@ class AlbumApiTest {
         when(albumService.getAlbum(testAlbumId))
             .thenReturn(testAlbum);
 
+        when(musicFolderService.getMusicFoldersForUser(AIRSONIC_USER)).thenReturn(List.of(testFolder));
+        testSong.setFolder(testFolder);
         when(mediaFileService.getSongsForAlbum("Test Artist", "Test Album"))
             .thenReturn(List.of()); // No songs for this album
 

@@ -463,10 +463,14 @@ public class MediaFileService {
      * @param offset      Number of songs to skip.
      * @param count     Maximum number of songs to return.
      * @param artist    The artist name.
+     * @param musicFolders Only return songs in these folders.
      * @return Songs by the artist.
      */
-    public List<MediaFile> getSongsByArtist(int offset, int count, String artist) {
-        return mediaFileRepository.findByMediaTypeInAndArtistAndPresentTrue(MediaType.audioTypes(), artist, new OffsetBasedPageRequest(offset, count, Sort.by("id")));
+    public List<MediaFile> getSongsByArtist(int offset, int count, String artist, List<MusicFolder> musicFolders) {
+        if (CollectionUtils.isEmpty(musicFolders)) {
+            return Collections.emptyList();
+        }
+        return mediaFileRepository.findByFolderInAndMediaTypeInAndArtistAndPresentTrue(musicFolders, MediaType.audioTypes(), artist, new OffsetBasedPageRequest(offset, count, Sort.by("id")));
     }
 
     /**
@@ -1094,7 +1098,10 @@ public class MediaFileService {
         mediaFile.setChanged(lastModified);
         mediaFile.setLastScanned(Instant.now());
         mediaFile.setChildrenLastUpdated(Instant.ofEpochMilli(1)); //distant past, can't use Instant.MIN due to HSQL incompatibility
-        mediaFile.setCreated(lastModified);
+        if (mediaFile.getCreated() == null) {
+            // when the file was added; later changes to the file don't make it a new one
+            mediaFile.setCreated(lastModified);
+        }
         mediaFile.setMediaType(MediaFile.MediaType.DIRECTORY);
         mediaFile.setPresent(true);
 
@@ -1232,7 +1239,9 @@ public class MediaFileService {
                     track.setChanged(lastModified);
                     track.setLastScanned(Instant.now());
                     track.setChildrenLastUpdated(childrenLastUpdated);
-                    track.setCreated(lastModified);
+                    if (track.getCreated() == null) {
+                        track.setCreated(lastModified);
+                    }
                     track.setPresent(true);
                     track.setStartPosition(chapter.getStartTimeSeconds());
                     track.setDuration(duration);
@@ -1357,7 +1366,9 @@ public class MediaFileService {
                 track.setChanged(lastModified);
                 track.setLastScanned(Instant.now());
                 track.setChildrenLastUpdated(childrenLastUpdated);
-                track.setCreated(lastModified);
+                if (track.getCreated() == null) {
+                    track.setCreated(lastModified);
+                }
                 track.setPresent(true);
                 track.setTrackNumber(trackData.getNumber());
                 track.setDiscNumber(base.getDiscNumber());
@@ -1624,6 +1635,7 @@ public class MediaFileService {
         } else {
             mediaFileRepository.findByPathAndFolderAndStartPosition(mediaFile.getPath(), mediaFile.getFolder(), mediaFile.getStartPosition()).ifPresentOrElse(m -> {
                 mediaFile.setId(m.getId());
+                mediaFile.setCreated(m.getCreated());
                 mediaFileRepository.save(mediaFile);
             }, () -> {
                     MusicFolder folder = mediaFile.getFolder();

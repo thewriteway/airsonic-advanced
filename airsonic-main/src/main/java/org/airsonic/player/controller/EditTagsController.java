@@ -56,7 +56,10 @@ public class EditTagsController {
 
         int id = ServletRequestUtils.getRequiredIntParameter(request, "id");
         MediaFile dir = mediaFileService.getMediaFile(id);
-        List<MediaFile> files = mediaFileService.getChildrenOf(dir, true, false, true, false);
+        // tracks of a cue sheet or audiobook have no tags of their own, only the file they are part of has
+        List<MediaFile> files = mediaFileService.getChildrenOf(dir, true, false, true, false).stream()
+                .filter(file -> !file.isIndexedTrack())
+                .toList();
 
         EditTagsCommand command = new EditTagsCommand();
         if (!files.isEmpty()) {

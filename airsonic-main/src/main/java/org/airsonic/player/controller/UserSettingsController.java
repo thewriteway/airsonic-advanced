@@ -214,10 +214,17 @@ public class UserSettingsController {
         User user = new User(command.getUsername(), StringUtils.trimToNull(command.getEmail()));
         user.setLdapAuthenticated(command.isLdapAuthenticated());
         securityService.createUser(user, command.getPassword(), SecurityService.NEW_USER_CRED_COMMENT);
-        updateUser(command);
+        // a new user starts with every folder; only the chosen ones remain
+        updateUser(command, Set.of());
     }
 
     public void updateUser(UserSettingsCommand command) {
+        // folders that are disabled or unmounted could not be chosen, so the user keeps the access they have
+        updateUser(command, command == null ? Set.of()
+                : mediaFolderService.getUnavailableMusicFolderIdsForUser(command.getUsername()));
+    }
+
+    private void updateUser(UserSettingsCommand command, Set<Integer> keptMusicFolderIds) {
         User user = securityService.updateUserByUserSettingsCommand(command);
 
         if (user == null) {
@@ -227,7 +234,7 @@ public class UserSettingsController {
             return;
         }
 
-        Set<Integer> allowedMusicFolderIds = new HashSet<>();
+        Set<Integer> allowedMusicFolderIds = new HashSet<>(keptMusicFolderIds);
         if (command.isPodcastRole()) {
             allowedMusicFolderIds.addAll(mediaFolderService.getAllMusicFolders().stream()
                     .filter(mf -> mf.getType() == Type.PODCAST).map(mf -> mf.getId()).collect(toSet()));

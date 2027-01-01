@@ -183,9 +183,9 @@ public class LastFmService {
     public List<MediaFile> getSimilarSongs(org.airsonic.player.domain.Artist artist, int count,
                                            List<MusicFolder> musicFolders) {
 
-        List<MediaFile> similarSongs = new ArrayList<>(mediaFileService.getSongsByArtist(0, 1000, artist.getName()));
+        List<MediaFile> similarSongs = new ArrayList<>(mediaFileService.getSongsByArtist(0, 1000, artist.getName(), musicFolders));
         for (org.airsonic.player.domain.Artist similarArtist : getSimilarArtists(artist, 100, false, musicFolders)) {
-            similarSongs.addAll(mediaFileService.getSongsByArtist(0, 1000, similarArtist.getName()));
+            similarSongs.addAll(mediaFileService.getSongsByArtist(0, 1000, similarArtist.getName(), musicFolders));
         }
         Collections.shuffle(similarSongs);
         return similarSongs.subList(0, Math.min(count, similarSongs.size()));

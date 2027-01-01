@@ -48,7 +48,7 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Integer> {
 
     public List<MediaFile> findByMediaTypeInAndPresentFalse(Iterable<MediaType> mediaTypes);
 
-    public List<MediaFile> findByMediaTypeInAndArtistAndPresentTrue(List<MediaType> mediaTypes, String artist, Pageable page);
+    public List<MediaFile> findByFolderInAndMediaTypeInAndArtistAndPresentTrue(List<MusicFolder> folders, List<MediaType> mediaTypes, String artist, Pageable page);
 
     public List<MediaFile> findByFolder(MusicFolder folder);
 

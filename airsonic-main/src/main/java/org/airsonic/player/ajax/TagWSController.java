@@ -55,6 +55,11 @@ public class TagWSController {
                 return "Media file not found: " + data.getMediaFileId();
             }
 
+            if (file.isIndexedTrack()) {
+                // the track is only a part of the file, whose tags would be overwritten
+                return "Tracks of a cue sheet or audiobook can't be edited, only the whole file.";
+            }
+
             MetaDataParser parser = metaDataParserFactory.getParser(file.getFullPath());
 
             if (!parser.isEditingSupported()) {

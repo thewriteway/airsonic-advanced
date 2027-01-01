@@ -430,11 +430,10 @@ public class PlayerService {
         clone.setM3uBomEnabled(player.getM3uBomEnabled());
         clone.setLastSeen(player.getLastSeen());
         clone.setTranscodeScheme(player.getTranscodeScheme());
-        clone.setTranscodings(player.getTranscodings());
         if (player.getName() != null) {
             clone.setName(player.getName() + " (copy)");
         }
-        return createPlayer(clone);
+        return createPlayer(clone, transcodingRepository.findByPlayersContaining(player));
     }
 
 
@@ -446,8 +445,11 @@ public class PlayerService {
     @Transactional
     public Player createPlayer(Player player) {
 
-        // Set default transcodings.
-        List<Transcoding> defaultActiveTranscodings = transcodingRepository.findByDefaultActiveTrue();
+        return createPlayer(player, transcodingRepository.findByDefaultActiveTrue());
+    }
+
+    @Transactional
+    private Player createPlayer(Player player, List<Transcoding> activeTranscodings) {
 
         // Save player.
         Player saved = playerRepository.save(player);
@@ -471,7 +473,7 @@ public class PlayerService {
             saved = playerRepository.save(clone);
             playerRepository.delete(player);
         }
-        saved.setTranscodings(defaultActiveTranscodings);
+        saved.setTranscodings(activeTranscodings);
         playerRepository.save(saved);
 
         // Add player to playlist map.

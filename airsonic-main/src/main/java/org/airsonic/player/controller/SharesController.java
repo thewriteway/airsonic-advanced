@@ -114,7 +114,10 @@ public class SharesController {
                 if (expireIn != null) {
                     share.setExpires(parseExpireIn(expireIn));
                 }
-                share.setDescription(description);
+                // shares without accessible files are not on the page, so nothing was entered for them
+                if (request.getParameter("description[" + id + "]") != null) {
+                    share.setDescription(description);
+                }
                 shareService.updateShare(share);
             }
         }

@@ -592,8 +592,18 @@ public class SubsonicRESTController {
             return;
         }
 
+        // the songs of an album may be spread over several music folders
+        List<MediaFile> songs = mediaFileService.getSongsForAlbum(album.getArtist(), album.getName()).stream()
+                .filter(song -> securityService.isFolderAccessAllowed(song, username))
+                .toList();
+        if (songs.isEmpty() && album.getFolder() != null && mediaFolderService.getMusicFoldersForUser(username).stream()
+                .noneMatch(folder -> folder.getId().equals(album.getFolder().getId()))) {
+            error(request, response, ErrorCode.NOT_AUTHORIZED, "Access denied");
+            return;
+        }
+
         AlbumWithSongsID3 result = jaxbContentService.createJaxbAlbum(new AlbumWithSongsID3(), album, username);
-        addAllIfAny(result::getSong, jaxbContentService.createJaxbChildren(player, mediaFileService.getSongsForAlbum(album.getArtist(), album.getName()), username));
+        addAllIfAny(result::getSong, jaxbContentService.createJaxbChildren(player, songs, username));
 
         Response res = createResponse();
         res.setAlbum(result);
@@ -1891,7 +1901,9 @@ public class SubsonicRESTController {
             return;
         }
 
-        share.setDescription(request.getParameter("description"));
+        if (hasParameter(request, "description")) {
+            share.setDescription(request.getParameter("description"));
+        }
         String expiresString = request.getParameter("expires");
         if (expiresString != null) {
             long expires = Long.parseLong(expiresString);
@@ -2107,7 +2119,12 @@ public class SubsonicRESTController {
         command.setShareRole(getBooleanParameter(request, "shareRole", u.isShareRole()));
 
         int maxBitRate = getIntParameter(request, "maxBitRate", s.getTranscodeScheme().getMaxBitRate());
-        command.setTranscodeSchemeName(Optional.ofNullable(TranscodeScheme.fromMaxBitRate(maxBitRate)).map(TranscodeScheme::name).orElse(null));
+        TranscodeScheme transcodeScheme = TranscodeScheme.fromMaxBitRate(maxBitRate);
+        if (transcodeScheme == null) {
+            error(request, response, ErrorCode.GENERIC, "Unsupported maxBitRate: " + maxBitRate);
+            return;
+        }
+        command.setTranscodeSchemeName(transcodeScheme.name());
 
         if (hasParameter(request, "password")) {
             command.setPassword(decrypt(getRequiredStringParameter(request, "password")));
