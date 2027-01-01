@@ -90,7 +90,7 @@ public class JaudiotaggerParser extends MetaDataParser {
                 metaData.setTitle(getTagField(tag, FieldKey.TITLE));
                 metaData.setYear(parseIntegerPattern(getTagField(tag, FieldKey.YEAR), YEAR_NUMBER_PATTERN));
                 metaData.setGenre(mapGenre(getTagField(tag, FieldKey.GENRE)));
-                metaData.setDiscNumber(parseIntegerPattern(getTagField(tag, FieldKey.DISC_NO), null));
+                metaData.setDiscNumber(parseIntegerPattern(getTagField(tag, FieldKey.DISC_NO), TRACK_NUMBER_PATTERN));
                 metaData.setTrackNumber(parseIntegerPattern(getTagField(tag, FieldKey.TRACK), TRACK_NUMBER_PATTERN));
                 metaData.setMusicBrainzReleaseId(getTagField(tag, FieldKey.MUSICBRAINZ_RELEASEID));
                 metaData.setMusicBrainzRecordingId(getTagField(tag, FieldKey.MUSICBRAINZ_TRACK_ID));
@@ -135,7 +135,7 @@ public class JaudiotaggerParser extends MetaDataParser {
      * Updates the given file with the given meta data.
      *
      * @param file     The music file to update.
-     * @param metaData The new meta data.
+     * @param metaData The new meta data. Without an album artist, the file keeps the one it has, if any.
      */
     @Override
     public void setMetaData(MediaFile file, MetaData metaData) {
@@ -148,10 +148,12 @@ public class JaudiotaggerParser extends MetaDataParser {
             tag.setField(FieldKey.ALBUM, StringUtils.trimToEmpty(metaData.getAlbumName()));
             tag.setField(FieldKey.TITLE, StringUtils.trimToEmpty(metaData.getTitle()));
             tag.setField(FieldKey.GENRE, StringUtils.trimToEmpty(metaData.getGenre()));
-            try {
-                tag.setField(FieldKey.ALBUM_ARTIST, StringUtils.trimToEmpty(metaData.getAlbumArtist()));
-            } catch (Exception x) {
-                // Silently ignored. ID3v1 doesn't support album artist.
+            if (metaData.getAlbumArtist() != null) {
+                try {
+                    tag.setField(FieldKey.ALBUM_ARTIST, StringUtils.trimToEmpty(metaData.getAlbumArtist()));
+                } catch (Exception x) {
+                    // Silently ignored. ID3v1 doesn't support album artist.
+                }
             }
 
             Integer track = metaData.getTrackNumber();

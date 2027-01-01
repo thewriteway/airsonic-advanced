@@ -130,8 +130,10 @@ public class AlbumUpnpProcessor extends UpnpContentProcessor <Album, MediaFile> 
 
     @Override
     public List<MediaFile> getChildren(Album album) {
-        List<MediaFile> allFiles = mediaFileService.getSongsForAlbum(album.getArtist(), album.getName());
+        List<MediaFile> allFiles;
         if (album.getId() == -1) {
+            // not a real album: looking it up, without an artist and name, would find all untagged songs
+            allFiles = new ArrayList<>();
             List<Album> albumList = null;
             if (album.getComment().startsWith(ALL_BY_ARTIST)) {
                 ArtistUpnpProcessor ap = router.getArtistProcessor();

@@ -77,7 +77,9 @@ public class TagWSController {
 
             MetaData newMetaData = parser.getMetaData(file.getFullPath());
 
-            // Note: album artist is intentionally not set, as it is not user-changeable.
+            // The album artist is not user-changeable, so leave the file's tag alone. If there is none, the parser
+            // returned the old artist or the name of a folder, which must not end up in the file.
+            newMetaData.setAlbumArtist(null);
             newMetaData.setArtist(data.getArtist());
             newMetaData.setAlbumName(data.getAlbum());
             newMetaData.setTitle(data.getTitle());

@@ -29,7 +29,7 @@ public class DefaultPlaylistImportHandler extends PlaylistImportHandler {
                         // Cannot use uri directly because it resolves against war root
                         // URI uri = media.getSource().getURI();
                         String uri = media.getSource().toString();
-                        List<MediaFile> possibles = getMediaFiles(uri);
+                        List<MediaFile> possibles = getMediaFiles(uri, location);
                         if (possibles.isEmpty()) {
                             errors.add("Cannot find media file " + uri);
                         } else {

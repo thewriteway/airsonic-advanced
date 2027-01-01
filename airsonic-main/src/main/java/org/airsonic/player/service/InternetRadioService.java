@@ -45,6 +45,10 @@ public class InternetRadioService {
      */
     private static final int PLAYLIST_REMOTE_MAX_REDIRECTS = 20;
 
+    /** Redirect status codes that {@link HttpURLConnection} has no constants for. */
+    private static final int HTTP_TEMPORARY_REDIRECT = 307;
+    private static final int HTTP_PERMANENT_REDIRECT = 308;
+
     /**
      * A list of cached source URLs for remote playlists.
      */
@@ -248,7 +252,9 @@ public class InternetRadioService {
         // While it redirects, follow redirects in new connections.
         while (connection.getResponseCode() == HttpURLConnection.HTTP_MOVED_PERM ||
                connection.getResponseCode() == HttpURLConnection.HTTP_MOVED_TEMP ||
-               connection.getResponseCode() == HttpURLConnection.HTTP_SEE_OTHER) {
+               connection.getResponseCode() == HttpURLConnection.HTTP_SEE_OTHER ||
+               connection.getResponseCode() == HTTP_TEMPORARY_REDIRECT ||
+               connection.getResponseCode() == HTTP_PERMANENT_REDIRECT) {
 
             // Check if redirect count is not too large.
             redirectCount += 1;
@@ -257,8 +263,8 @@ public class InternetRadioService {
                 throw new PlaylistHasTooManyRedirects(String.format("Too many redirects (%d) for URL %s", redirectCount, url));
             }
 
-            // Reconnect to the new URL.
-            currentURL = URI.create(connection.getHeaderField("Location")).toURL();
+            // Reconnect to the new URL, which may be relative to the current one.
+            currentURL = URI.create(currentURL.toString()).resolve(connection.getHeaderField("Location")).toURL();
             connection.disconnect();
             connection = connectToURL(currentURL);
         }

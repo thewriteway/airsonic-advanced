@@ -25,7 +25,6 @@ import org.airsonic.player.service.MediaFolderService;
 import org.airsonic.player.service.SettingsService;
 import org.airsonic.player.util.Util;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.math.NumberUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,32 +106,10 @@ public class FFmpegParser extends MetaDataParser {
             metaData.setAlbumName(getData(result, "album"));
             metaData.setGenre(getData(result, "genre"));
             metaData.setTitle(getData(result, "title"));
-            String data = getData(result, "track");
-            if (data != null) {
-                data = data.replaceFirst("^[\\s\\p{C}]*0+(?!$)", "");
-                if (NumberUtils.isCreatable(data)) {
-                    metaData.setTrackNumber(NumberUtils.createInteger(data));
-                }
-            }
-            data = getData(result, "disc");
-            if (data != null) {
-                data = data.replaceFirst("^[\\s\\p{C}]*0+(?!$)", "");
-                if (NumberUtils.isCreatable(data)) {
-                    metaData.setDiscNumber(NumberUtils.createInteger(data));
-                }
-            }
-
-            data = getData(result, "discnumber");
-            if (data != null) {
-                data = data.replaceFirst("^[\\s\\p{C}]*0+(?!$)", "");
-                if (NumberUtils.isCreatable(data)) {
-                    metaData.setDiscNumber(NumberUtils.createInteger(data));
-                }
-            }
-            data = getData(result, "date");
-            if (NumberUtils.isCreatable(data)) {
-                metaData.setYear(NumberUtils.createInteger(data));
-            }
+            // these come as written in the file: often "3/12" for the track and disc, and "2009-03-01" for the date
+            metaData.setTrackNumber(parseIntegerPattern(withoutControlCharacters(getData(result, "track")), TRACK_NUMBER_PATTERN));
+            metaData.setDiscNumber(parseIntegerPattern(withoutControlCharacters(getDataAny(result, "discnumber", "disc")), TRACK_NUMBER_PATTERN));
+            metaData.setYear(parseIntegerPattern(withoutControlCharacters(getData(result, "date")), YEAR_NUMBER_PATTERN));
 
             // Find the first (if any) stream that has dimensions and use those.
             // 'width' and 'height' are display dimensions; compare to 'coded_width', 'coded_height'.
@@ -160,6 +137,10 @@ public class FFmpegParser extends MetaDataParser {
         }
 
         return metaData;
+    }
+
+    private static String withoutControlCharacters(String value) {
+        return value == null ? null : value.replaceAll("\\p{C}", "");
     }
 
     /**

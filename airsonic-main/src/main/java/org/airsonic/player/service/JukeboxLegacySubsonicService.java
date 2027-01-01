@@ -69,6 +69,8 @@ public class JukeboxLegacySubsonicService implements AudioPlayer.Listener {
 
     private AudioPlayer audioPlayer;
     private Player player;
+    /** The player that started the current song; {@link #player} may already be the next one when the song ends. */
+    private Player songPlayer;
     private TransferStatus status;
     private PlayStatus playStatus;
     private MediaFile currentPlayingFile;
@@ -171,6 +173,7 @@ public class JukeboxLegacySubsonicService implements AudioPlayer.Listener {
     }
 
     private void onSongStart(MediaFile file) {
+        songPlayer = player;
         LOG.info("{} starting jukebox for {}", player.getUsername(), FileUtil.getShortPath(file.getRelativePath()));
         status = statusService.createStreamStatus(player);
         status.setMediaFile(file);
@@ -182,7 +185,7 @@ public class JukeboxLegacySubsonicService implements AudioPlayer.Listener {
     }
 
     private void onSongEnd(MediaFile file) {
-        LOG.info("{} stopping jukebox for {}", player.getUsername(), FileUtil.getShortPath(file.getRelativePath()));
+        LOG.info("{} stopping jukebox for {}", songPlayer.getUsername(), FileUtil.getShortPath(file.getRelativePath()));
         if (playStatus != null) {
             statusService.removeActiveLocalPlay(playStatus);
             playStatus = null;
@@ -195,8 +198,8 @@ public class JukeboxLegacySubsonicService implements AudioPlayer.Listener {
     }
 
     private void scrobble(MediaFile file, boolean submission) {
-        if (player.getClientId() == null) {  // Don't scrobble REST players.
-            audioScrobblerService.register(file, player.getUsername(), submission, null);
+        if (songPlayer.getClientId() == null) {  // Don't scrobble REST players.
+            audioScrobblerService.register(file, songPlayer.getUsername(), submission, null);
         }
     }
 

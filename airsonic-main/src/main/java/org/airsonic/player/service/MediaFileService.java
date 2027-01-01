@@ -271,12 +271,21 @@ public class MediaFileService {
     private boolean needsUpdate(MediaFile mediaFile, boolean minimizeDiskAccess) {
         return !minimizeDiskAccess
                 && !mediaFile.isIndexedTrack() // ignore virtual track
-                && (mediaFile.getVersion() < MediaFile.VERSION
-                    || settingsService.getFullScan()
-                    || mediaFile.isChanged()
-                    || !mediaFile.isPresent() // recheck absent files so remounted paths recover
+                && (needsReread(mediaFile)
                     || (mediaFile.hasIndex() && mediaFile.getChanged().truncatedTo(ChronoUnit.MICROS).compareTo(FileUtil.lastModified(mediaFile.getFullIndexPath()).truncatedTo(ChronoUnit.MICROS)) < 0)
                 );
+    }
+
+    /** Whether the file itself, regardless of any cue sheet, has to be read again. */
+    private boolean needsReread(MediaFile mediaFile) {
+        return mediaFile.getVersion() < MediaFile.VERSION
+                || settingsService.getFullScan()
+                || mediaFile.isChanged()
+                || !mediaFile.isPresent(); // recheck absent files so remounted paths recover
+    }
+
+    private static boolean isAudioBook(MediaFile mediaFile) {
+        return "m4b".equals(mediaFile.getFormat());
     }
 
     /**
@@ -304,7 +313,12 @@ public class MediaFileService {
                 updateMediaFile(mediaFile);
             }
         } else {
-            if (mediaFile.hasIndex()) {
+            if (mediaFile.hasIndex() && isAudioBook(mediaFile)) {
+                // the index is the file itself, not a cue sheet
+                mediaFile = updateMediaFileByFile(mediaFile, true);
+                updateAudioBookTracks(mediaFile);
+                updateMediaFile(mediaFile);
+            } else if (mediaFile.hasIndex()) {
                 if (!Files.exists(mediaFile.getFullIndexPath())) {
                     // Delete children that no longer exist on disk
                     mediaFile.setPresent(true);
@@ -317,6 +331,9 @@ public class MediaFileService {
                     Instant cueChanged = FileUtil.lastModified(mediaFile.getFullIndexPath());
                     // update cue tracks
                     try {
+                        if (needsReread(mediaFile)) {
+                            mediaFile = updateMediaFileByFile(mediaFile, true);
+                        }
                         createIndexedTracks(mediaFile);
                         // update media file
                         mediaFile.setPresent(true);
@@ -884,10 +901,14 @@ public class MediaFileService {
                             }
                         } else if (!mediaFile.hasIndex()) {
                             mediaFile = checkLastModified(mediaFile, false); // has to be false, only time it's called
+                        } else if (needsReread(mediaFile)) {
+                            // the tracks of an indexed file are updated below, from what is read here
+                            mediaFile = updateMediaFileByFile(mediaFile, true);
+                            updateMediaFile(mediaFile);
                         }
                         // Add children that are not already stored.
                         if (mediaFile != null) {
-                            if ("m4b".equals(mediaFile.getFormat())) {
+                            if (isAudioBook(mediaFile)) {
                                 audioBooks.put(relativePath.toString(), mediaFile);
                             } else {
                                 bareFiles.put(FilenameUtils.getName(mediaFile.getPath()), mediaFile);
@@ -946,13 +967,15 @@ public class MediaFileService {
 
         // m4b audio books
         List<MediaFile> audioBookTracks = audioBooks.entrySet().stream().flatMap(e -> {
-            String basePath = e.getKey();
             MediaFile base = e.getValue();
-            List<MediaFile> tracks = createAudioBookTracks(base);
-            if (!CollectionUtils.isEmpty(tracks)) {
-                base.setIndexPath(basePath); // update indexPath in mediaFile
+            String oldIndexPath = base.getIndexPath();
+            List<MediaFile> tracks = updateAudioBookTracks(base);
+            if (!Objects.equals(oldIndexPath, base.getIndexPath())) {
                 updateMediaFile(base);
             }
+            // by id too, as a track's start position may have been corrected
+            Set<Integer> trackIds = tracks.stream().map(MediaFile::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+            storedChildrenMap.values().removeIf(m -> trackIds.contains(m.getId()));
             tracks.forEach(t -> storedChildrenMap.remove(Pair.of(t.getPath(), t.getStartPosition())));
             tracks.add(base);
             return tracks.stream();
@@ -1185,6 +1208,19 @@ public class MediaFileService {
     }
 
     /**
+     * Updates the tracks of an audio book, and marks the book as indexed if it has any. The book itself is not saved.
+     *
+     * @param base The audio book file.
+     * @return The audio book tracks.
+     */
+    @Nonnull
+    private List<MediaFile> updateAudioBookTracks(@Nonnull MediaFile base) {
+        List<MediaFile> tracks = createAudioBookTracks(base);
+        base.setIndexPath(tracks.isEmpty() ? null : base.getPath());
+        return tracks;
+    }
+
+    /**
      * Returns m4b audio book tracks from the given audio book file.
      *
      * @param base The audio book file.
@@ -1208,8 +1244,6 @@ public class MediaFileService {
                     .filter(MediaFile::isIndexedTrack)
                     .collect(Collectors.toConcurrentMap(i -> Math.round(i.getStartPosition() * 10), i -> i));
 
-            boolean update = needsUpdate(base, settingsService.isFastCacheEnabled());
-
             // get base properties
             Instant lastModified = FileUtil.lastModified(audioFile);
             Instant childrenLastUpdated = Instant.now().plusSeconds(100 * 365 * 24 * 60 * 60); // now + 100 years,
@@ -1227,7 +1261,8 @@ public class MediaFileService {
                     existingFile = null;
                 }
                 MediaFile track = existingFile;
-                if (update || existingFile == null) {
+                // the book itself may have been read again already, so look at the state of the track
+                if (existingFile == null || needsReread(existingFile)) {
                     track = existingFile != null ? existingFile : new MediaFile();
                     track.setPath(basePath);
                     track.setAlbumArtist(base.getAlbumArtist());
@@ -1239,6 +1274,7 @@ public class MediaFileService {
                     track.setChanged(lastModified);
                     track.setLastScanned(Instant.now());
                     track.setChildrenLastUpdated(childrenLastUpdated);
+                    track.markCurrentVersion();
                     if (track.getCreated() == null) {
                         track.setCreated(lastModified);
                     }

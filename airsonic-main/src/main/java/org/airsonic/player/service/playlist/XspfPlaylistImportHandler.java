@@ -28,7 +28,7 @@ public class XspfPlaylistImportHandler extends PlaylistImportHandler {
             for (StringContainer sc : track.getStringContainers()) {
                 try {
                     String uri = sc.getText();
-                    List<MediaFile> possibles = getMediaFiles(uri);
+                    List<MediaFile> possibles = getMediaFiles(uri, location);
                     if (possibles.isEmpty()) {
                         errors.add("Cannot find media file " + uri);
                     } else {

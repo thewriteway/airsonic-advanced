@@ -44,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -93,6 +94,39 @@ public class JukeboxLegacySubsonicServiceTest {
         jukeboxLegacySubsonicService.updateJukebox(mockedPlayer, 0);
         // Then
         verify(mockedPlayer, never()).getPlayQueue();
+    }
+
+    /** A second user takes over the jukebox while the first user's song plays. */
+    @Test
+    public void testSongIsScrobbledToTheUserWhoPlayedIt() throws Exception {
+        MediaFile first = new MediaFile();
+        first.setPath("first.mp3");
+        first.setFileSize(1L);
+        MediaFile second = new MediaFile();
+        second.setPath("second.mp3");
+        second.setFileSize(1L);
+        when(transcodingService.getTranscodedInputStream(any())).thenReturn(mockedInputStream);
+        when(audioPlayerFactory.createAudioPlayer(any(), any())).thenReturn(mockedAudioPlayer);
+        when(statusService.createStreamStatus(any())).thenAnswer(invocation -> new TransferStatus(invocation.getArgument(0)));
+        when(mockedUser.isJukeboxRole()).thenReturn(true);
+
+        jukeboxLegacySubsonicService.updateJukebox(createPlayer("alice", first), 0);
+        jukeboxLegacySubsonicService.updateJukebox(createPlayer("bob", second), 0);
+
+        verify(audioScrobblerService).register(first, "alice", false, null);
+        verify(audioScrobblerService).register(first, "alice", true, null);
+        verify(audioScrobblerService).register(second, "bob", false, null);
+    }
+
+    private Player createPlayer(String username, MediaFile song) {
+        when(securityService.getUserByName(username)).thenReturn(mockedUser);
+        PlayQueue playQueue = mock(PlayQueue.class);
+        when(playQueue.getStatus()).thenReturn(PlayQueue.Status.PLAYING);
+        when(playQueue.getCurrentFile()).thenReturn(song);
+        Player player = new Player();
+        player.setUsername(username);
+        player.setPlayQueue(playQueue);
+        return player;
     }
 
     @Nested

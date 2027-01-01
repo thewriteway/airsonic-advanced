@@ -100,6 +100,11 @@ public class DispatchingContentDirectory extends CustomContentDirectory {
             String searchCriteria, String filter,
             long firstResult, long maxResults,
             SortCriterion[] orderBy) throws ContentDirectoryException {
+        // as for browse, 0 means all
+        if (maxResults == 0) {
+            maxResults = Long.MAX_VALUE;
+        }
+
         // i don't see a parser for upnp search criteria anywhere, so this will
         // have to do
         String upnpClass = UPNP_CLASS_CRITERION.matcher(searchCriteria).replaceAll("$1");

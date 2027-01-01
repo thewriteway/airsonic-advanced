@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,6 +19,15 @@ public class UtilTest {
         assertEquals(42, Util.saturatedCast(42L));
         assertEquals(Integer.MAX_VALUE, Util.saturatedCast(Integer.MAX_VALUE + 1L));
         assertEquals(Integer.MIN_VALUE, Util.saturatedCast(Long.MIN_VALUE));
+    }
+
+    @Test
+    public void subList() {
+        List<Integer> list = List.of(1, 2, 3);
+        assertEquals(List.of(2), Util.subList(list, 1, 1));
+        assertEquals(List.of(2, 3), Util.subList(list, 1, 10));
+        assertEquals(List.of(2, 3), Util.subList(list, 1, Long.MAX_VALUE));
+        assertEquals(List.of(), Util.subList(list, 5, Long.MAX_VALUE));
     }
 
     @Test

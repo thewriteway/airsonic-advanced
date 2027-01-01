@@ -261,6 +261,7 @@ public class PodcastDownloadClientTest {
         when(httpClient.execute(any(ClassicHttpRequest.class), any(HttpClientResponseHandler.class)))
                 .thenThrow(new IOException("test"));
         podcastDownloadClient.downloadEpisode(1).get();
+        assertFalse(tempFolder.resolve("file_example_MP3_700KB.mp3").toFile().exists());
 
         // then
         verify(podcastPersistenceService).updateEpisode(mockedEpisode);
@@ -287,12 +288,35 @@ public class PodcastDownloadClientTest {
         // when
         respondWith(status, "Error".getBytes());
         podcastDownloadClient.downloadEpisode(1).get();
+        assertFalse(tempFolder.resolve("file_example_MP3_700KB.mp3").toFile().exists());
 
         // then
         verify(podcastPersistenceService).updateEpisode(mockedEpisode);
         verify(mockedEpisode).setStatus(PodcastStatus.ERROR);
         verify(mockedEpisode).setErrorMessage(
                 String.format("Failed to download Podcast from https://file-examples.com/storage/fe0badd45a6a5a3b79ae1a1/2017/11/file_example_MP3_700KB.mp3. Status code: %d", status));
+    }
+
+    @Test
+    void failingToCreateTheFileShouldSetErrorStatus() throws Exception {
+
+        // given
+        when(podcastPersistenceService.prepareDownloadEpisode(1)).thenReturn(mockedEpisode);
+        when(mockedEpisode.getChannel()).thenReturn(mockedChannel);
+        when(mockedEpisode.getUrl()).thenReturn("https://example.com/episode.mp3");
+        when(mockedChannel.getMediaFile()).thenReturn(mockedChannelMediaFile);
+        when(mockedChannelMediaFile.getFolder()).thenReturn(mockedMusicFolder);
+        when(mockedMusicFolder.getPath()).thenReturn(tempFolder);
+        when(mockedChannelMediaFile.getFullPath()).thenReturn(tempFolder.resolve("missing"));
+        when(securityService.isWriteAllowed(any(Path.class), eq(mockedMusicFolder))).thenReturn(true);
+
+        // when
+        podcastDownloadClient.downloadEpisode(1).get();
+
+        // then: not left in the downloading status, in which it can't be downloaded again
+        verify(mockedEpisode).setStatus(PodcastStatus.ERROR);
+        verify(podcastPersistenceService).updateEpisode(mockedEpisode);
+        verifyNoInteractions(httpClient);
     }
 
     private void respondWith(int status, byte[] body) throws IOException {

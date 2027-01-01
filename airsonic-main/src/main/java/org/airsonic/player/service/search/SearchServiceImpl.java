@@ -22,6 +22,7 @@ package org.airsonic.player.service.search;
 
 import org.airsonic.player.domain.*;
 import org.airsonic.player.service.SearchService;
+import org.airsonic.player.util.Util;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.index.StoredFields;
 import org.apache.lucene.search.*;
@@ -103,11 +104,11 @@ public class SearchServiceImpl implements SearchService {
         try {
             Query query = queryFactory.search(criteria, musicFolders, indexType);
 
-            TopDocs topDocs = searcher.search(query, offset + count);
+            TopDocs topDocs = searcher.search(query, Util.saturatedCast((long) offset + count));
             int totalHits = util.round.apply(extractValue(topDocs.totalHits.toString()));
             result.setTotalHits(totalHits);
             int start = Math.min(offset, totalHits);
-            int end = Math.min(start + count, totalHits);
+            int end = (int) Math.min((long) start + count, totalHits);
             StoredFields storedFields = searcher.storedFields();
             for (int i = start; i < end; i++) {
                 util.addIfAnyMatch(result, indexType, storedFields.document(topDocs.scoreDocs[i].doc));
@@ -247,12 +248,12 @@ public class SearchServiceImpl implements SearchService {
                     .toArray(i -> new SortField[i]);
             Sort sort = new Sort(sortFields);
 
-            TopDocs topDocs = searcher.search(query, offset + count, sort);
+            TopDocs topDocs = searcher.search(query, Util.saturatedCast((long) offset + count), sort);
 
             int totalHits = util.round.apply(extractValue(topDocs.totalHits.toString()));
             result.setTotalHits(totalHits);
             int start = Math.min(offset, totalHits);
-            int end = Math.min(start + count, totalHits);
+            int end = (int) Math.min((long) start + count, totalHits);
             StoredFields storedFields = searcher.storedFields();
 
             for (int i = start; i < end; i++) {

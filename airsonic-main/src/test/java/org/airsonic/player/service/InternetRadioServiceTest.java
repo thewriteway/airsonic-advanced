@@ -24,6 +24,8 @@ import org.airsonic.player.domain.InternetRadio;
 import org.airsonic.player.domain.InternetRadioSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -106,6 +108,25 @@ public class InternetRadioServiceTest {
 
         assertEquals(1, radioSources.size());
         assertEquals(TEST_STREAM_URL_1, radioSources.get(0).getStreamUrl());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {301, 302, 303, 307, 308})
+    public void testRelativeRedirectsAreFollowed(int status) throws Exception {
+        InternetRadio radio = new InternetRadio(TEST_RADIO_NAME, "http://radio.example/old/stream", TEST_RADIO_HOMEPAGE, true,
+                Instant.now().truncatedTo(ChronoUnit.MICROS));
+        radio.setId(6);
+        HttpURLConnection redirect = mock(HttpURLConnection.class);
+        doReturn(status).when(redirect).getResponseCode();
+        doReturn("/new/stream").when(redirect).getHeaderField("Location");
+        doReturn(redirect).when(internetRadioService).connectToURL(URI.create("http://radio.example/old/stream").toURL());
+        HttpURLConnection connection = mock(HttpURLConnection.class);
+        doReturn(new ByteArrayInputStream(new byte[] {1})).when(connection).getInputStream();
+        doReturn(HttpURLConnection.HTTP_OK).when(connection).getResponseCode();
+        doReturn("audio/mpeg").when(connection).getContentType();
+        doReturn(connection).when(internetRadioService).connectToURL(URI.create("http://radio.example/new/stream").toURL());
+
+        assertEquals(1, internetRadioService.getInternetRadioSources(radio).size());
     }
 
     @Test

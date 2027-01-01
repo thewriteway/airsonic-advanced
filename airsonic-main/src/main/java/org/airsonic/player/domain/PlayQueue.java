@@ -87,7 +87,10 @@ public class PlayQueue {
             // Remove file from playlist if it doesn't exist.
             if (!Files.exists(file.getFullPath())) {
                 files.remove(index);
-                index = Math.max(0, Math.min(index, size() - 1));
+                if (index >= size()) {
+                    // it was the last one: the queue ends here, rather than going back to the song before it
+                    index = (isEmpty() || getRepeatStatus() == RepeatStatus.QUEUE) ? 0 : -1;
+                }
                 return getCurrentFile();
             }
 

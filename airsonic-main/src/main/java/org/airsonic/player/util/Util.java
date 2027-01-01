@@ -60,10 +60,12 @@ public final class Util {
     }
 
     public static <T> List<T> subList(List<T> list, long offset, long max) {
+        // callers pass Long.MAX_VALUE for "all"
+        long end = max > Long.MAX_VALUE - Math.max(0, offset) ? Long.MAX_VALUE : offset + max;
         if (list.size() == Integer.MAX_VALUE) {
             return list.stream().skip(offset).limit(max).collect(toList());
         }
-        return list.subList(Math.min(list.size(), saturatedCast(offset)), Math.min(list.size(), saturatedCast(offset + max)));
+        return list.subList(Math.min(list.size(), saturatedCast(offset)), Math.min(list.size(), saturatedCast(end)));
     }
 
     /**

@@ -45,6 +45,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -215,7 +216,7 @@ public class CaptionsController {
         Stream<CaptionInfo> externalCaptions = findExternalCaptionsForVideo(video).stream()
                 .map(c -> new CaptionInfo(c.toString(), // leaks internal structure for now
                         CaptionInfo.Location.external,
-                        FilenameUtils.getExtension(c.toString()),
+                        getFormat(c),
                         c.getFileName().toString(),
                         getUrl(basePath, externalUser, externalExpiration, video.getId(),
                                 URLEncoder.encode(c.toString(), StandardCharsets.UTF_8))));
@@ -269,7 +270,7 @@ public class CaptionsController {
         try (Stream<Path> children = Files.walk(parentPath, 2)) {
             return children
                     .filter(c -> Files.isRegularFile(c))
-                    .filter(c -> CAPTIONS_FORMATS.contains(FilenameUtils.getExtension(c.toString())))
+                    .filter(c -> CAPTIONS_FORMATS.contains(getFormat(c)))
                     .filter(c -> onlyVideo || isNamedAfter(c, videoName))
                     .toList();
         } catch (IOException e) {
@@ -277,6 +278,10 @@ public class CaptionsController {
 
             return Collections.emptyList();
         }
+    }
+
+    private static String getFormat(Path caption) {
+        return FilenameUtils.getExtension(caption.toString()).toLowerCase(Locale.ROOT);
     }
 
     /** Whether the subtitle file is named after the video: "movie.srt" or "movie.&lt;language&gt;.srt" for "movie.mkv". */

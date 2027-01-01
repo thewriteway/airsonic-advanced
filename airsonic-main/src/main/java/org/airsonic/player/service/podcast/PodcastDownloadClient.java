@@ -104,7 +104,14 @@ public class PodcastDownloadClient {
                     .setCircularRedirectsAllowed(true)
                     .build());
             method.addHeader("User-Agent", "Airsonic/" + versionService.getLocalVersion());
-            Pair<Path, MusicFolder> episodeFile = createEpisodeFile(channel, episode);
+            Pair<Path, MusicFolder> episodeFile;
+            try {
+                episodeFile = createEpisodeFile(channel, episode);
+            } catch (Exception x) {
+                LOG.warn("Failed to create a file for Podcast {}", episode.getUrl(), x);
+                setError(episode, x);
+                return result;
+            }
             Path relativeFile = episodeFile.getLeft();
             MusicFolder folder = episodeFile.getRight();
             Path filePath = folder.getPath().resolve(relativeFile);
@@ -149,9 +156,9 @@ public class PodcastDownloadClient {
                 LOG.info("Downloaded {} bytes from Podcast {}", bytesDownloaded, episode.getUrl());
             } catch (Exception x) {
                 LOG.warn("Failed to download Podcast from {}", episode.getUrl(), x);
-                episode.setStatus(PodcastStatus.ERROR);
-                episode.setErrorMessage(PodcastUtil.getErrorMessage(x));
-                podcastPersistenceService.updateEpisode(episode);
+                // don't leave an empty or partial file to be found by the next scan
+                FileUtil.delete(filePath);
+                setError(episode, x);
                 return result;
             }
 
@@ -181,6 +188,12 @@ public class PodcastDownloadClient {
             LOG.info("Episode with id {} not found", safeEpisodeId);
         }
         return result;
+    }
+
+    private void setError(PodcastEpisode episode, Exception x) {
+        episode.setStatus(PodcastStatus.ERROR);
+        episode.setErrorMessage(PodcastUtil.getErrorMessage(x));
+        podcastPersistenceService.updateEpisode(episode);
     }
 
     private void updateTags(MediaFile file, PodcastEpisode episode) {

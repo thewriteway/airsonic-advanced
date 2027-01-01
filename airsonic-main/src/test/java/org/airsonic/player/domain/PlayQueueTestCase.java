@@ -209,6 +209,32 @@ public class PlayQueueTestCase {
     }
 
     @Test
+    public void testMissingFilesAreSkipped() {
+        PlayQueue playQueue = createPlaylist(0, "A", "missing", "B");
+        playQueue.next();
+        assertEquals("B", playQueue.getCurrentFile().getName());
+        assertPlaylistEquals(playQueue, 1, "A", "B");
+    }
+
+    /** The song before it has been played already. */
+    @Test
+    public void testQueueEndsIfTheLastFileIsMissing() {
+        PlayQueue playQueue = createPlaylist(0, "A", "missing");
+        playQueue.next();
+        assertNull(playQueue.getCurrentFile());
+        assertEquals(-1, playQueue.getIndex());
+
+        playQueue = createPlaylist(0, "A", "B", "missing");
+        playQueue.setRepeatStatus(RepeatStatus.QUEUE);
+        playQueue.next();
+        playQueue.next();
+        assertEquals("A", playQueue.getCurrentFile().getName());
+
+        playQueue = createPlaylist(0, "missing");
+        assertNull(playQueue.getCurrentFile());
+    }
+
+    @Test
     public void testPlayLast() {
         PlayQueue playQueue = createPlaylist(1, "A", "B", "C");
 

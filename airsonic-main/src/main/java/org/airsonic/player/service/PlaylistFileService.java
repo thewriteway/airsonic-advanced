@@ -231,7 +231,7 @@ public class PlaylistFileService {
         }
 
         try (InputStream in = Files.newInputStream(file)) {
-            importPlaylist(sysAdmin, FilenameUtils.getBaseName(fileName), fileName, importKey, null, in, existingPlaylist);
+            importPlaylist(sysAdmin, FilenameUtils.getBaseName(fileName), fileName, importKey, file, in, existingPlaylist);
             LOG.info("Auto-imported playlist {}", file);
         }
     }

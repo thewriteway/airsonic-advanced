@@ -16,8 +16,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
@@ -33,7 +35,13 @@ public abstract class PlaylistImportHandler implements Ordered {
 
     abstract public Pair<List<MediaFile>, List<String>> handle(SpecificPlaylist inputSpecificPlaylist, Path location);
 
-    List<MediaFile> getMediaFiles(String pathInPlaylist) {
+    /**
+     * Finds the media files a playlist entry refers to.
+     *
+     * @param pathInPlaylist the entry: an absolute or relative path, or a file: URI
+     * @param location       the playlist file, or null if it is not known (an uploaded playlist)
+     */
+    List<MediaFile> getMediaFiles(String pathInPlaylist, Path location) {
         if (StringUtils.isNotBlank(pathInPlaylist)) {
             Path path = toPath(pathInPlaylist);
             if (path.isAbsolute()) {
@@ -43,8 +51,16 @@ public abstract class PlaylistImportHandler implements Ordered {
                     return singletonList(m);
                 }
             } else {
-                // need to resolve the root
-                List<MediaFile> possibles = new ArrayList<>();
+                // a relative path is meant to be relative to the playlist itself
+                if (location != null) {
+                    MediaFile m = mediaFileService.getMediaFile(location.toAbsolutePath().resolveSibling(path).normalize());
+                    if (m != null && m.isPresent()) {
+                        return singletonList(m);
+                    }
+                }
+
+                // need to resolve the root; several of the places below may lead to the same file
+                Set<MediaFile> possibles = new LinkedHashSet<>();
 
                 // look relative to playlist folder first
                 Path playlistFolder = Optional.ofNullable(settingsService.getPlaylistFolder()).map(Paths::get).orElse(null);
@@ -56,8 +72,9 @@ public abstract class PlaylistImportHandler implements Ordered {
                     }
                 }
 
-                // look relative to all music folders
+                // look relative to all music folders; the tracks of a cue sheet or audio book share the path of their file
                 possibles.addAll(mediaFileService.getMediaFilesByRelativePath(path).stream()
+                        .filter(m -> !m.isIndexedTrack())
                         .filter(m -> !EnumSet.of(MediaType.DIRECTORY, MediaType.ALBUM).contains(m.getMediaType()))
                         .toList());
 
@@ -68,7 +85,7 @@ public abstract class PlaylistImportHandler implements Ordered {
                     possibles.add(mediaFile);
                 }
 
-                return possibles;
+                return new ArrayList<>(possibles);
             }
         }
 
