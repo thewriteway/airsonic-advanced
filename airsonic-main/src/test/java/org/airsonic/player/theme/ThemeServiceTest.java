@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
 
 /** Settings may still name a theme that a later version removed, such as buuftheme. */
 @ExtendWith(MockitoExtension.class)
-public class ThemeServiceTest {
+class ThemeServiceTest {
 
     private static final String REMOVED_THEME = "buuftheme";
 
@@ -51,7 +51,7 @@ public class ThemeServiceTest {
     private ThemeService themeService;
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         UserSettings userSettings = new UserSettings("user");
         userSettings.setThemeId(REMOVED_THEME);
         when(securityService.getCurrentUsername(any())).thenReturn("user");
@@ -60,13 +60,13 @@ public class ThemeServiceTest {
     }
 
     @Test
-    public void removedUserThemeFallsBackToSystemTheme() {
+    void removedUserThemeFallsBackToSystemTheme() {
         when(settingsService.getThemeId()).thenReturn("dark");
         assertEquals("dark", themeService.getCurrentTheme(new MockHttpServletRequest()));
     }
 
     @Test
-    public void removedSystemThemeFallsBackToDefault() {
+    void removedSystemThemeFallsBackToDefault() {
         when(settingsService.getThemeId()).thenReturn(REMOVED_THEME);
         assertEquals("default", themeService.getCurrentTheme(new MockHttpServletRequest()));
     }

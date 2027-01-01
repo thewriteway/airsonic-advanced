@@ -230,6 +230,16 @@ public class UploadController {
         return upload;
     }
 
+    private static void extractRarEntry(Archive archive, FileHeader entry, Path dest) throws IOException, RarException {
+        try (OutputStream os = Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW)) {
+            archive.extractFile(entry, os);
+        } catch (FileAlreadyExistsException e) {
+            // in a solid archive, the next entries can only be read after this one
+            archive.extractFile(entry, OutputStream.nullOutputStream());
+            throw e;
+        }
+    }
+
     private void unzip(Path file, List<Path> unzippedFiles, List<String> exceptions) {
         LOG.info("Unzipping {}", file);
         boolean unzipped = false;
@@ -270,13 +280,7 @@ public class UploadController {
                         }
                     }, dest -> {
                             try {
-                                try (OutputStream os = Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW)) {
-                                    zip.extractFile(fh, os);
-                                } catch (FileAlreadyExistsException e) {
-                                    // in a solid archive, the next entries can only be read after this one
-                                    zip.extractFile(fh, OutputStream.nullOutputStream());
-                                    throw e;
-                                }
+                                extractRarEntry(zip, fh, dest);
                             } catch (RarException e) {
                                 throw new IOException(e);
                             }

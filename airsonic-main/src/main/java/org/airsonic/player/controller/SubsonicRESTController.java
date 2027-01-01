@@ -167,6 +167,8 @@ public class SubsonicRESTController {
     private final JAXBWriter jaxbWriter = new JAXBWriter();
 
     private static final String NO_LONGER_SUPPORTED = "No longer supported";
+    private static final String ACCESS_DENIED = "Access denied";
+    private static final String DESCRIPTION_PARAMETER = "description";
     private static final String MEDIA_FILE_NOT_FOUND = "Media file not found: ";
     private static final String ADMINISTRATE_PODCASTS = "administrate podcasts";
 
@@ -598,7 +600,7 @@ public class SubsonicRESTController {
                 .toList();
         if (songs.isEmpty() && album.getFolder() != null && mediaFolderService.getMusicFoldersForUser(username).stream()
                 .noneMatch(folder -> folder.getId().equals(album.getFolder().getId()))) {
-            error(request, response, ErrorCode.NOT_AUTHORIZED, "Access denied");
+            error(request, response, ErrorCode.NOT_AUTHORIZED, ACCESS_DENIED);
             return;
         }
 
@@ -623,7 +625,7 @@ public class SubsonicRESTController {
             return;
         }
         if (!securityService.isFolderAccessAllowed(song, username)) {
-            error(request, response, ErrorCode.NOT_AUTHORIZED, "Access denied");
+            error(request, response, ErrorCode.NOT_AUTHORIZED, ACCESS_DENIED);
             return;
         }
 
@@ -645,7 +647,7 @@ public class SubsonicRESTController {
             return;
         }
         if (!securityService.isFolderAccessAllowed(dir, username)) {
-            error(request, response, ErrorCode.NOT_AUTHORIZED, "Access denied");
+            error(request, response, ErrorCode.NOT_AUTHORIZED, ACCESS_DENIED);
             return;
         }
 
@@ -1845,7 +1847,7 @@ public class SubsonicRESTController {
         }
 
         org.airsonic.player.domain.entity.Share share = shareService.createShare(username, files);
-        share.setDescription(request.getParameter("description"));
+        share.setDescription(request.getParameter(DESCRIPTION_PARAMETER));
         long expires = getLongParameter(request, "expires", 0L);
         if (expires != 0) {
             share.setExpires(Instant.ofEpochMilli(expires));
@@ -1901,8 +1903,8 @@ public class SubsonicRESTController {
             return;
         }
 
-        if (hasParameter(request, "description")) {
-            share.setDescription(request.getParameter("description"));
+        if (hasParameter(request, DESCRIPTION_PARAMETER)) {
+            share.setDescription(request.getParameter(DESCRIPTION_PARAMETER));
         }
         String expiresString = request.getParameter("expires");
         if (expiresString != null) {

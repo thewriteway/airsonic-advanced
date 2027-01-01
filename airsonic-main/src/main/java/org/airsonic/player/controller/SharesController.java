@@ -124,12 +124,16 @@ public class SharesController {
 
         boolean deleteExpired = ServletRequestUtils.getBooleanParameter(request, "deleteExpired", false);
         if (deleteExpired) {
-            Instant now = Instant.now();
-            for (Share share : shareService.getSharesForUser(user)) {
-                Instant expires = share.getExpires();
-                if (expires != null && expires.isBefore(now)) {
-                    shareService.deleteShare(share.getId());
-                }
+            deleteExpiredShares(user);
+        }
+    }
+
+    private void deleteExpiredShares(User user) {
+        Instant now = Instant.now();
+        for (Share share : shareService.getSharesForUser(user)) {
+            Instant expires = share.getExpires();
+            if (expires != null && expires.isBefore(now)) {
+                shareService.deleteShare(share.getId());
             }
         }
     }

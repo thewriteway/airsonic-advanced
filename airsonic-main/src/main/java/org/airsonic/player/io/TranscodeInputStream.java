@@ -148,7 +148,7 @@ public class TranscodeInputStream extends InputStream {
             if (process != null && !process.waitFor(2, TimeUnit.SECONDS)) {
                 LOG.debug("Transcoder is still running");
             }
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
     }

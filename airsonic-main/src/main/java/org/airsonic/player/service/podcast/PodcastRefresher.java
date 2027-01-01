@@ -153,10 +153,10 @@ public class PodcastRefresher {
     /** Tells the user why a feed could not be loaded. The log has the details. */
     static String describeFailure(Exception x) {
         return switch (x) {
-            case UnknownHostException e -> "The server was not found";
-            case SSLException e -> "The server has no valid certificate for a secure connection";
-            case SocketException e -> "The server could not be reached";
-            case SocketTimeoutException e -> "The server did not answer in time";
+            case UnknownHostException _ -> "The server was not found";
+            case SSLException _ -> "The server has no valid certificate for a secure connection";
+            case SocketException _ -> "The server could not be reached";
+            case SocketTimeoutException _ -> "The server did not answer in time";
             default -> PodcastUtil.getErrorMessage(x);
         };
     }

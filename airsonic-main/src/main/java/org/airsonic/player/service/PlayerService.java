@@ -415,6 +415,7 @@ public class PlayerService {
      * @param playerId The ID of the player to clone.
      * @return The cloned player.
      */
+    @Transactional
     public Player clonePlayer(int playerId) {
         Player player = getPlayerById(playerId);
 
@@ -433,7 +434,7 @@ public class PlayerService {
         if (player.getName() != null) {
             clone.setName(player.getName() + " (copy)");
         }
-        return createPlayer(clone, transcodingRepository.findByPlayersContaining(player));
+        return saveNewPlayer(clone, transcodingRepository.findByPlayersContaining(player));
     }
 
 
@@ -445,11 +446,11 @@ public class PlayerService {
     @Transactional
     public Player createPlayer(Player player) {
 
-        return createPlayer(player, transcodingRepository.findByDefaultActiveTrue());
+        return saveNewPlayer(player, transcodingRepository.findByDefaultActiveTrue());
     }
 
-    @Transactional
-    private Player createPlayer(Player player, List<Transcoding> activeTranscodings) {
+    /** Runs in the transaction of its callers. */
+    private Player saveNewPlayer(Player player, List<Transcoding> activeTranscodings) {
 
         // Save player.
         Player saved = playerRepository.save(player);
